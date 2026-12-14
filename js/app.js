@@ -2,19 +2,35 @@
 const STORAGE_KEY = 'korean-progress-v1';
 const DEFAULT = {
   wordsLearned: [], lessonsCompleted: [], exercisesCompleted: [],
-  customWords: [], packsStudied: []
+  customWords: [], packsStudied: [],
+  settings: { showRomaja: true },
+  stats: {
+    sessions: 0, scoreSum: 0, bestScore: 0,
+    streak: 0, lastDate: null, lastWeekStart: null,
+    week: [false, false, false, false, false, false, false],
+    modes: {}
+  }
 };
 
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     const parsed = raw ? JSON.parse(raw) : {};
-    return {
-      ...DEFAULT, ...parsed,
-      exercisesCompleted: parsed.exercisesCompleted || [],
-      packsStudied: parsed.packsStudied || []
-    };
-  } catch { return { ...DEFAULT }; }
+    const st = { ...DEFAULT, ...parsed };
+    st.settings = { ...DEFAULT.settings, ...(parsed.settings || {}) };
+    st.stats = { ...DEFAULT.stats, ...(parsed.stats || {}) };
+    st.stats.week = Array.isArray(parsed.stats?.week) && parsed.stats.week.length === 7
+      ? parsed.stats.week : [false, false, false, false, false, false, false];
+    st.stats.modes = parsed.stats?.modes || {};
+    st.exercisesCompleted = parsed.exercisesCompleted || [];
+    st.packsStudied = parsed.packsStudied || [];
+    st.customWords = parsed.customWords || [];
+    st.wordsLearned = parsed.wordsLearned || [];
+    st.lessonsCompleted = parsed.lessonsCompleted || [];
+    return st;
+  } catch {
+    return JSON.parse(JSON.stringify(DEFAULT));
+  }
 }
 let state = loadState();
 function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
@@ -39,9 +55,54 @@ const Progress = {
   addCustomWord(w) {
     state.customWords.push({ ...w, id: 'custom-' + Date.now() }); saveState();
   },
-  reset() { state = { ...DEFAULT }; saveState(); }
+  reset() {
+    state = JSON.parse(JSON.stringify(DEFAULT));
+    saveState();
+  }
 };
 function markExerciseDone(id) { Progress.markExerciseComplete(id); }
+
+function showRomaja() {
+  return Progress.get().settings.showRomaja !== false;
+}
+
+function recordSessionStats(mode, correct, total) {
+  const st = Progress.get();
+  const stats = st.stats;
+  const score = total > 0 ? Math.round((correct / total) * 100) : 100;
+  stats.sessions = (stats.sessions || 0) + 1;
+  stats.scoreSum = (stats.scoreSum || 0) + score;
+  stats.bestScore = Math.max(stats.bestScore || 0, score);
+  if (!stats.modes[mode]) stats.modes[mode] = { sessions: 0, scoreSum: 0, best: 0 };
+  const m = stats.modes[mode];
+  m.sessions++; m.scoreSum += score; m.best = Math.max(m.best, score);
+
+  const now = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  if (stats.lastDate !== today) {
+    if (stats.lastDate) {
+      const [y, mo, d] = stats.lastDate.split('-').map(Number);
+      const last = new Date(y, mo - 1, d);
+      const cur = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const diff = Math.round((cur - last) / 86400000);
+      stats.streak = diff === 1 ? (stats.streak || 0) + 1 : 1;
+    } else {
+      stats.streak = 1;
+    }
+    stats.lastDate = today;
+  }
+  const dayIdx = (now.getDay() + 6) % 7;
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dayIdx);
+  const weekStart = `${monday.getFullYear()}-${pad(monday.getMonth() + 1)}-${pad(monday.getDate())}`;
+  if (stats.lastWeekStart !== weekStart) {
+    stats.lastWeekStart = weekStart;
+    stats.week = [false, false, false, false, false, false, false];
+  }
+  stats.week[dayIdx] = true;
+  saveState();
+  return score;
+}
 
 // ============ TTS & SPEECH ============
 function speak(text, lang = 'ko-KR') {
@@ -52,10 +113,10 @@ function speak(text, lang = 'ko-KR') {
   speechSynthesis.speak(u);
 }
 
-function listenSpeech(koText, onResult) {
+function listenSpeech(onResult) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) {
-    alert('Распознавание речи работает в Chrome / Edge. Пока можно просто послушать эталон и отметить вручную.');
+    alert('Распознавание речи работает в Chrome / Edge. Можно нажать «Я произнёс(ла)» для самопроверки.');
     onResult(null);
     return;
   }
@@ -63,10 +124,7 @@ function listenSpeech(koText, onResult) {
   rec.lang = 'ko-KR';
   rec.interimResults = false;
   rec.maxAlternatives = 1;
-  rec.onresult = (e) => {
-    const said = e.results[0][0].transcript.trim();
-    onResult(said);
-  };
+  rec.onresult = (e) => onResult(e.results[0][0].transcript.trim());
   rec.onerror = () => onResult(null);
   try { rec.start(); } catch { onResult(null); }
 }
@@ -95,7 +153,19 @@ function lessonHasRealWords(lessonId) {
   return lessonRealWordIds(lessonId).length > 0;
 }
 
-// ============ EXERCISES ============
+function getAllRealWordEntries() {
+  const out = [];
+  const seen = new Set();
+  Object.entries(window.VOCABULARY || {}).forEach(([id, w]) => {
+    if (!w.isLetter) { out.push({ id, ...w }); seen.add(id); }
+  });
+  Progress.get().customWords.forEach(w => {
+    if (!seen.has(w.id)) out.push(w);
+  });
+  return out;
+}
+
+// ============ EXERCISES (в уроках) ============
 function renderMCQ(ex, container) {
   const div = document.createElement('div');
   div.className = 'exercise';
@@ -189,12 +259,6 @@ function formatMinutes(mins) {
   return `≈ ${m} мин`;
 }
 
-function getLevelLessons(level) {
-  const ids = [];
-  level.blocks.forEach(b => b.lessons.forEach(id => ids.push(id)));
-  return [...new Set(ids)];
-}
-
 function computeStats(levelId = 'all') {
   const levels = window.CURRICULUM.levels.filter(l => levelId === 'all' || l.id === levelId);
   const blocks = [];
@@ -218,9 +282,7 @@ function computeStats(levelId = 'all') {
     lesson.steps.forEach((step, sIdx) => {
       if (step.type === 'grammar') gCount++;
       else if (step.type === 'vocab' && Array.isArray(step.words)) {
-        step.words.forEach(w => {
-          if (!isLetterWord(w)) courseWords.add(w);
-        });
+        step.words.forEach(w => { if (!isLetterWord(w)) courseWords.add(w); });
       } else if (step.type === 'practice' && Array.isArray(step.exercises)) {
         step.exercises.forEach((_, eIdx) => allExerciseIds.push(`${lid}:e:${sIdx}:${eIdx}`));
       }
@@ -247,7 +309,6 @@ function computeStats(levelId = 'all') {
   const doneExercises = completedExercisesSet.size;
   const totalLessons = uniqueLessonIds.length;
   const doneLessons = completedLessonsSet.size;
-
   const progressPct = totalLessons ? Math.round((doneLessons / totalLessons) * 100) : 0;
 
   const remGrammar = (totalGrammar - doneGrammar) * 6;
@@ -289,277 +350,14 @@ function nextLessonId(levelId = 'all') {
   return '0-00';
 }
 
-// ============ VOCAB STUDY TRAINER ============
-function buildPackFromLesson(lessonId) {
-  const lesson = window.LESSONS?.[lessonId];
-  if (!lesson) return [];
-  return lessonRealWordIds(lessonId).map(id => ({ id, ...window.VOCABULARY[id] }));
-}
-
-function getPackById(packId) {
-  if (packId === 'custom') {
-    return state.customWords.map(w => ({ ...w }));
-  }
-  if (packId.startsWith('lesson:')) {
-    const lid = packId.slice('lesson:'.length);
-    return buildPackFromLesson(lid);
-  }
-  if (packId === 'all') {
-    const allIds = [];
-    window.CURRICULUM.levels.forEach(l => {
-      l.blocks.forEach(b => b.lessons.forEach(lid => {
-        lessonRealWordIds(lid).forEach(w => allIds.push(w));
-      }));
-    });
-    return [...new Set(allIds)].map(id => ({ id, ...window.VOCABULARY[id] }));
-  }
-  return [];
-}
-
-function viewVocabStudy(packId) {
-  const app = document.getElementById('app');
-  const words = getPackById(packId);
-  if (!words.length) {
-    app.innerHTML = '<div class="card"><p>В этой подборке пока нет слов.</p><a class="btn" href="#/dictionary">К словарю</a></div>';
-    return;
-  }
-
-  let stage = 'cards'; // 'cards' | 'test' | 'done'
-  const isLessonPack = packId.startsWith('lesson:');
-  const lessonId = isLessonPack ? packId.slice('lesson:'.length) : null;
-  const lessonObj = lessonId ? window.LESSONS?.[lessonId] : null;
-  const packTitle = isLessonPack
-    ? (lessonObj ? `Слова к уроку: ${lessonObj.title}` : 'Изучение слов')
-    : packId === 'custom' ? 'Мои слова' : 'Все слова курса';
-
-  function render() {
-    if (stage === 'cards') renderCardsStage();
-    else if (stage === 'test') renderTestStage();
-    else renderDoneStage();
-    renderRightRail();
-  }
-
-  function renderCardsStage() {
-    app.innerHTML = `
-      <div style="margin-bottom:10px;">
-        <a href="${isLessonPack ? '#/course' : '#/dictionary'}" style="color:var(--text-muted); font-size:0.9rem;">← Назад</a>
-      </div>
-      <h1>${packTitle}</h1>
-      <div class="study-step-bar">
-        <span class="study-step active">1. Карточки</span>
-        <span>→</span>
-        <span class="study-step">2. Проверка</span>
-      </div>
-      <div class="card">
-        <p style="color:var(--text-muted); margin-bottom:14px;">
-          Нажимай на карточку, чтобы перевернуть и увидеть перевод. Кнопка 🔊 озвучивает слово. Когда запомнишь — переходи к проверке.
-        </p>
-        <div class="vocab-grid" id="cards-grid"></div>
-        <div style="margin-top:18px; display:flex; gap:10px; flex-wrap:wrap;">
-          <button class="btn" id="to-test-btn">Я запомнил(а) → К проверке</button>
-          ${isLessonPack ? `<a class="btn ghost" href="#/lesson/${lessonId}">Пропустить и перейти к уроку</a>` : ''}
-        </div>
-      </div>`;
-    const grid = document.getElementById('cards-grid');
-    words.forEach(w => {
-      const fc = document.createElement('div');
-      fc.className = 'flip-card';
-      fc.innerHTML = `
-        <div class="flip-card-inner">
-          <div class="flip-card-front">
-            <div class="korean">${w.ko}</div>
-            ${w.rom ? `<div class="transcription-hint">${w.rom}</div>` : ''}
-          </div>
-          <div class="flip-card-back"><div>${w.ru}</div></div>
-        </div>`;
-      fc.onclick = () => fc.classList.toggle('flipped');
-      grid.appendChild(fc);
-    });
-    document.getElementById('to-test-btn').onclick = () => { stage = 'test'; render(); };
-  }
-
-  function getDistractorsRu(current, count = 3) {
-    const pool = Object.entries(window.VOCABULARY || {})
-      .filter(([id, w]) => !w.isLetter && w.ru !== current.ru)
-      .map(([, w]) => w.ru);
-    const uniq = [...new Set(pool)].sort(() => Math.random() - 0.5);
-    return uniq.slice(0, count);
-  }
-
-  function getDistractorsKo(current, count = 3) {
-    const pool = Object.entries(window.VOCABULARY || {})
-      .filter(([id, w]) => !w.isLetter && w.ko !== current.ko)
-      .map(([, w]) => w.ko);
-    const uniq = [...new Set(pool)].sort(() => Math.random() - 0.5);
-    return uniq.slice(0, count);
-  }
-
-  function renderTestStage() {
-    app.innerHTML = `
-      <div style="margin-bottom:10px;">
-        <a href="${isLessonPack ? '#/course' : '#/dictionary'}" style="color:var(--text-muted); font-size:0.9rem;">← Назад</a>
-      </div>
-      <h1>${packTitle}</h1>
-      <div class="study-step-bar">
-        <span class="study-step">1. Карточки</span>
-        <span>→</span>
-        <span class="study-step active">2. Проверка</span>
-      </div>
-      <div id="test-wrap"></div>`;
-    const wrap = document.getElementById('test-wrap');
-
-    let correctCount = 0;
-    let totalChecks = 0;
-
-    words.forEach((w, idx) => {
-      const card = document.createElement('div');
-      card.className = 'card';
-      card.innerHTML = `<h3>${idx + 1}. Проверка слова</h3>`;
-
-      // 1) MCQ
-      const optsRu = [w.ru, ...getDistractorsRu(w, 3)].sort(() => Math.random() - 0.5);
-      const correctRuIdx = optsRu.indexOf(w.ru);
-      const mcqEx = {
-        type: 'mcq',
-        question: `Что означает «${w.ko}»${w.rom ? ` (${w.rom})` : ''}?`,
-        options: optsRu,
-        correct: correctRuIdx
-      };
-      const mcqWrap = document.createElement('div');
-      renderMCQ(mcqEx, mcqWrap);
-      mcqWrap.querySelectorAll('.exercise-option').forEach((b, i) => {
-        const oldClick = b.onclick;
-        b.onclick = () => {
-          if (i === correctRuIdx) correctCount++;
-          totalChecks++;
-          oldClick();
-        };
-      });
-      card.appendChild(mcqWrap);
-
-      // 2) Аудирование на слух
-      const audioEx = document.createElement('div');
-      audioEx.className = 'exercise';
-      const listenOpts = [w.ko, ...getDistractorsKo(w, 3)].sort(() => Math.random() - 0.5);
-      const listenCorrect = listenOpts.indexOf(w.ko);
-      audioEx.innerHTML = `
-        <h3>🎧 Послушай и выбери, что ты услышал(а)</h3>
-        <div style="margin-bottom:10px;">
-          <button class="btn ghost" data-play>🔊 Проиграть слово</button>
-        </div>
-      `;
-      listenOpts.forEach((opt, i) => {
-        const b = document.createElement('button');
-        b.className = 'exercise-option';
-        b.textContent = opt;
-        b.onclick = () => {
-          audioEx.querySelectorAll('.exercise-option').forEach(x => x.disabled = true);
-          if (i === listenCorrect) { b.classList.add('correct'); correctCount++; }
-          else {
-            b.classList.add('wrong');
-            audioEx.querySelectorAll('.exercise-option')[listenCorrect].classList.add('correct');
-          }
-          totalChecks++;
-        };
-        audioEx.appendChild(b);
-      });
-      audioEx.querySelector('[data-play]').onclick = () => speak(w.ko);
-      card.appendChild(audioEx);
-
-      // 3) Написание по-корейски
-      const writeEx = {
-        type: 'text',
-        question: `Напиши по-корейски: «${w.ru}»`,
-        hint: w.rom ? `Подсказка: ${w.rom}` : '',
-        answer: w.ko,
-        accept: [w.ko]
-      };
-      const writeWrap = document.createElement('div');
-      renderText(writeEx, writeWrap);
-      const checkBtn = writeWrap.querySelector('[data-act="check"]');
-      const oldCheck = checkBtn.onclick;
-      checkBtn.onclick = () => {
-        const val = writeWrap.querySelector('input').value.trim();
-        if (val && val.toLowerCase() === w.ko.toLowerCase()) { correctCount++; }
-        totalChecks++;
-        oldCheck();
-      };
-      card.appendChild(writeWrap);
-
-      // 4) Произношение / самостоятельная проверка
-      const speakEx = document.createElement('div');
-      speakEx.className = 'exercise';
-      speakEx.innerHTML = `
-        <h3>🎤 Произношение: скажи «${w.ko}» (${w.ru})</h3>
-        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
-          <button class="btn ghost" data-ref>🔊 Эталон</button>
-          <button class="btn" data-rec>🎤 Сказать в микрофон</button>
-        </div>
-        <div class="speak-res" style="color:var(--text-muted);"></div>`;
-      const resEl = speakEx.querySelector('.speak-res');
-      speakEx.querySelector('[data-ref]').onclick = () => speak(w.ko);
-      speakEx.querySelector('[data-rec]').onclick = () => {
-        resEl.textContent = 'Слушаю...';
-        listenSpeech(w.ko, (said) => {
-          if (!said) {
-            resEl.innerHTML = 'Не удалось распознать. Попробуй ещё раз или нажми «Эталон».';
-          } else if (said.replace(/\s+/g, '') === w.ko.replace(/\s+/g, '')) {
-            resEl.innerHTML = `<span style="color:var(--success)">✓ Распознано: ${said} — отлично!</span>`;
-          } else {
-            resEl.innerHTML = `Распознано: «${said}». Эталон: «${w.ko}». Попробуй ещё раз!`;
-          }
-        });
-      };
-      card.appendChild(speakEx);
-
-      wrap.appendChild(card);
-    });
-
-    const finishCard = document.createElement('div');
-    finishCard.className = 'card';
-    finishCard.innerHTML = `
-      <h3>Завершить изучение слов</h3>
-      <p style="color:var(--text-muted); margin-bottom:12px;">
-        После завершения все слова из этой подборки будут засчитаны как изученные.
-      </p>
-      <button class="btn" id="finish-study-btn">✓ Завершить и перейти дальше</button>`;
-    finishCard.querySelector('#finish-study-btn').onclick = () => {
-      words.forEach(w => { if (w.id) Progress.markWordLearned(w.id); });
-      Progress.markPackStudied(packId);
-      stage = 'done';
-      render();
-    };
-    wrap.appendChild(finishCard);
-  }
-
-  function renderDoneStage() {
-    app.innerHTML = `
-      <div class="card" style="text-align:center; padding:36px 24px;">
-        <div style="font-size:3rem; margin-bottom:10px;">🎉</div>
-        <h1>Слова изучены!</h1>
-        <p style="color:var(--text-muted); margin:8px 0 20px;">
-          Все ${words.length} слов(а) из подборки добавлены в твой словарь и засчитаны в прогресс.
-        </p>
-        <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
-          ${isLessonPack
-            ? `<a class="btn" href="#/lesson/${lessonId}">Перейти к уроку →</a>`
-            : `<a class="btn" href="#/dictionary">Вернуться в словарь</a>`}
-          <a class="btn ghost" href="#/course">К списку уроков</a>
-        </div>
-      </div>`;
-  }
-
-  render();
-}
-
 // ============ VIEWS ============
 function viewHome() {
   const app = document.getElementById('app');
   const s = computeStats('all');
   const nextId = nextLessonId('all');
   const nextLesson = window.LESSONS?.[nextId];
-  const realWordKeys = Object.keys(window.VOCABULARY || {}).filter(id => !isLetterWord(id));
-  const dailyWord = window.VOCABULARY[realWordKeys[0]] || { ko: '안녕하세요', ru: 'здравствуйте', rom: 'annyeonghaseyo' };
+  const realEntries = getAllRealWordEntries();
+  const dailyWord = realEntries[0] || { ko: '안녕하세요', ru: 'здравствуйте', rom: 'annyeonghaseyo' };
 
   app.innerHTML = `
     <div class="welcome-row">
@@ -593,22 +391,10 @@ function viewHome() {
     <div class="card">
       <h2>Быстрые разделы</h2>
       <div class="quick-grid">
-        <a class="quick-card" href="#/course">
-          <div class="q-title">📚 Уроки</div>
-          <div class="q-desc">Хангыль и уровни 1–6</div>
-        </a>
-        <a class="quick-card" href="#/grammar">
-          <div class="q-title">📖 Грамматика</div>
-          <div class="q-desc">Схемы и примеры</div>
-        </a>
-        <a class="quick-card" href="#/dictionary">
-          <div class="q-title">🗂 Мой словарь</div>
-          <div class="q-desc">Карточки и подборки</div>
-        </a>
-        <a class="quick-card" href="#/topik">
-          <div class="q-title">🎯 TOPIK</div>
-          <div class="q-desc">Подготовка к экзамену</div>
-        </a>
+        <a class="quick-card" href="#/course"><div class="q-title">📚 Уроки</div><div class="q-desc">Хангыль и уровни 1–6</div></a>
+        <a class="quick-card" href="#/practice"><div class="q-title">🎮 Практика слов</div><div class="q-desc">6 режимов тренировки</div></a>
+        <a class="quick-card" href="#/grammar"><div class="q-title">📖 Грамматика</div><div class="q-desc">Схемы и примеры</div></a>
+        <a class="quick-card" href="#/dictionary"><div class="q-title">🗂 Мой словарь</div><div class="q-desc">Карточки и подборки</div></a>
       </div>
     </div>
 
@@ -617,7 +403,7 @@ function viewHome() {
       <div style="display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;">
         <div>
           <div style="font-size:1.6rem; font-weight:800;">${dailyWord.ko}</div>
-          ${dailyWord.rom ? `<div class="transcription-hint">${dailyWord.rom}</div>` : ''}
+          ${showRomaja() && dailyWord.rom ? `<div class="transcription-hint">${dailyWord.rom}</div>` : ''}
           <div style="color:var(--text-muted);">${dailyWord.ru}</div>
         </div>
         <button class="btn ghost" id="speak-daily">🔊 Произнести</button>
@@ -684,6 +470,7 @@ function viewLesson(lessonId) {
     return;
   }
   const hasWords = lessonHasRealWords(lessonId);
+  const romAllowed = showRomaja() && lesson.transcription;
 
   app.innerHTML = `
     <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
@@ -718,7 +505,7 @@ function viewLesson(lessonId) {
           <div class="flip-card-inner">
             <div class="flip-card-front">
               <div class="korean">${w.ko}</div>
-              ${lesson.transcription && w.rom ? `<div class="transcription-hint">${w.rom}</div>` : ''}
+              ${romAllowed && w.rom ? `<div class="transcription-hint">${w.rom}</div>` : ''}
             </div>
             <div class="flip-card-back"><div>${w.ru}</div></div>
           </div>`;
@@ -747,7 +534,7 @@ function viewLesson(lessonId) {
         e.className = 'example';
         e.innerHTML = `
           <div class="ko">${ex.ko} <button class="speak-btn" data-audio>🔊</button></div>
-          ${lesson.transcription && ex.rom ? `<div class="rom">${ex.rom}</div>` : ''}
+          ${romAllowed && ex.rom ? `<div class="rom">${ex.rom}</div>` : ''}
           <div class="ru">${ex.ru}</div>`;
         e.querySelector('[data-audio]').onclick = () => speak(ex.ko);
         card.appendChild(e);
@@ -779,10 +566,14 @@ function viewLesson(lessonId) {
   content.appendChild(btn);
 }
 
+function viewVocabStudy(packId) {
+  if (typeof renderVocabStudyWizard === 'function') return renderVocabStudyWizard(packId);
+  document.getElementById('app').innerHTML = '<div class="card"><p>Тренажёр слов загружается...</p></div>';
+}
+
 function viewGrammar() {
   const app = document.getElementById('app');
   const list = window.GRAMMAR_INDEX || [];
-
   app.innerHTML = `
     <h1>Грамматика</h1>
     <p style="color:var(--text-muted); margin-bottom:14px;">Выбери грамматику, чтобы посмотреть объяснение и примеры.</p>
@@ -790,16 +581,12 @@ function viewGrammar() {
       <input class="exercise-input" id="g-search" placeholder="Найти грамматику (например, 은/는)" style="flex:1; min-width:200px;">
       <select class="exercise-input" id="g-level" style="max-width:140px;">
         <option value="all">Все уровни</option>
-        <option value="1">1급</option>
-        <option value="2">2급</option>
-        <option value="3">3급</option>
-        <option value="4">4급</option>
-        <option value="5">5급</option>
-        <option value="6">6급</option>
+        <option value="1">1급</option><option value="2">2급</option>
+        <option value="3">3급</option><option value="4">4급</option>
+        <option value="5">5급</option><option value="6">6급</option>
       </select>
     </div>
     <div class="grammar-grid" id="g-grid"></div>`;
-
   const grid = document.getElementById('g-grid');
   const search = document.getElementById('g-search');
   const levelSel = document.getElementById('g-level');
@@ -818,17 +605,14 @@ function viewGrammar() {
       card.innerHTML = `
         <div class="badge" style="margin-bottom:6px;">${g.level}급</div>
         <div class="g-ko">${g.ko}</div>
-        <div class="g-rom">${g.rom || ''}</div>
+        ${showRomaja() && g.rom ? `<div class="g-rom">${g.rom}</div>` : ''}
         <div class="g-meaning">${g.meaning}</div>
         <div class="g-desc">${g.desc}</div>`;
       card.onclick = () => showGrammarModal(g);
       grid.appendChild(card);
     });
-    if (!grid.children.length) {
-      grid.innerHTML = '<p style="color:var(--text-muted);">Ничего не найдено.</p>';
-    }
+    if (!grid.children.length) grid.innerHTML = '<p style="color:var(--text-muted);">Ничего не найдено.</p>';
   }
-
   search.oninput = renderList;
   levelSel.onchange = renderList;
   renderList();
@@ -842,14 +626,14 @@ function showGrammarModal(g) {
     <div class="modal-box">
       <div class="badge" style="margin-bottom:8px;">${g.level}급 · Грамматика</div>
       <h2 style="font-size:1.7rem;">${g.ko}</h2>
-      <div class="transcription-hint">${g.rom || ''}</div>
+      ${showRomaja() && g.rom ? `<div class="transcription-hint">${g.rom}</div>` : ''}
       <p style="font-weight:700; margin:12px 0 6px;">${g.meaning}</p>
       <p style="color:var(--text-muted); margin-bottom:14px;">${g.desc}</p>
       <h3>Примеры</h3>
       ${(g.examples || []).map(ex => `
         <div class="example">
           <div class="ko">${ex.ko} <button class="speak-btn" data-ko="${ex.ko}">🔊</button></div>
-          ${ex.rom ? `<div class="rom">${ex.rom}</div>` : ''}
+          ${showRomaja() && ex.rom ? `<div class="rom">${ex.rom}</div>` : ''}
           <div class="ru">${ex.ru}</div>
         </div>`).join('')}
       <div style="margin-top:16px; text-align:right;">
@@ -863,7 +647,6 @@ function showGrammarModal(g) {
 
 function viewDictionary() {
   const app = document.getElementById('app');
-  // Собираем паки по урокам (только настоящие слова, без букв)
   const packs = [];
   window.CURRICULUM.levels.forEach(lvl => {
     lvl.blocks.forEach(blk => {
@@ -873,12 +656,9 @@ function viewDictionary() {
           const lesson = window.LESSONS?.[lid];
           const learnedCount = ids.filter(id => state.wordsLearned.includes(id)).length;
           packs.push({
-            packId: 'lesson:' + lid,
-            lessonId: lid,
+            packId: 'lesson:' + lid, lessonId: lid,
             title: lesson ? lesson.title : lid,
-            levelTitle: lvl.title,
-            total: ids.length,
-            learned: learnedCount
+            levelTitle: lvl.title, total: ids.length, learned: learnedCount
           });
         }
       });
@@ -900,7 +680,10 @@ function viewDictionary() {
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
         <h2 style="margin:0;">Подборки слов по урокам</h2>
-        <a class="btn" href="#/vocab-study/all">Изучить все слова</a>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <a class="btn ghost" href="#/practice">🎮 Практика</a>
+          <a class="btn" href="#/vocab-study/all">Изучить все слова</a>
+        </div>
       </div>
       <div class="pack-list" id="packs-list"></div>
     </div>
@@ -917,9 +700,8 @@ function viewDictionary() {
     </div>`;
 
   const packsList = document.getElementById('packs-list');
-  if (!packs.length) {
-    packsList.innerHTML = '<p style="color:var(--text-muted);">Пока нет подборок со словами.</p>';
-  } else {
+  if (!packs.length) packsList.innerHTML = '<p style="color:var(--text-muted);">Пока нет подборок со словами.</p>';
+  else {
     packs.forEach(p => {
       const pct = p.total ? Math.round((p.learned / p.total) * 100) : 0;
       const div = document.createElement('div');
@@ -983,7 +765,7 @@ function viewProgress(levelParam) {
   const nextHref = lessonHasRealWords(nextId) && !Progress.isPackStudied('lesson:' + nextId)
     ? `#/vocab-study/lesson/${nextId}` : `#/lesson/${nextId}`;
 
-  function pct(done, total) { return total ? Math.round((done / total) * 100) : 0; }
+  const pct = (d, t) => t ? Math.round((d / t) * 100) : 0;
   const cards = [
     { title: 'Грамматика', done: s.doneGrammar, total: s.totalGrammar, mins: Math.max(0, (s.totalGrammar - s.doneGrammar) * 6) },
     { title: 'Лексика', done: s.doneWords, total: s.totalWords, mins: Math.max(0, (s.totalWords - s.doneWords) * 1.5) },
@@ -1006,6 +788,27 @@ function viewProgress(levelParam) {
       </div>`;
   }).join('');
 
+  const stats = state.stats;
+  const avgScore = stats.sessions ? Math.round(stats.scoreSum / stats.sessions) : 0;
+  const modeLabels = {
+    cards: ['🃏', 'Карточки'], quiz: ['❓', 'Квиз'], writing: ['⌨️', 'Письмо'],
+    listening: ['🔊', 'Аудирование'], matching: ['🔗', 'Соединение'], anagram: ['🔀', 'Анаграмма'],
+    vocab: ['📚', 'Изучение слов'], speech: ['🎤', 'Произношение']
+  };
+  const activityRows = Object.entries(stats.modes || {}).map(([key, m]) => {
+    const [icon, label] = modeLabels[key] || ['⭐', key];
+    const avg = m.sessions ? Math.round(m.scoreSum / m.sessions) : 0;
+    return `
+      <div class="activity-row">
+        <div class="a-icon">${icon}</div>
+        <div class="a-main">
+          <div class="a-title"><span>${label}</span><span class="a-pct">${avg}%</span></div>
+          <div class="dash-bar" style="margin-bottom:4px;"><div class="dash-bar-fill" style="width:${avg}%"></div></div>
+          <div class="a-meta">${m.sessions} сессий · лучший ${m.best || 0}%</div>
+        </div>
+      </div>`;
+  }).join('');
+
   app.innerHTML = `
     <h1>Мой кабинет</h1>
     <div class="level-tabs" id="level-tabs">
@@ -1023,15 +826,32 @@ function viewProgress(levelParam) {
     <div class="dash-grid">${cardsHtml}</div>
 
     <div class="card" style="margin-top:18px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
-        <div>
-          <h3 style="margin:0 0 4px;">Продолжить обучение</h3>
-          <p style="color:var(--text-muted); font-size:0.9rem; margin:0;">
-            ${nextLesson ? nextLesson.title : 'Все уроки этого уровня пройдены!'}
-          </p>
-        </div>
+      <h3>Продолжить обучение</h3>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-top:8px;">
+        <p style="color:var(--text-muted); font-size:0.92rem; margin:0;">${nextLesson ? nextLesson.title : 'Все уроки этого уровня пройдены!'}</p>
         <a class="btn" href="${nextHref}">Начать →</a>
       </div>
+    </div>
+
+    <div class="card">
+      <h2>Статистика практики</h2>
+      <div class="stat-grid" style="margin-bottom:14px;">
+        <div class="stat"><div class="value">${stats.sessions || 0}</div><div class="label">Сессий</div></div>
+        <div class="stat"><div class="value">${avgScore}%</div><div class="label">Средний балл</div></div>
+        <div class="stat"><div class="value">${stats.streak || 0} дн.</div><div class="label">Серия</div></div>
+        <div class="stat"><div class="value">${stats.bestScore || 0}%</div><div class="label">Лучший балл</div></div>
+      </div>
+      <div class="activity-list">
+        ${activityRows || '<p style="color:var(--text-muted);">Пока нет пройденных тренировок. Загляни в «Практику слов»!</p>'}
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Настройки отображения</h3>
+      <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:12px;">
+        Транскрипция (романдзи) помогает на старте, но может мешать правильному произношению. При желании отключи её.
+      </p>
+      <button class="btn ghost" id="cab-romaja-btn">${showRomaja() ? '🔤 Транскрипция: Вкл (скрыть)' : '🔤 Транскрипция: Выкл (показать)'}</button>
     </div>
 
     <div class="card">
@@ -1053,6 +873,10 @@ function viewProgress(levelParam) {
     btn.onclick = () => { cabinetLevel = btn.dataset.lvl; viewProgress(); };
   });
 
+  app.querySelector('#cab-romaja-btn').onclick = () => {
+    toggleRomaja();
+  };
+
   app.querySelector('#reset-btn').onclick = () => {
     if (confirm('Удалить весь прогресс?')) { Progress.reset(); viewProgress(); }
   };
@@ -1070,7 +894,7 @@ function viewProgress(levelParam) {
     reader.onload = () => {
       try {
         const data = JSON.parse(reader.result);
-        state = { ...DEFAULT, ...data };
+        state = loadStateFrom(data);
         saveState();
         viewProgress();
       } catch { alert('Не удалось прочитать файл.'); }
@@ -1080,11 +904,21 @@ function viewProgress(levelParam) {
   renderRightRail();
 }
 
+function loadStateFrom(data) {
+  const st = { ...DEFAULT, ...data };
+  st.settings = { ...DEFAULT.settings, ...(data.settings || {}) };
+  st.stats = { ...DEFAULT.stats, ...(data.stats || {}) };
+  st.stats.week = Array.isArray(data.stats?.week) && data.stats.week.length === 7
+    ? data.stats.week : [false, false, false, false, false, false, false];
+  st.stats.modes = data.stats?.modes || {};
+  return st;
+}
+
 function viewTopik() {
   const app = document.getElementById('app');
   app.innerHTML = `
     <h1>TOPIK</h1>
-    <p style="color:var(--text-muted); margin-bottom:16px;">Подготовка к экзамену TOPIK I и II. Тренировочные задания по лексике, грамматике и чтению.</p>
+    <p style="color:var(--text-muted); margin-bottom:16px;">Подготовка к экзамену TOPIK I и II.</p>
     <div class="card">
       <h2>Пробные вопросы (демо)</h2>
       <div id="topik-quiz"></div>
@@ -1094,9 +928,7 @@ function viewTopik() {
     { question: 'Что означает 안녕하세요?', options: ['Спасибо', 'Здравствуйте', 'До свидания', 'Извините'], correct: 1 },
     { question: 'Выберите правильную частицу: 저___ 학생이에요.', options: ['은', '는', '이', '를'], correct: 1 },
     { question: 'Как переводится 물?', options: ['Вода', 'Еда', 'Дом', 'Книга'], correct: 0 }
-  ].forEach((q, i) => {
-    renderMCQ({ ...q, _exId: `topik:demo:${i}` }, quiz);
-  });
+  ].forEach((q, i) => renderMCQ({ ...q, _exId: `topik:demo:${i}` }, quiz));
   renderRightRail();
 }
 
@@ -1116,7 +948,7 @@ function viewReferences() {
       </div>
       <div class="card" style="margin-bottom:0;">
         <h3>🔀 Неправильные глаголы</h3>
-        <p style="color:var(--text-muted); font-size:0.9rem;">Группы ㅂ, ㄷ, ㅅ, 르 и др. Меняют основу перед окончаниями.</p>
+        <p style="color:var(--text-muted); font-size:0.9rem;">Группы ㅂ, ㄷ, ㅅ, 르 и др.</p>
       </div>
     </div>`;
   renderRightRail();
@@ -1126,26 +958,42 @@ function renderRightRail() {
   const rail = document.getElementById('right-rail');
   if (!rail) return;
   const s = computeStats('all');
-  const realKeys = Object.keys(window.VOCABULARY || {}).filter(id => !isLetterWord(id));
-  const randomKey = realKeys[Math.floor(Math.random() * realKeys.length)] || 'hello';
-  const daily = window.VOCABULARY[randomKey] || { ko: '안녕하세요', ru: 'здравствуйте' };
+  const stats = state.stats;
+  const avgScore = stats.sessions ? Math.round(stats.scoreSum / stats.sessions) : 0;
+  const realEntries = getAllRealWordEntries();
+  const daily = realEntries[0] || { ko: '안녕하세요', ru: 'здравствуйте', rom: 'annyeonghaseyo' };
 
   rail.innerHTML = `
-    <div class="promo-card">
-      <h4>🔁 Повторить слова</h4>
-      <p>Прогони карточки и тест по всем изученным словам или своим словам.</p>
-      <a class="btn" href="#/dictionary" style="width:100%;">Открыть словарь →</a>
+    <div class="promo-card streak-card">
+      <div class="streak-top">
+        <div class="streak-flame">🔥</div>
+        <div>
+          <div class="streak-num">${stats.streak || 0}</div>
+          <div class="streak-label">Серия дней</div>
+        </div>
+      </div>
+      <div class="streak-avg-row"><span>Средний балл</span><b>${avgScore}%</b></div>
+      <div class="dash-bar"><div class="dash-bar-fill" style="width:${avgScore}%"></div></div>
+      <div class="week-dots">
+        ${['П','В','С','Ч','П','С','В'].map((d, i) =>
+          `<div class="week-dot ${stats.week?.[i] ? 'active' : ''}"><span></span>${d}</div>`
+        ).join('')}
+      </div>
     </div>
+
     <div class="promo-card">
-      <h4>🎯 Решай TOPIK</h4>
-      <p>Готовься к экзамену: лексика, грамматика, чтение.</p>
-      <a class="btn ghost" href="#/topik" style="width:100%;">Перейти →</a>
+      <h4>🎮 Практика слов</h4>
+      <p>Карточки, квиз, письмо, аудирование, пары и анаграмма.</p>
+      <a class="btn" href="#/practice" style="width:100%;">Начать практику →</a>
     </div>
+
     <div class="promo-card">
       <h4>📌 Слово дня</h4>
       <div style="font-size:1.4rem; font-weight:800;">${daily.ko}</div>
+      ${showRomaja() && daily.rom ? `<div class="transcription-hint">${daily.rom}</div>` : ''}
       <p style="margin-bottom:6px;">${daily.ru}</p>
     </div>
+
     <div class="promo-card">
       <h4>📊 Твой прогресс</h4>
       <p>Уроки: ${s.doneLessons}/${s.totalLessons}<br>Слова: ${s.doneWords}/${s.totalWords}</p>
@@ -1169,6 +1017,7 @@ function route() {
   else if (view === 'course') viewCourse();
   else if (view === 'lesson') viewLesson(a1);
   else if (view === 'vocab-study') viewVocabStudy((a1 || 'all') + (a2 ? '/' + a2 : ''));
+  else if (view === 'practice') { if (typeof viewPractice === 'function') viewPractice(); }
   else if (view === 'grammar') viewGrammar();
   else if (view === 'dictionary') viewDictionary();
   else if (view === 'progress') viewProgress(a1);
@@ -1178,7 +1027,21 @@ function route() {
   window.scrollTo(0, 0);
 }
 
-// ============ THEME & LOADER ============
+// ============ THEME, SETTINGS & LOADER ============
+function toggleRomaja() {
+  const st = Progress.get();
+  st.settings.showRomaja = !(st.settings.showRomaja !== false);
+  saveState();
+  updateSettingsUI();
+  route();
+  renderRightRail();
+}
+
+function updateSettingsUI() {
+  const rBtn = document.getElementById('romaja-toggle');
+  if (rBtn) rBtn.textContent = showRomaja() ? '🔤 Транскрипция: Вкл' : '🔤 Транскрипция: Выкл';
+}
+
 function initTheme() {
   const saved = localStorage.getItem('korean-theme') || 'dark';
   document.documentElement.setAttribute('data-theme', saved);
@@ -1194,6 +1057,9 @@ function initTheme() {
       updateLabel(next);
     };
   }
+  const rBtn = document.getElementById('romaja-toggle');
+  if (rBtn) rBtn.onclick = () => toggleRomaja();
+  updateSettingsUI();
 }
 
 function hideLoader() {

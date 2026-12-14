@@ -331,3 +331,111 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
   .hero-banner { grid-template-columns: 1fr; }
   .dash-grid { grid-template-columns: 1fr; }
 }
+/* ===== QUIZ WIZARD (один вопрос на экран) ===== */
+.quiz-top {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 10px; flex-wrap: wrap; margin-bottom: 8px; color: var(--text-muted); font-size: 0.9rem;
+}
+.quiz-score { font-weight: 700; color: var(--accent); }
+.quiz-card {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 26px; box-shadow: var(--shadow);
+}
+.quiz-prompt { font-size: 1.35rem; font-weight: 700; margin-bottom: 14px; }
+.quiz-big-word { font-size: 2.2rem; font-weight: 800; text-align: center; margin: 8px 0 14px; }
+.quiz-feedback {
+  margin-top: 14px; padding: 12px 14px; border-radius: 12px;
+  font-weight: 600; display: flex; justify-content: space-between; align-items: center;
+  gap: 10px; flex-wrap: wrap;
+}
+.quiz-feedback.correct { background: rgba(52, 211, 153, 0.14); color: var(--success); }
+.quiz-feedback.wrong { background: rgba(248, 113, 113, 0.14); color: var(--error); }
+.quiz-actions { margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* ===== PRACTICE HUB ===== */
+.practice-hero {
+  background: linear-gradient(135deg, #1e1b4b, #4c1d95 55%, #6d28d9);
+  color: #fff; border-radius: var(--radius); padding: 26px;
+  margin-bottom: 18px; position: relative; overflow: hidden;
+}
+.practice-hero .ph-tag {
+  display: inline-block; padding: 4px 10px; border-radius: 99px;
+  background: rgba(255,255,255,0.14); font-size: 0.78rem; font-weight: 700; margin-bottom: 10px;
+}
+.practice-hero h1 { color: #fff; font-size: 2rem; margin-bottom: 8px; }
+.practice-hero p { color: rgba(255,255,255,0.82); margin-bottom: 14px; }
+.mode-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px;
+}
+.mode-card {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 16px; padding: 18px; cursor: pointer;
+  transition: var(--transition); box-shadow: var(--shadow);
+}
+.mode-card:hover { transform: translateY(-3px); border-color: var(--accent); }
+.mode-card .m-icon {
+  width: 42px; height: 42px; border-radius: 12px; background: var(--accent-soft);
+  display: flex; align-items: center; justify-content: center; font-size: 1.25rem; margin-bottom: 10px;
+}
+.mode-card .m-title { font-weight: 700; font-size: 1.05rem; margin-bottom: 4px; }
+.mode-card .m-desc { font-size: 0.85rem; color: var(--text-muted); }
+
+/* ===== STREAK CARD (правая панель) ===== */
+.streak-card { background: var(--panel); }
+.streak-top { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.streak-flame {
+  width: 44px; height: 44px; border-radius: 14px; background: rgba(245, 158, 11, 0.15);
+  display: flex; align-items: center; justify-content: center; font-size: 1.4rem;
+}
+.streak-num { font-size: 1.5rem; font-weight: 800; line-height: 1; }
+.streak-label { font-size: 0.8rem; color: var(--text-muted); }
+.streak-avg-row { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 6px; }
+.streak-avg-row b { color: var(--accent); }
+.week-dots { display: flex; justify-content: space-between; margin-top: 10px; gap: 4px; }
+.week-dot { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 0.72rem; color: var(--text-muted); }
+.week-dot span { width: 16px; height: 16px; border-radius: 50%; background: var(--panel-soft); border: 1px solid var(--border); display: block; }
+.week-dot.active span { background: var(--accent); border-color: var(--accent); }
+
+/* ===== MATCHING GAME ===== */
+.match-board { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+.match-col { display: flex; flex-direction: column; gap: 8px; }
+.match-btn {
+  padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border);
+  background: var(--panel); color: var(--text); cursor: pointer; font-size: 1rem;
+  font-family: inherit; text-align: center; transition: var(--transition);
+}
+.match-btn:hover:not(:disabled) { border-color: var(--accent); }
+.match-btn.selected { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.match-btn.matched { background: rgba(52, 211, 153, 0.16); border-color: var(--success); color: var(--success); opacity: 0.75; cursor: default; }
+.match-btn.wrong { background: rgba(248, 113, 113, 0.16); border-color: var(--error); color: var(--error); }
+
+/* ===== ANAGRAM ===== */
+.anagram-answer {
+  min-height: 56px; border: 1px dashed var(--border); border-radius: 12px;
+  padding: 10px; display: flex; gap: 8px; align-items: center; justify-content: center;
+  margin: 12px 0; font-size: 1.6rem; font-weight: 700;
+}
+.anagram-tiles { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 12px 0; }
+.tile-btn {
+  min-width: 46px; height: 46px; padding: 0 10px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--panel); color: var(--text);
+  font-size: 1.25rem; font-weight: 700; cursor: pointer; font-family: inherit;
+}
+.tile-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.tile-btn:disabled { opacity: 0.3; cursor: default; }
+
+/* ===== CABINET ACTIVITY ROWS ===== */
+.activity-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.activity-row {
+  background: var(--panel-soft); border: 1px solid var(--border);
+  border-radius: 14px; padding: 12px 14px;
+  display: flex; align-items: center; gap: 12px;
+}
+.activity-row .a-icon {
+  width: 36px; height: 36px; border-radius: 10px; background: var(--accent-soft);
+  display: flex; align-items: center; justify-content: center; font-size: 1.05rem; flex-shrink: 0;
+}
+.activity-row .a-main { flex: 1; min-width: 0; }
+.activity-row .a-title { font-weight: 700; font-size: 0.95rem; margin-bottom: 4px; display: flex; justify-content: space-between; }
+.activity-row .a-pct { color: var(--accent); font-weight: 800; }
+.activity-row .a-meta { font-size: 0.78rem; color: var(--text-muted); }

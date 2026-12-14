@@ -271,7 +271,7 @@ function runQuizWizard(opts) {
 function renderVocabStudyWizard(packId) {
   const app = document.getElementById('app');
   const words = getPracticeWords(packId);
-  if (!words.length) { app.innerHTML = '<div class="card"><p>В этой подборке пока нет слов.</p><a class="btn" href="#/dictionary">К словарю</a></div>'; return; }
+  if (!words.length) { app.innerHTML = '<div class="card"><p>В этом наборе пока нет слов.</p><a class="btn" href="#/dictionary">К словарю</a></div>'; return; }
   const isLessonPack = packId.startsWith('lesson:');
   const lessonId = isLessonPack ? packId.slice('lesson:'.length) : null;
   const lessonObj = lessonId ? window.LESSONS?.[lessonId] : null;
@@ -279,11 +279,11 @@ function renderVocabStudyWizard(packId) {
   let packTitle = 'Изучение слов';
   if (isLessonPack) packTitle = lessonObj ? `Слова к уроку: ${lessonObj.title}` : 'Изучение слов';
   else if (packId === 'custom') packTitle = 'Мои слова';
-  else if (packId === 'custom_unassigned') packTitle = 'Мои слова (без папки)';
+  else if (packId === 'custom_unassigned') packTitle = 'Мои слова (без набора)';
   else if (packId.startsWith('custompack:')) {
     const pid = packId.slice('custompack:'.length);
     const cp = (st.customPacks || []).find(p => p.id === pid);
-    packTitle = cp ? `Моя папка: ${cp.title}` : 'Моя папка';
+    packTitle = cp ? `Набор слов: ${cp.title}` : 'Набор слов';
   } else if (packId === 'all') packTitle = 'Все слова курса';
 
   const backHref = isLessonPack ? '#/course' : '#/dictionary';
@@ -349,11 +349,11 @@ function buildPracticePacks() {
   customPacks.forEach(pack => {
     const count = customWords.filter(w => w.packId === pack.id).length;
     if (count > 0) {
-      packs.push({ id:'custompack:' + pack.id, title:'📁 ' + pack.title, meta:`Моя папка · ${count} слов` });
+      packs.push({ id:'custompack:' + pack.id, title:'📦 ' + pack.title, meta:`Набор слов · ${count} слов` });
     }
   });
   const unassigned = customWords.filter(w => !w.packId).length;
-  if (unassigned > 0) packs.push({ id:'custom_unassigned', title:'Мои слова (без папки)', meta:`${unassigned} слов` });
+  if (unassigned > 0) packs.push({ id:'custom_unassigned', title:'Мои слова (без набора)', meta:`${unassigned} слов` });
   if (customWords.length > 0) packs.push({ id:'custom', title:'Все мои слова', meta:`${customWords.length} слов` });
   return packs;
 }
@@ -396,7 +396,7 @@ function renderPracticeRoot() {
     const packs = buildPracticePacks();
     app.innerHTML = `<div style="margin-bottom:12px;"><button class="btn ghost" id="back-to-modes" style="padding:6px 12px; font-size:0.88rem;">← К режимам</button></div>
       <div class="card"><div style="display:flex; align-items:center; gap:12px; margin-bottom:6px;"><div class="m-icon" style="margin:0;">${modeObj.icon}</div>
-      <h1 style="margin:0; font-size:1.6rem;">${modeObj.title}: выбери урок</h1></div>
+      <h1 style="margin:0; font-size:1.6rem;">${modeObj.title}: выбери урок или набор</h1></div>
       <p style="color:var(--text-muted); margin-bottom:16px;">${modeObj.desc}</p><div class="pack-list" id="practice-packs"></div></div>`;
     document.getElementById('back-to-modes').onclick = () => { practiceMode = null; practicePack = null; renderPracticeRoot(); window.scrollTo(0,0); };
     const list = document.getElementById('practice-packs');

@@ -73,6 +73,10 @@ function escapeHtml(s) {
   }[ch]));
 }
 
+function stripHtml(html) {
+  return String(html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
 function recordSessionStats(mode, correct, total) {
   const stats = Progress.get().stats;
   const score = total > 0 ? Math.round((correct / total) * 100) : 100;
@@ -276,7 +280,7 @@ function viewHome() {
         <a class="quick-card" href="#/course"><div class="q-title">📚 Уроки</div><div class="q-desc">Хангыль и уровни 1–6</div></a>
         <a class="quick-card" href="#/practice"><div class="q-title">🎮 Практика слов</div><div class="q-desc">6 режимов тренировки</div></a>
         <a class="quick-card" href="#/grammar"><div class="q-title">📖 Грамматика</div><div class="q-desc">Схемы и примеры</div></a>
-        <a class="quick-card" href="#/dictionary"><div class="q-title">🗂 Мой словарь</div><div class="q-desc">Карточки и подборки</div></a>
+        <a class="quick-card" href="#/dictionary"><div class="q-title">🗂 Мой словарь</div><div class="q-desc">Карточки и наборы</div></a>
       </div>
     </div>
     <div class="card">
@@ -327,10 +331,11 @@ function viewCourse() {
   renderRightRail();
 }
 
+// ============ УРОК И СОДЕРЖАНИЕ УРОКА СПРАВА ============
 function viewLesson(lessonId) {
   const app = document.getElementById('app');
   const lesson = window.LESSONS?.[lessonId];
-  if (!lesson) { app.innerHTML = '<p>Урок не найден. <a href="#/course">К списку уроков</a></p>'; return; }
+  if (!lesson) { app.innerHTML = '<p>Урок не найден. <a href="#/course">К списку уроков</a></p>'; renderRightRail(); return; }
   const hasWords = lessonHasRealWords(lessonId);
   const romAllowed = showRomaja() && lesson.transcription;
   const quizCount = buildLessonQuizQuestions(lesson).length;
@@ -347,7 +352,9 @@ function viewLesson(lessonId) {
 
   lesson.steps.forEach((step, sIdx) => {
     if (step.type === 'practice') return;
-    const card = document.createElement('div'); card.className = 'card';
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.id = 'lesson-sec-' + sIdx;
 
     if (step.type === 'explain') {
       card.innerHTML = `<h3>${step.title || ''}</h3><div>${step.content}</div>`;
@@ -401,7 +408,7 @@ function viewLesson(lessonId) {
   });
 
   if (quizCount > 0) {
-    const qCard = document.createElement('div'); qCard.className = 'card';
+    const qCard = document.createElement('div'); qCard.className = 'card'; qCard.id = 'lesson-quiz-card';
     qCard.innerHTML = `
       <h3>Проверка по уроку</h3>
       <p style="color:var(--text-muted); margin-bottom:14px;">
@@ -414,7 +421,142 @@ function viewLesson(lessonId) {
     btn.onclick = () => { Progress.markLessonComplete(lessonId); lessonRealWordIds(lessonId).forEach(w => Progress.markWordLearned(w)); location.hash = '#/course'; };
     content.appendChild(btn);
   }
-  renderRightRail();
+
+  renderLessonRightRail(lesson, lessonId);
+}
+
+let tocOpenState = {};
+
+function renderLessonRightRail(lesson, lessonId) {
+  const rail = document.getElementById('right-rail');
+  if (!rail) return;
+
+  const grammarItems = [];
+  const explainItems = [];
+  const vocabItems = [];
+  const traceItems = [];
+  let practiceCount = 0;
+
+  lesson.steps.forEach((step, sIdx) => {
+    const sid = 'lesson-sec-' + sIdx;
+    if (step.type === 'explain') {
+      explainItems.push({ title: step.title || 'Объяснение', sub: stripHtml(step.content).slice(0, 54), sid });
+    } else if (step.type === 'alphabet') {
+      explainItems.push({ title: 'Таблица алфавита (40 символов)', sub: 'Все буквы с озвучкой', sid });
+    } else if (step.type === 'grammar') {
+      grammarItems.push({ title: step.title || 'Грамматика', sub: stripHtml(step.content).slice(0, 54), sid });
+    } else if (step.type === 'vocab' && Array.isArray(step.words)) {
+      step.words.forEach(wid => {
+        const w = window.VOCABULARY[wid]; if (w) vocabItems.push({ ko: w.ko, ru: w.ru, isLetter: !!w.isLetter, sid });
+      });
+    } else if (step.type === 'trace') {
+      traceItems.push({ title: step.question || 'Пропись', letters: step.letters || [], sid });
+    } else if (step.type === 'practice' && Array.isArray(step.exercises)) {
+      step.exercises.forEach(ex => {
+        if (ex.type !== 'trace') practiceCount++;
+      });
+    }
+  });
+
+  const sections = [];
+  if (grammarItems.length) sections.push({ id: 'grammar', title: 'Грамматика', count: grammarItems.length, items: grammarItems, open: tocOpenState[lessonId + ':grammar'] ?? true });
+  if (explainItems.length) sections.push({ id: 'explain', title: 'Теория', count: explainItems.length, items: explainItems, open: tocOpenState[lessonId + ':explain'] ?? true });
+  if (vocabItems.length) sections.push({ id: 'vocab', title: 'Лексика', count: vocabItems.length, items: vocabItems, open: tocOpenState[lessonId + ':vocab'] ?? (vocabItems.length <= 10) });
+  if (traceItems.length) {
+    const totalLetters = traceItems.reduce((s, t) => s + t.letters.length, 0);
+    sections.push({ id: 'trace', title: 'Прописи', count: totalLetters, items: traceItems, open: tocOpenState[lessonId + ':trace'] ?? true });
+  }
+  if (practiceCount > 0) {
+    sections.push({ id: 'practice', title: 'Практика', count: practiceCount, locked: true, open: tocOpenState[lessonId + ':practice'] ?? true });
+  }
+
+  const isDone = Progress.isLessonComplete(lessonId);
+
+  function renderTocItems(sec) {
+    if (sec.locked) {
+      return `
+        <div class="toc-locked" data-goto-quiz="${lessonId}">
+          <div class="toc-locked-title">🔒 ${sec.count} заданий под секретом</div>
+          <div class="toc-locked-sub">Вопросы скрыты до перехода в проверку. Нажми, чтобы открыть тест →</div>
+        </div>`;
+    }
+    if (sec.id === 'vocab') {
+      return sec.items.map(it => `
+        <div class="toc-item" data-scroll="${it.sid}">
+          <span class="toc-item-main">${it.ko}</span>
+          <span class="toc-item-sub">${it.ru}</span>
+        </div>`).join('');
+    }
+    if (sec.id === 'trace') {
+      return sec.items.map(it => `
+        <div class="toc-item" data-scroll="${it.sid}">
+          <span class="toc-item-main">${it.title}</span>
+          <span class="toc-item-sub">${(it.letters || []).join(' ')}</span>
+        </div>`).join('');
+    }
+    return sec.items.map(it => `
+      <div class="toc-item" data-scroll="${it.sid}">
+        <span class="toc-item-main">${it.title}</span>
+        ${it.sub ? `<span class="toc-item-sub">${it.sub}</span>` : ''}
+      </div>`).join('');
+  }
+
+  rail.innerHTML = `
+    <div class="promo-card toc-card">
+      <div class="toc-head">
+        <div>
+          <h4 style="margin-bottom:2px;">Содержание урока</h4>
+          <div style="font-size:0.82rem; color:var(--text-muted);">${lesson.title}</div>
+        </div>
+        <span class="badge ${isDone ? 'done' : ''}">${isDone ? '✓' : 'урок'}</span>
+      </div>
+
+      <div class="toc-sections">
+        ${sections.map(sec => `
+          <div class="toc-section ${sec.open ? 'open' : ''}" data-sec="${sec.id}">
+            <button class="toc-header" type="button">
+              <span class="toc-title">${sec.title}</span>
+              <span class="toc-right">
+                <span class="toc-count">${sec.count}</span>
+                <span class="toc-arrow">▾</span>
+              </span>
+            </button>
+            <div class="toc-list">
+              ${renderTocItems(sec)}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+
+      ${practiceCount > 0 ? `<a class="btn" href="#/lesson-quiz/${lessonId}" style="width:100%; margin-top:12px;">📝 Перейти к проверке →</a>` : ''}
+    </div>
+  `;
+
+  rail.querySelectorAll('.toc-header').forEach(btn => {
+    btn.onclick = () => {
+      const section = btn.closest('.toc-section');
+      const secId = section.dataset.sec;
+      section.classList.toggle('open');
+      tocOpenState[lessonId + ':' + secId] = section.classList.contains('open');
+    };
+  });
+
+  rail.querySelectorAll('.toc-item').forEach(item => {
+    item.onclick = () => {
+      const sid = item.dataset.scroll;
+      const target = document.getElementById(sid);
+      if (!target) return;
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      target.style.boxShadow = '0 0 0 2px var(--accent)';
+      setTimeout(() => { target.style.boxShadow = ''; }, 1200);
+    };
+  });
+
+  rail.querySelectorAll('[data-goto-quiz]').forEach(el => {
+    el.onclick = () => {
+      location.hash = '#/lesson-quiz/' + el.dataset.gotoQuiz;
+    };
+  });
 }
 
 function viewLessonQuiz(lessonId) {
@@ -425,6 +567,7 @@ function viewLessonQuiz(lessonId) {
   if (!questions.length) {
     Progress.markLessonComplete(lessonId);
     app.innerHTML = '<div class="card"><p>В этом уроке нет тестовых вопросов — урок засчитан.</p><a class="btn" href="#/course">К урокам</a></div>';
+    renderRightRail();
     return;
   }
   app.innerHTML = '<div id="lesson-quiz-stage"></div>';
@@ -497,13 +640,17 @@ function showGrammarModal(g) {
   document.body.appendChild(back);
 }
 
+// ============ СЛОВАРЬ: ЕДИНЫЙ БЛОК «МОИ СЛОВА И НАБОРЫ» ============
+let dictAddTab = 'word'; // 'word' | 'set'
+let dictSelectedSetId = ''; // for word add form
+let dictLastError = '';
+
 function viewDictionary() {
   const app = document.getElementById('app');
   const st = Progress.get();
-  const customPacks = st.customPacks || [];
+  const customSets = st.customPacks || [];
   const customWords = st.customWords || [];
 
-  // Подборки из уроков
   const lessonPacks = [];
   window.CURRICULUM.levels.forEach(lvl => lvl.blocks.forEach(blk => blk.lessons.forEach(lid => {
     const ids = lessonRealWordIds(lid);
@@ -522,7 +669,7 @@ function viewDictionary() {
     <div class="card"><div class="stat-grid">
       <div class="stat"><div class="value">${learnedFromCourse}/${courseWordIds.size}</div><div class="label">Слов из уроков изучено</div></div>
       <div class="stat"><div class="value">${customWords.length}</div><div class="label">Своих слов</div></div>
-      <div class="stat"><div class="value">${customPacks.length}</div><div class="label">Своих папок</div></div>
+      <div class="stat"><div class="value">${customSets.length}</div><div class="label">Моих наборов</div></div>
     </div></div>
 
     <div class="card">
@@ -536,41 +683,39 @@ function viewDictionary() {
       <div class="pack-list" id="packs-list"></div>
     </div>
 
-    <div class="card">
-      <h2>Мои папки слов</h2>
-      <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:12px;">
-        Создавай свои папки, добавляй туда слова и повторяй их в тренажёре или практике.
-      </p>
-      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
-        <input class="exercise-input" id="new-pack-title" placeholder="Название новой папки (например, Еда)" style="flex:1; min-width:200px;">
-        <button class="btn" id="add-pack-btn">+ Создать папку</button>
-      </div>
-      <div class="pack-list" id="custom-packs-list"></div>
-    </div>
-
-    <div class="card">
-      <h2>Добавить своё слово</h2>
-      <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:12px;">
-        Корейское слово должно быть записано только буквами хангыля (например: 사과). Латинские и русские буквы не принимаются.
-      </p>
-      <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
-        <input class="exercise-input" id="new-ko" placeholder="Корейское слово (хангыль)" style="flex:1; min-width:160px;">
-        <input class="exercise-input" id="new-ru" placeholder="Перевод (по-русски)" style="flex:1; min-width:160px;">
-        <select class="exercise-input" id="new-pack" style="max-width:200px;"></select>
-        <button class="btn" id="add-btn">Добавить</button>
-      </div>
-      <div id="add-word-error" style="color:var(--error); font-size:0.88rem; margin-top:8px;"></div>
-    </div>
-
-    <div class="card">
+    <!-- ЕДИНЫЙ БЛОК: СВОИ СЛОВА И НАБОРЫ -->
+    <div class="card" id="my-words-unified">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
-        <h2 style="margin:0;">Мои слова</h2>
+        <div>
+          <h2 style="margin:0;">Мои слова и наборы</h2>
+          <p style="color:var(--text-muted); font-size:0.9rem; margin-top:4px;">
+            Добавляй слова (в набор или без) и создавай свои наборы слов в одном месте.
+          </p>
+        </div>
         ${customWords.length ? `<a class="btn ghost" href="#/vocab-study/custom">Изучить все свои слова</a>` : ''}
       </div>
-      <div id="custom-words-list"></div>
+
+      <div class="dict-tabs">
+        <button class="dict-tab ${dictAddTab === 'word' ? 'active' : ''}" data-dtab="word">➕ Добавить слово</button>
+        <button class="dict-tab ${dictAddTab === 'set' ? 'active' : ''}" data-dtab="set">📦 Создать набор слов</button>
+      </div>
+
+      <div id="dict-form-area" style="margin-top:12px;"></div>
+
+      <div class="dict-divider"></div>
+
+      <div style="margin-bottom:16px;">
+        <h3 style="margin-bottom:8px;">Мои наборы слов (${customSets.length})</h3>
+        <div class="pack-list" id="custom-sets-list"></div>
+      </div>
+
+      <div>
+        <h3 style="margin-bottom:8px;">Мои слова (${customWords.length})</h3>
+        <div id="custom-words-list"></div>
+      </div>
     </div>`;
 
-  // Паки уроков
+  // Подборки уроков
   const packsList = document.getElementById('packs-list');
   if (!lessonPacks.length) packsList.innerHTML = '<p style="color:var(--text-muted);">Пока нет подборок со словами.</p>';
   else lessonPacks.forEach(p => {
@@ -586,74 +731,143 @@ function viewDictionary() {
     packsList.appendChild(div);
   });
 
-  // Пользовательские папки
-  const customPacksList = document.getElementById('custom-packs-list');
-  if (!customPacks.length) {
-    customPacksList.innerHTML = '<p style="color:var(--text-muted);">Своих папок пока нет. Создай первую выше.</p>';
+  function fillSetSelect(sel, selectedId, includeCreate) {
+    let html = `<option value="">Без набора</option>`;
+    customSets.forEach(p => {
+      html += `<option value="${p.id}" ${p.id === selectedId ? 'selected' : ''}>${escapeHtml(p.title)}</option>`;
+    });
+    if (includeCreate) {
+      html += `<option value="__new__" ${selectedId === '__new__' ? 'selected' : ''}>➕ Создать новый набор…</option>`;
+    }
+    sel.innerHTML = html;
+  }
+
+  // Рендер формы в зависимости от выбранной вкладки
+  const formArea = document.getElementById('dict-form-area');
+
+  function renderAddForm() {
+    const errHtml = dictLastError ? `<div style="color:var(--error); font-size:0.88rem; margin-top:8px;">${escapeHtml(dictLastError)}</div>` : '';
+    if (dictAddTab === 'word') {
+      formArea.innerHTML = `
+        <div class="add-word-grid">
+          <input class="exercise-input" id="new-ko" placeholder="Корейское слово (только хангыль, напр. 사과)" autocomplete="off">
+          <input class="exercise-input" id="new-ru" placeholder="Перевод (по-русски)" autocomplete="off">
+          <select class="exercise-input" id="new-pack-select"></select>
+          <div id="inline-new-pack-wrap" style="display:none;">
+            <input class="exercise-input" id="new-pack-inline" placeholder="Название нового набора" autocomplete="off">
+          </div>
+          <button class="btn" id="add-btn">Добавить слово</button>
+        </div>
+        ${errHtml}`;
+      const sel = document.getElementById('new-pack-select');
+      fillSetSelect(sel, dictSelectedSetId, true);
+      const inlineWrap = document.getElementById('inline-new-pack-wrap');
+      const syncInline = () => {
+        inlineWrap.style.display = sel.value === '__new__' ? 'block' : 'none';
+      };
+      syncInline();
+      sel.onchange = () => {
+        dictSelectedSetId = sel.value;
+        syncInline();
+      };
+
+      const HANGUL_RE = /^[\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F\s]+$/;
+      document.getElementById('add-btn').onclick = () => {
+        const koInput = document.getElementById('new-ko');
+        const ruInput = document.getElementById('new-ru');
+        const ko = koInput.value.trim();
+        const ru = ruInput.value.trim();
+        let packId = sel.value && sel.value !== '__new__' ? sel.value : null;
+
+        dictLastError = '';
+        if (!ko || !ru) {
+          dictLastError = 'Заполни и корейское слово, и перевод.';
+          renderAddForm();
+          return;
+        }
+        if (!HANGUL_RE.test(ko)) {
+          dictLastError = 'В поле корейского слова можно вводить только символы хангыля (без латиницы, кириллицы и цифр).';
+          renderAddForm();
+          return;
+        }
+        if (sel.value === '__new__') {
+          const inlineInput = document.getElementById('new-pack-inline');
+          const title = inlineInput ? inlineInput.value.trim() : '';
+          if (!title) {
+            dictLastError = 'Впиши название нового набора или выбери «Без набора».';
+            renderAddForm();
+            return;
+          }
+          const newSet = Progress.addCustomPack(title);
+          packId = newSet.id;
+        }
+        Progress.addCustomWord({ ko, ru, packId });
+        dictLastError = '';
+        dictSelectedSetId = '';
+        viewDictionary();
+      };
+    } else {
+      formArea.innerHTML = `
+        <div class="add-set-row">
+          <input class="exercise-input" id="new-pack-title" placeholder="Название нового набора (например, Еда или Глаголы)" style="flex:1; min-width:200px;" autocomplete="off">
+          <button class="btn" id="add-pack-btn">+ Создать набор</button>
+        </div>
+        ${errHtml}`;
+      document.getElementById('add-pack-btn').onclick = () => {
+        const input = document.getElementById('new-pack-title');
+        const title = input.value.trim();
+        if (!title) {
+          dictLastError = 'Впиши название набора.';
+          renderAddForm();
+          return;
+        }
+        Progress.addCustomPack(title);
+        dictLastError = '';
+        viewDictionary();
+      };
+    }
+  }
+
+  formArea.parentElement.querySelectorAll('.dict-tab').forEach(btn => {
+    btn.onclick = () => {
+      dictAddTab = btn.dataset.dtab;
+      dictLastError = '';
+      formArea.parentElement.querySelectorAll('.dict-tab').forEach(b =>
+        b.classList.toggle('active', b.dataset.dtab === dictAddTab));
+      renderAddForm();
+    };
+  });
+
+  renderAddForm();
+
+  // Список наборов
+  const setsList = document.getElementById('custom-sets-list');
+  if (!customSets.length) {
+    setsList.innerHTML = '<p style="color:var(--text-muted);">Наборов пока нет. Создай первый на вкладке «Создать набор слов».</p>';
   } else {
-    customPacks.forEach(pack => {
-      const packWords = customWords.filter(w => w.packId === pack.id);
-      const pct = packWords.length ? 0 : 0; // просто отображение
+    customSets.forEach(set => {
+      const setWords = customWords.filter(w => w.packId === set.id);
       const div = document.createElement('div'); div.className = 'pack-card';
       div.innerHTML = `
-        <div class="pack-title">📁 ${escapeHtml(pack.title)}</div>
-        <div class="pack-meta">Моя папка · ${packWords.length} слов</div>
+        <div class="pack-title">📦 ${escapeHtml(set.title)}</div>
+        <div class="pack-meta">Набор слов · ${setWords.length} слов</div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
-          ${packWords.length ? `<a class="btn" href="#/vocab-study/custompack:${pack.id}" style="padding:6px 12px; font-size:0.85rem;">Изучить</a>` : `<span class="badge">Пусто</span>`}
-          <button class="btn ghost" data-del-pack="${pack.id}" style="padding:6px 12px; font-size:0.85rem; color:var(--error); border-color:var(--error);">Удалить папку</button>
+          ${setWords.length ? `<a class="btn" href="#/vocab-study/custompack:${set.id}" style="padding:6px 12px; font-size:0.85rem;">Изучить</a>` : `<span class="badge">Пусто</span>`}
+          <button class="btn ghost" data-del-set="${set.id}" style="padding:6px 12px; font-size:0.85rem; color:var(--error); border-color:var(--error);">Удалить набор</button>
         </div>`;
-      customPacksList.appendChild(div);
+      setsList.appendChild(div);
     });
-    customPacksList.querySelectorAll('[data-del-pack]').forEach(btn => {
+    setsList.querySelectorAll('[data-del-set]').forEach(btn => {
       btn.onclick = () => {
-        if (confirm('Удалить эту папку? Слова из неё останутся в разделе «Мои слова» без папки.')) {
-          Progress.deleteCustomPack(btn.dataset.delPack);
+        if (confirm('Удалить этот набор слов? Слова из него останутся в списке «Мои слова» без набора.')) {
+          Progress.deleteCustomPack(btn.dataset.delSet);
           viewDictionary();
         }
       };
     });
   }
 
-  // Селект папки для добавления и для переноса слов
-  function fillPackSelect(sel, selectedId) {
-    sel.innerHTML = `<option value="">Без папки</option>` +
-      customPacks.map(p => `<option value="${p.id}" ${p.id === selectedId ? 'selected' : ''}>${escapeHtml(p.title)}</option>`).join('');
-  }
-  const newPackSel = document.getElementById('new-pack');
-  fillPackSelect(newPackSel, '');
-
-  document.getElementById('add-pack-btn').onclick = () => {
-    const input = document.getElementById('new-pack-title');
-    const title = input.value.trim();
-    if (!title) { input.focus(); return; }
-    Progress.addCustomPack(title);
-    viewDictionary();
-  };
-
-  // Добавление слова с проверкой хангыля
-  const HANGUL_RE = /^[\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F\s]+$/;
-  document.getElementById('add-btn').onclick = () => {
-    const koInput = document.getElementById('new-ko');
-    const ruInput = document.getElementById('new-ru');
-    const errEl = document.getElementById('add-word-error');
-    const ko = koInput.value.trim();
-    const ru = ruInput.value.trim();
-    const packId = newPackSel.value || null;
-
-    errEl.textContent = '';
-    if (!ko || !ru) {
-      errEl.textContent = 'Заполни и корейское слово, и перевод.';
-      return;
-    }
-    if (!HANGUL_RE.test(ko)) {
-      errEl.textContent = 'В поле корейского слова можно вводить только символы хангыля (без латиницы, кириллицы и цифр).';
-      return;
-    }
-    Progress.addCustomWord({ ko, ru, packId });
-    viewDictionary();
-  };
-
-  // Список своих слов с переносом в папки и удалением
+  // Список слов
   const wordsList = document.getElementById('custom-words-list');
   if (!customWords.length) {
     wordsList.innerHTML = '<p style="color:var(--text-muted);">Ты ещё не добавил(а) свои слова.</p>';
@@ -676,7 +890,7 @@ function viewDictionary() {
           <button class="btn ghost" data-del-word="${w.id}" style="padding:6px 10px; color:var(--error); border-color:var(--error);">🗑 Удалить</button>
         </div>`;
       const sel = row.querySelector('[data-pack-for]');
-      fillPackSelect(sel, w.packId || '');
+      fillSetSelect(sel, w.packId || '', false);
       sel.onchange = () => {
         Progress.updateCustomWordPack(w.id, sel.value || null);
         viewDictionary();
@@ -854,7 +1068,6 @@ function route() {
   window.scrollTo(0, 0);
 }
 
-// Принудительный сброс практики при клике на ссылку #/practice, даже если hash уже #/practice
 document.addEventListener('click', (e) => {
   const link = e.target.closest('a[href="#/practice"]');
   if (!link) return;
@@ -871,7 +1084,7 @@ document.addEventListener('click', (e) => {
 function toggleRomaja() {
   const st = Progress.get();
   st.settings.showRomaja = !(st.settings.showRomaja !== false);
-  saveState(); updateSettingsUI(); route(); renderRightRail();
+  saveState(); updateSettingsUI(); route();
 }
 function updateSettingsUI() {
   const rBtn = document.getElementById('romaja-toggle');

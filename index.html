@@ -3,20 +3,42 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>한국어 배우기</title>
+  <title>한국어 — Учим корейский</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <header>
-    <a href="#/" class="logo">한국어</a>
-    <nav>
-      <a href="#/" data-route="/">Уроки</a>
-      <a href="#/dictionary" data-route="/dictionary">Словарь</a>
-      <a href="#/progress" data-route="/progress">Прогресс</a>
-      <button id="theme-toggle" aria-label="Сменить тему">☀️</button>
-    </nav>
-  </header>
-  <main id="app"></main>
+  <div class="app-shell">
+    <!-- ЛЕВАЯ ПАНЕЛЬ -->
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-badge">한</span>
+        <div>
+          <div class="brand-title">KOREAN LAB</div>
+          <div class="brand-sub">учим корейский</div>
+        </div>
+      </div>
+
+      <nav class="side-nav">
+        <a href="#/" data-route="/">🏠 Главная</a>
+        <a href="#/progress" data-route="/progress">📊 Мой кабинет</a>
+        <a href="#/course" data-route="/course">📚 Корейский с нуля</a>
+        <a href="#/grammar" data-route="/grammar">📖 Грамматика</a>
+        <a href="#/dictionary" data-route="/dictionary">🗂 Мой словарь</a>
+        <a href="#/topik" data-route="/topik">🎯 TOPIK</a>
+        <a href="#/references" data-route="/references">📌 Справочники</a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button id="theme-toggle" class="btn ghost" style="width:100%;">🌙 Тёмная тема</button>
+      </div>
+    </aside>
+
+    <!-- ЦЕНТР -->
+    <main id="app" class="main-content"></main>
+
+    <!-- ПРАВАЯ ПАНЕЛЬ -->
+    <aside class="right-rail" id="right-rail"></aside>
+  </div>
 
   <script src="data/curriculum.js"></script>
   <script src="data/vocabulary.js"></script>

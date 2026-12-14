@@ -106,12 +106,73 @@ function recordSessionStats(mode, correct, total) {
 }
 
 // ============ TTS & SPEECH ============
-function speak(text, lang = 'ko-KR') {
-  if (!window.speechSynthesis) return;
+let speechRunId = 0;
+let speechTimers = [];
+
+function clearSpeechTimers() {
+  speechRunId++;
+  speechTimers.forEach(t => clearTimeout(t));
+  speechTimers = [];
+}
+
+function getKoreanVoices() {
+  if (!window.speechSynthesis) return [];
+  return (speechSynthesis.getVoices() || []).filter(v => (v.lang || '').toLowerCase().startsWith('ko'));
+}
+
+function speak(text, lang = 'ko-KR', opts = {}) {
+  if (!window.speechSynthesis || !text) return;
+  clearSpeechTimers();
+  const runId = speechRunId;
   speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = lang; u.rate = 0.88;
-  speechSynthesis.speak(u);
+
+  const st = Progress.get();
+  if (!st.settings) st.settings = {};
+  const rate = Math.max(0.5, Math.min(1.5, Number(opts.rate || st.settings.speechRate || 0.8)));
+  const syllablePause = Number(opts.pause ?? st.settings.syllablePause ?? 480);
+  const voiceURI = opts.voiceURI !== undefined ? opts.voiceURI : (st.settings.speechVoice || '');
+  const voices = window.speechSynthesis.getVoices() || [];
+  const voice = voiceURI ? voices.find(v => v.voiceURI === voiceURI) : null;
+
+  const str = String(text).trim();
+  const parts = str.split(/\s+/).filter(Boolean);
+  const isSyllableList = !opts.forceNormal && parts.length > 1 &&
+    parts.every(p => {
+      const cleaned = p.replace(/[.,!?~()]/g, '');
+      return cleaned.length > 0 && [...cleaned].length <= 2;
+    });
+
+  if (isSyllableList) {
+    let idx = 0;
+    function speakNext() {
+      if (runId !== speechRunId || idx >= parts.length) return;
+      const token = parts[idx++];
+      const u = new SpeechSynthesisUtterance(token);
+      u.lang = lang;
+      u.rate = rate;
+      if (voice) u.voice = voice;
+
+      let done = false;
+      const nextStep = () => {
+        if (done || runId !== speechRunId) return;
+        done = true;
+        const t = setTimeout(speakNext, syllablePause);
+        speechTimers.push(t);
+      };
+      u.onend = nextStep;
+      u.onerror = nextStep;
+      speechSynthesis.speak(u);
+      const fallback = setTimeout(nextStep, 1400 + syllablePause);
+      speechTimers.push(fallback);
+    }
+    speakNext();
+  } else {
+    const u = new SpeechSynthesisUtterance(str);
+    u.lang = lang;
+    u.rate = rate;
+    if (voice) u.voice = voice;
+    speechSynthesis.speak(u);
+  }
 }
 function listenSpeech(onResult) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -988,6 +1049,8 @@ function viewProgress(levelParam) {
     };
     reader.readAsText(file);
   };
+  app.insertAdjacentHTML('beforeend', renderSpeechSettingsCard());
+  bindSpeechSettings();
   renderRightRail();
 }
 function loadStateFrom(data) {
@@ -1110,6 +1173,114 @@ function initTheme() {
 function hideLoader() {
   const loader = document.getElementById('loader'); if (!loader) return;
   setTimeout(() => { loader.classList.add('hidden'); setTimeout(() => loader.remove(), 500); }, 850);
+}
+// ============ НАСТРОЙКИ ОЗВУЧКИ ============
+function renderSpeechSettingsCard() {
+  const st = Progress.get();
+  if (!st.settings) st.settings = {};
+  const rate = Number(st.settings.speechRate ?? 0.8);
+  const pause = Number(st.settings.syllablePause ?? 480);
+  const voiceURI = st.settings.speechVoice || '';
+  const koVoices = getKoreanVoices();
+
+  const voiceOptions = `<option value="">Системный голос по умолчанию</option>` +
+    koVoices.map(v => `<option value="${v.voiceURI}" ${v.voiceURI === voiceURI ? 'selected' : ''}>${escapeHtml(v.name)} (${v.lang})</option>`).join('');
+
+  const rateBtns = [
+    { v: 0.6, label: '0.6x медленно' },
+    { v: 0.8, label: '0.8x обычно' },
+    { v: 1.0, label: '1.0x быстро' }
+  ].map(r => `<button type="button" class="btn ${Math.abs(rate - r.v) < 0.05 ? '' : 'ghost'}" data-rate="${r.v}" style="padding:6px 12px; font-size:0.85rem;">${r.label}</button>`).join('');
+
+  const pauseBtns = [300, 480, 700].map(p =>
+    `<button type="button" class="btn ${Math.abs(pause - p) < 50 ? '' : 'ghost'}" data-pause="${p}" style="padding:6px 12px; font-size:0.85rem;">${p} мс</button>`
+  ).join('');
+
+  return `
+    <div class="card" id="speech-settings-card">
+      <h3>Настройки озвучки (голос и скорость)</h3>
+      <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:12px;">
+        Когда в задании несколько слогов через пробел (например, «가 냐 더 며 비»), они читаются по одному с паузой. Здесь можно выбрать голос, скорость и длину паузы.
+      </p>
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        <div>
+          <div style="font-weight:600; font-size:0.92rem; margin-bottom:6px;">Голос (кто читает):</div>
+          <select class="exercise-input" id="speech-voice-select" style="max-width:420px;">${voiceOptions}</select>
+          ${koVoices.length === 0 ? `<div class="transcription-hint" style="margin-top:4px;">В этом браузере не найдено корейских голосов (ko-KR). Будет использован системный голос. Лучше всего работает в Chrome / Edge.</div>` : ''}
+        </div>
+        <div>
+          <div style="font-weight:600; font-size:0.92rem; margin-bottom:6px;">Скорость речи:</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            ${rateBtns}
+            <span id="speech-rate-val" style="color:var(--text-muted); font-size:0.88rem; margin-left:4px;">${rate.toFixed(2)}x</span>
+          </div>
+        </div>
+        <div>
+          <div style="font-weight:600; font-size:0.92rem; margin-bottom:6px;">Пауза между слогами / буквами:</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            ${pauseBtns}
+            <span id="speech-pause-val" style="color:var(--text-muted); font-size:0.88rem; margin-left:4px;">${pause} мс</span>
+          </div>
+        </div>
+        <div>
+          <button type="button" class="btn" id="speech-test-btn">🔊 Проверить: 가 냐 더 며 비</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function bindSpeechSettings() {
+  const card = document.getElementById('speech-settings-card');
+  if (!card) return;
+  const st = Progress.get();
+  if (!st.settings) st.settings = {};
+
+  const voiceSel = card.querySelector('#speech-voice-select');
+  if (voiceSel) {
+    voiceSel.onchange = () => {
+      st.settings.speechVoice = voiceSel.value;
+      saveState();
+    };
+  }
+
+  card.querySelectorAll('[data-rate]').forEach(btn => {
+    btn.onclick = () => {
+      st.settings.speechRate = Number(btn.dataset.rate);
+      saveState();
+      card.querySelectorAll('[data-rate]').forEach(b => {
+        b.classList.toggle('ghost', Math.abs(st.settings.speechRate - Number(b.dataset.rate)) >= 0.05);
+      });
+      const val = card.querySelector('#speech-rate-val');
+      if (val) val.textContent = st.settings.speechRate.toFixed(2) + 'x';
+    };
+  });
+
+  card.querySelectorAll('[data-pause]').forEach(btn => {
+    btn.onclick = () => {
+      st.settings.syllablePause = Number(btn.dataset.pause);
+      saveState();
+      card.querySelectorAll('[data-pause]').forEach(b => {
+        b.classList.toggle('ghost', Math.abs(st.settings.syllablePause - Number(b.dataset.pause)) >= 50);
+      });
+      const val = card.querySelector('#speech-pause-val');
+      if (val) val.textContent = st.settings.syllablePause + ' мс';
+    };
+  });
+
+  const testBtn = card.querySelector('#speech-test-btn');
+  if (testBtn) testBtn.onclick = () => speak('가 냐 더 며 비');
+}
+if (window.speechSynthesis) {
+  window.speechSynthesis.onvoiceschanged = () => {
+    if (location.hash.startsWith('#/progress')) {
+      const old = document.getElementById('speech-settings-card');
+      if (old) {
+        old.insertAdjacentHTML('afterend', renderSpeechSettingsCard());
+        old.remove();
+        bindSpeechSettings();
+      }
+    }
+  };
 }
 window.addEventListener('hashchange', route);
 window.addEventListener('DOMContentLoaded', () => { initTheme(); route(); hideLoader(); });

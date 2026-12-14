@@ -1,11 +1,16 @@
 // ============ PROGRESS ============
 const STORAGE_KEY = 'korean-progress-v1';
-const DEFAULT = { wordsLearned: [], lessonsCompleted: [], customWords: [] };
+const DEFAULT = { wordsLearned: [], lessonsCompleted: [], exercisesCompleted: [], customWords: [] };
 
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? { ...DEFAULT, ...JSON.parse(raw) } : { ...DEFAULT };
+    const parsed = raw ? JSON.parse(raw) : {};
+    return {
+      ...DEFAULT,
+      ...parsed,
+      exercisesCompleted: parsed.exercisesCompleted || []
+    };
   } catch { return { ...DEFAULT }; }
 }
 let state = loadState();
@@ -15,17 +20,25 @@ const Progress = {
   get: () => state,
   isLessonComplete: (id) => state.lessonsCompleted.includes(id),
   isWordLearned: (id) => state.wordsLearned.includes(id),
+  isExerciseComplete: (id) => state.exercisesCompleted.includes(id),
   markLessonComplete(id) {
     if (!state.lessonsCompleted.includes(id)) { state.lessonsCompleted.push(id); saveState(); }
   },
   markWordLearned(id) {
     if (!state.wordsLearned.includes(id)) { state.wordsLearned.push(id); saveState(); }
   },
+  markExerciseComplete(id) {
+    if (id && !state.exercisesCompleted.includes(id)) { state.exercisesCompleted.push(id); saveState(); }
+  },
   addCustomWord(w) {
     state.customWords.push({ ...w, id: 'custom-' + Date.now() }); saveState();
   },
   reset() { state = { ...DEFAULT }; saveState(); }
 };
+
+function markExerciseDone(id) {
+  Progress.markExerciseComplete(id);
+}
 
 // ============ TTS ============
 function speak(text, lang = 'ko-KR') {
@@ -47,8 +60,10 @@ function renderMCQ(ex, container) {
     b.textContent = opt;
     b.onclick = () => {
       div.querySelectorAll('.exercise-option').forEach(x => x.disabled = true);
-      if (i === ex.correct) b.classList.add('correct');
-      else {
+      if (i === ex.correct) {
+        b.classList.add('correct');
+        if (ex._exId) Progress.markExerciseComplete(ex._exId);
+      } else {
         b.classList.add('wrong');
         div.querySelectorAll('.exercise-option')[ex.correct].classList.add('correct');
       }
@@ -75,12 +90,16 @@ function renderText(ex, container) {
   div.querySelector('[data-act="check"]').onclick = () => {
     const v = input.value.trim().toLowerCase();
     const accepted = (ex.accept || [ex.answer]).map(a => a.toLowerCase());
-    res.innerHTML = accepted.includes(v)
-      ? '<span style="color:var(--success)">✓ Правильно!</span>'
-      : '<span style="color:var(--error)">✗ Попробуйте ещё раз</span>';
+    if (accepted.includes(v)) {
+      res.innerHTML = '<span style="color:var(--success)">✓ Правильно!</span>';
+      if (ex._exId) Progress.markExerciseComplete(ex._exId);
+    } else {
+      res.innerHTML = '<span style="color:var(--error)">✗ Попробуйте ещё раз</span>';
+    }
   };
   div.querySelector('[data-act="show"]').onclick = () => {
     res.innerHTML = `<span>Ответ: <b>${ex.answer}</b></span>`;
+    if (ex._exId) Progress.markExerciseComplete(ex._exId);
   };
   container.appendChild(div);
 }
@@ -105,7 +124,10 @@ function renderSelf(ex, container) {
         <button class="btn" data-yn="yes">✓ Да</button>
         <button class="btn ghost" data-yn="no">✗ Нет</button>
       </div>`;
-    ref.querySelector('[data-yn="yes"]').onclick = () => ref.innerHTML = '<span style="color:var(--success)">✓ Отлично!</span>';
+    ref.querySelector('[data-yn="yes"]').onclick = () => {
+      ref.innerHTML = '<span style="color:var(--success)">✓ Отлично!</span>';
+      if (ex._exId) Progress.markExerciseComplete(ex._exId);
+    };
     ref.querySelector('[data-yn="no"]').onclick = () => ref.innerHTML = '<span style="color:var(--text-muted)">Повторите позже.</span>';
   };
   container.appendChild(div);
@@ -155,8 +177,9 @@ function viewLesson(lessonId) {
     <div id="content"></div>`;
   const content = document.getElementById('content');
   const lessonWords = [];
+  const lessonExerciseIds = [];
 
-  lesson.steps.forEach(step => {
+  lesson.steps.forEach((step, sIdx) => {
     const card = document.createElement('div');
     card.className = 'card';
 
@@ -213,10 +236,13 @@ function viewLesson(lessonId) {
     }
     else if (step.type === 'practice') {
       card.innerHTML = '<h3>Практика</h3>';
-      step.exercises.forEach(ex => {
+      step.exercises.forEach((ex, eIdx) => {
+        ex._exId = `${lessonId}:e:${sIdx}:${eIdx}`;
+        lessonExerciseIds.push(ex._exId);
         if (ex.type === 'mcq') renderMCQ(ex, card);
         else if (ex.type === 'text') renderText(ex, card);
         else if (ex.type === 'self') renderSelf(ex, card);
+        else if (ex.type === 'trace') renderTrace(ex, card);
       });
     }
     content.appendChild(card);
@@ -228,6 +254,7 @@ function viewLesson(lessonId) {
   btn.onclick = () => {
     Progress.markLessonComplete(lessonId);
     lessonWords.forEach(w => Progress.markWordLearned(w));
+    lessonExerciseIds.forEach(id => Progress.markExerciseComplete(id));
     location.hash = '#/';
   };
   content.appendChild(btn);
@@ -294,23 +321,177 @@ function makeFlipCard(w) {
   return fc;
 }
 
+// ============ DASHBOARD / PROGRESS ============
+function formatMinutes(mins) {
+  mins = Math.round(mins);
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  if (h > 0 && m > 0) return `≈ ${h} ч ${m} мин`;
+  if (h > 0) return `≈ ${h} ч`;
+  return `≈ ${m} мин`;
+}
+
+function computeStats() {
+  const allLessonIds = [];
+  const blocks = [];
+  window.CURRICULUM.levels.forEach(lvl => {
+    lvl.blocks.forEach(blk => {
+      blocks.push({ ...blk, levelId: lvl.id });
+      blk.lessons.forEach(id => allLessonIds.push(id));
+    });
+  });
+  const uniqueLessonIds = [...new Set(allLessonIds)];
+
+  const courseWords = new Set();
+  const allExerciseIds = [];
+  const grammarByLesson = {};
+  const exercisesByLesson = {};
+  const wordsByLesson = {};
+
+  uniqueLessonIds.forEach(lid => {
+    const lesson = window.LESSONS?.[lid];
+    if (!lesson) return;
+    let gCount = 0;
+    let eIds = [];
+    let wIds = [];
+    lesson.steps.forEach((step, sIdx) => {
+      if (step.type === 'grammar') {
+        gCount++;
+      } else if (step.type === 'vocab' && Array.isArray(step.words)) {
+        step.words.forEach(w => { courseWords.add(w); wIds.push(w); });
+      } else if (step.type === 'practice' && Array.isArray(step.exercises)) {
+        step.exercises.forEach((_, eIdx) => {
+          eIds.push(`${lid}:e:${sIdx}:${eIdx}`);
+        });
+      }
+    });
+    grammarByLesson[lid] = gCount;
+    exercisesByLesson[lid] = eIds;
+    wordsByLesson[lid] = wIds;
+    allExerciseIds.push(...eIds);
+  });
+
+  const completedLessonsSet = new Set(state.lessonsCompleted.filter(id => uniqueLessonIds.includes(id)));
+  const learnedWordsSet = new Set(state.wordsLearned.filter(id => courseWords.has(id)));
+  const completedExercisesSet = new Set(state.exercisesCompleted.filter(id => allExerciseIds.includes(id)));
+
+  let totalGrammar = 0, doneGrammar = 0;
+  uniqueLessonIds.forEach(lid => {
+    const g = grammarByLesson[lid] || 0;
+    totalGrammar += g;
+    if (completedLessonsSet.has(lid)) doneGrammar += g;
+  });
+
+  const totalWords = courseWords.size;
+  const doneWords = learnedWordsSet.size;
+
+  const totalTopics = blocks.length;
+  const doneTopics = blocks.filter(b => b.lessons.length > 0 && b.lessons.every(id => completedLessonsSet.has(id))).length;
+
+  const totalExercises = allExerciseIds.length;
+  const doneExercises = completedExercisesSet.size;
+
+  const totalLessons = uniqueLessonIds.length;
+  const doneLessons = completedLessonsSet.size;
+
+  // Текущий уровень (первый не завершённый)
+  let currentLevel = window.CURRICULUM.levels[window.CURRICULUM.levels.length - 1];
+  let currentLevelProgress = 0;
+  let currentLevelName = currentLevel ? currentLevel.title : 'Курс';
+
+  for (const lvl of window.CURRICULUM.levels) {
+    const ids = [];
+    lvl.blocks.forEach(b => ids.push(...b.lessons));
+    const uniq = [...new Set(ids)];
+    if (uniq.length === 0) continue;
+    const done = uniq.filter(id => completedLessonsSet.has(id)).length;
+    const pct = Math.round((done / uniq.length) * 100);
+    if (pct < 100) {
+      currentLevel = lvl;
+      currentLevelProgress = pct;
+      currentLevelName = lvl.title;
+      break;
+    } else {
+      currentLevelProgress = 100;
+      currentLevelName = lvl.title;
+    }
+  }
+
+  // Оценка оставшегося времени (мин)
+  const remGrammar = (totalGrammar - doneGrammar) * 6;
+  const remWords = (totalWords - doneWords) * 1.5;
+  const remTopics = (totalTopics - doneTopics) * 10;
+  const remEx = (totalExercises - doneExercises) * 2;
+  const totalRemMin = Math.max(0, remGrammar + remWords + remTopics + remEx);
+
+  const overallPct = (() => {
+    const parts = [];
+    if (totalGrammar) parts.push(doneGrammar / totalGrammar);
+    if (totalWords) parts.push(doneWords / totalWords);
+    if (totalTopics) parts.push(doneTopics / totalTopics);
+    if (totalExercises) parts.push(doneExercises / totalExercises);
+    if (!parts.length) return 0;
+    return Math.round((parts.reduce((a, b) => a + b, 0) / parts.length) * 100);
+  })();
+
+  return {
+    totalGrammar, doneGrammar,
+    totalWords, doneWords,
+    totalTopics, doneTopics,
+    totalExercises, doneExercises,
+    totalLessons, doneLessons,
+    currentLevelName, currentLevelProgress,
+    overallPct, totalRemMin
+  };
+}
+
 function viewProgress() {
   const app = document.getElementById('app');
-  const totalLessons = window.CURRICULUM.levels.reduce((s, l) =>
-    s + l.blocks.reduce((x, b) => x + b.lessons.length, 0), 0);
-  const totalWords = Object.keys(window.VOCABULARY).length;
-  const lp = totalLessons ? (state.lessonsCompleted.length / totalLessons * 100) : 0;
-  const wp = totalWords ? (state.wordsLearned.length / totalWords * 100) : 0;
+  const s = computeStats();
+
+  function pct(done, total) {
+    return total ? Math.round((done / total) * 100) : 0;
+  }
+
+  const cards = [
+    { title: 'Грамматика', done: s.doneGrammar, total: s.totalGrammar, mins: Math.max(0, (s.totalGrammar - s.doneGrammar) * 6) },
+    { title: 'Лексика', done: s.doneWords, total: s.totalWords, mins: Math.max(0, (s.totalWords - s.doneWords) * 1.5) },
+    { title: 'Темы', done: s.doneTopics, total: s.totalTopics, mins: Math.max(0, (s.totalTopics - s.doneTopics) * 10) },
+    { title: 'Упражнения', done: s.doneExercises, total: s.totalExercises, mins: Math.max(0, (s.totalExercises - s.doneExercises) * 2) }
+  ];
+
+  const cardsHtml = cards.map(c => {
+    const p = pct(c.done, c.total);
+    return `
+      <div class="dash-card">
+        <div class="dash-card-head">
+          <div class="dash-card-title">${c.title}</div>
+          <div class="dash-time">🕒 ${formatMinutes(c.mins)}</div>
+        </div>
+        <div class="dash-percent-row">
+          <div class="dash-percent">${p}% пройдено</div>
+        </div>
+        <div class="dash-bar"><div class="dash-bar-fill" style="width:${p}%"></div></div>
+        <div class="dash-total">Всего: ${c.total}</div>
+      </div>`;
+  }).join('');
 
   app.innerHTML = `
-    <h1>Прогресс</h1>
-    <div class="card">
-      <h3>Уроки (${state.lessonsCompleted.length}/${totalLessons})</h3>
-      <div class="progress-bar"><div class="progress-bar-fill" style="width:${lp}%"></div></div>
-      <h3 style="margin-top:1.5rem;">Слова (${state.wordsLearned.length}/${totalWords})</h3>
-      <div class="progress-bar"><div class="progress-bar-fill" style="width:${wp}%"></div></div>
+    <div class="dash-header">
+      <h1 style="margin-bottom:0.4rem;">Мой кабинет</h1>
+      <div class="dash-top-row">
+        <h2 style="margin:0;">${s.currentLevelName} завершён на ${s.currentLevelProgress}%</h2>
+        <div class="dash-time">🕒 ${formatMinutes(s.totalRemMin)}</div>
+      </div>
+      <div class="dash-bar" style="height:10px; margin:0.75rem 0 1.25rem;">
+        <div class="dash-bar-fill" style="width:${s.currentLevelProgress}%"></div>
+      </div>
     </div>
-    <button class="btn ghost" id="reset-btn">Сбросить прогресс</button>`;
+    <div class="dash-grid">${cardsHtml}</div>
+    <div style="margin-top:1.25rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+      <span style="color:var(--text-muted); font-size:0.9rem;">Общий прогресс курса: ${s.overallPct}% · Уроки: ${s.doneLessons}/${s.totalLessons}</span>
+      <button class="btn ghost" id="reset-btn">Сбросить прогресс</button>
+    </div>`;
   app.querySelector('#reset-btn').onclick = () => {
     if (confirm('Удалить весь прогресс?')) { Progress.reset(); viewProgress(); }
   };

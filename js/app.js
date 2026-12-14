@@ -1,17 +1,10 @@
 // ============ PROGRESS ============
 const STORAGE_KEY = 'korean-progress-v1';
 const DEFAULT = {
-  wordsLearned: [], lessonsCompleted: [], exercisesCompleted: [],
-  customWords: [], packsStudied: [],
+  wordsLearned: [], lessonsCompleted: [], exercisesCompleted: [], customWords: [], packsStudied: [],
   settings: { showRomaja: true },
-  stats: {
-    sessions: 0, scoreSum: 0, bestScore: 0,
-    streak: 0, lastDate: null, lastWeekStart: null,
-    week: [false, false, false, false, false, false, false],
-    modes: {}
-  }
+  stats: { sessions:0, scoreSum:0, bestScore:0, streak:0, lastDate:null, lastWeekStart:null, week:[false,false,false,false,false,false,false], modes:{} }
 };
-
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -19,86 +12,51 @@ function loadState() {
     const st = { ...DEFAULT, ...parsed };
     st.settings = { ...DEFAULT.settings, ...(parsed.settings || {}) };
     st.stats = { ...DEFAULT.stats, ...(parsed.stats || {}) };
-    st.stats.week = Array.isArray(parsed.stats?.week) && parsed.stats.week.length === 7
-      ? parsed.stats.week : [false, false, false, false, false, false, false];
+    st.stats.week = Array.isArray(parsed.stats?.week) && parsed.stats.week.length === 7 ? parsed.stats.week : [false,false,false,false,false,false,false];
     st.stats.modes = parsed.stats?.modes || {};
-    st.exercisesCompleted = parsed.exercisesCompleted || [];
-    st.packsStudied = parsed.packsStudied || [];
-    st.customWords = parsed.customWords || [];
-    st.wordsLearned = parsed.wordsLearned || [];
-    st.lessonsCompleted = parsed.lessonsCompleted || [];
     return st;
-  } catch {
-    return JSON.parse(JSON.stringify(DEFAULT));
-  }
+  } catch { return JSON.parse(JSON.stringify(DEFAULT)); }
 }
 let state = loadState();
 function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
-
 const Progress = {
   get: () => state,
   isLessonComplete: (id) => state.lessonsCompleted.includes(id),
   isWordLearned: (id) => state.wordsLearned.includes(id),
   isPackStudied: (id) => state.packsStudied.includes(id),
-  markLessonComplete(id) {
-    if (!state.lessonsCompleted.includes(id)) { state.lessonsCompleted.push(id); saveState(); }
-  },
-  markWordLearned(id) {
-    if (id && !state.wordsLearned.includes(id)) { state.wordsLearned.push(id); saveState(); }
-  },
-  markPackStudied(id) {
-    if (id && !state.packsStudied.includes(id)) { state.packsStudied.push(id); saveState(); }
-  },
-  markExerciseComplete(id) {
-    if (id && !state.exercisesCompleted.includes(id)) { state.exercisesCompleted.push(id); saveState(); }
-  },
-  addCustomWord(w) {
-    state.customWords.push({ ...w, id: 'custom-' + Date.now() }); saveState();
-  },
-  reset() {
-    state = JSON.parse(JSON.stringify(DEFAULT));
-    saveState();
-  }
+  markLessonComplete(id) { if (!state.lessonsCompleted.includes(id)) { state.lessonsCompleted.push(id); saveState(); } },
+  markWordLearned(id) { if (id && !state.wordsLearned.includes(id)) { state.wordsLearned.push(id); saveState(); } },
+  markPackStudied(id) { if (id && !state.packsStudied.includes(id)) { state.packsStudied.push(id); saveState(); } },
+  markExerciseComplete(id) { if (id && !state.exercisesCompleted.includes(id)) { state.exercisesCompleted.push(id); saveState(); } },
+  addCustomWord(w) { state.customWords.push({ ...w, id: 'custom-' + Date.now() }); saveState(); },
+  reset() { state = JSON.parse(JSON.stringify(DEFAULT)); saveState(); }
 };
 function markExerciseDone(id) { Progress.markExerciseComplete(id); }
-
-function showRomaja() {
-  return Progress.get().settings.showRomaja !== false;
-}
+function showRomaja() { return Progress.get().settings.showRomaja !== false; }
 
 function recordSessionStats(mode, correct, total) {
-  const st = Progress.get();
-  const stats = st.stats;
+  const stats = Progress.get().stats;
   const score = total > 0 ? Math.round((correct / total) * 100) : 100;
   stats.sessions = (stats.sessions || 0) + 1;
   stats.scoreSum = (stats.scoreSum || 0) + score;
   stats.bestScore = Math.max(stats.bestScore || 0, score);
-  if (!stats.modes[mode]) stats.modes[mode] = { sessions: 0, scoreSum: 0, best: 0 };
+  if (!stats.modes[mode]) stats.modes[mode] = { sessions:0, scoreSum:0, best:0 };
   const m = stats.modes[mode];
   m.sessions++; m.scoreSum += score; m.best = Math.max(m.best, score);
-
-  const now = new Date();
-  const pad = n => String(n).padStart(2, '0');
-  const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const now = new Date(), pad = n => String(n).padStart(2,'0');
+  const today = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
   if (stats.lastDate !== today) {
     if (stats.lastDate) {
-      const [y, mo, d] = stats.lastDate.split('-').map(Number);
-      const last = new Date(y, mo - 1, d);
-      const cur = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const diff = Math.round((cur - last) / 86400000);
+      const [y,mo,d] = stats.lastDate.split('-').map(Number);
+      const diff = Math.round((new Date(now.getFullYear(),now.getMonth(),now.getDate()) - new Date(y,mo-1,d)) / 86400000);
       stats.streak = diff === 1 ? (stats.streak || 0) + 1 : 1;
-    } else {
-      stats.streak = 1;
-    }
+    } else stats.streak = 1;
     stats.lastDate = today;
   }
   const dayIdx = (now.getDay() + 6) % 7;
   const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dayIdx);
-  const weekStart = `${monday.getFullYear()}-${pad(monday.getMonth() + 1)}-${pad(monday.getDate())}`;
-  if (stats.lastWeekStart !== weekStart) {
-    stats.lastWeekStart = weekStart;
-    stats.week = [false, false, false, false, false, false, false];
-  }
+  const weekStart = `${monday.getFullYear()}-${pad(monday.getMonth()+1)}-${pad(monday.getDate())}`;
+  if (stats.lastWeekStart !== weekStart) { stats.lastWeekStart = weekStart; stats.week = [false,false,false,false,false,false,false]; }
   stats.week[dayIdx] = true;
   saveState();
   return score;
@@ -112,241 +70,137 @@ function speak(text, lang = 'ko-KR') {
   u.lang = lang; u.rate = 0.88;
   speechSynthesis.speak(u);
 }
-
 function listenSpeech(onResult) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) {
-    alert('Распознавание речи работает в Chrome / Edge. Можно нажать «Я произнёс(ла)» для самопроверки.');
-    onResult(null);
-    return;
-  }
-  const rec = new SR();
-  rec.lang = 'ko-KR';
-  rec.interimResults = false;
-  rec.maxAlternatives = 1;
+  if (!SR) { alert('Распознавание речи работает в Chrome / Edge. Можно нажать «Я произнёс(ла)» для самопроверки.'); onResult(null); return; }
+  const rec = new SR(); rec.lang = 'ko-KR'; rec.interimResults = false; rec.maxAlternatives = 1;
   rec.onresult = (e) => onResult(e.results[0][0].transcript.trim());
   rec.onerror = () => onResult(null);
   try { rec.start(); } catch { onResult(null); }
 }
 
 // ============ HELPERS ============
-function isLetterWord(id) {
-  const w = window.VOCABULARY?.[id];
-  return !!(w && w.isLetter);
-}
-
+function isLetterWord(id) { const w = window.VOCABULARY?.[id]; return !!(w && w.isLetter); }
 function lessonRealWordIds(lessonId) {
-  const lesson = window.LESSONS?.[lessonId];
-  if (!lesson) return [];
+  const lesson = window.LESSONS?.[lessonId]; if (!lesson) return [];
   const ids = [];
   lesson.steps.forEach(step => {
     if (step.type === 'vocab' && Array.isArray(step.words)) {
-      step.words.forEach(wid => {
-        if (wid && !isLetterWord(wid) && window.VOCABULARY?.[wid]) ids.push(wid);
-      });
+      step.words.forEach(wid => { if (wid && !isLetterWord(wid) && window.VOCABULARY?.[wid]) ids.push(wid); });
     }
   });
   return [...new Set(ids)];
 }
-
-function lessonHasRealWords(lessonId) {
-  return lessonRealWordIds(lessonId).length > 0;
-}
-
+function lessonHasRealWords(lessonId) { return lessonRealWordIds(lessonId).length > 0; }
 function getAllRealWordEntries() {
   const out = [];
-  const seen = new Set();
-  Object.entries(window.VOCABULARY || {}).forEach(([id, w]) => {
-    if (!w.isLetter) { out.push({ id, ...w }); seen.add(id); }
-  });
-  Progress.get().customWords.forEach(w => {
-    if (!seen.has(w.id)) out.push(w);
-  });
+  Object.entries(window.VOCABULARY || {}).forEach(([id, w]) => { if (!w.isLetter) out.push({ id, ...w }); });
+  Progress.get().customWords.forEach(w => out.push(w));
   return out;
 }
 
-// ============ EXERCISES (в уроках) ============
+function getLessonQuizExercises(lesson) {
+  const list = [];
+  lesson.steps.forEach((step, sIdx) => {
+    if (step.type === 'practice' && Array.isArray(step.exercises)) {
+      step.exercises.forEach((ex, eIdx) => {
+        if (ex.type === 'mcq' || ex.type === 'text' || ex.type === 'self') {
+          list.push({ ...ex, _exId: `${lesson.id}:e:${sIdx}:${eIdx}` });
+        }
+      });
+    }
+  });
+  return list;
+}
+function buildLessonQuizQuestions(lesson) {
+  return getLessonQuizExercises(lesson).map(ex => {
+    if (ex.type === 'mcq') return { type:'mcq', prompt:ex.question, options:ex.options, correctIndex:ex.correct, answerText:ex.options[ex.correct], _exId:ex._exId };
+    if (ex.type === 'text') return { type:'writing', prompt:ex.question, hint:ex.hint || '', answer:ex.answer, accept:ex.accept || [ex.answer], _exId:ex._exId };
+    return { type:'self', prompt:ex.question, subPrompt:ex.prompt, reference:ex.reference, _exId:ex._exId };
+  });
+}
+
+// ============ EXERCISES (для TOPIK и т.п.) ============
 function renderMCQ(ex, container) {
-  const div = document.createElement('div');
-  div.className = 'exercise';
+  const div = document.createElement('div'); div.className = 'exercise';
   div.innerHTML = `<h3>${ex.question}</h3>`;
   ex.options.forEach((opt, i) => {
-    const b = document.createElement('button');
-    b.className = 'exercise-option';
-    b.textContent = opt;
+    const b = document.createElement('button'); b.className = 'exercise-option'; b.textContent = opt;
     b.onclick = () => {
       div.querySelectorAll('.exercise-option').forEach(x => x.disabled = true);
-      if (i === ex.correct) {
-        b.classList.add('correct');
-        if (ex._exId) Progress.markExerciseComplete(ex._exId);
-      } else {
-        b.classList.add('wrong');
-        div.querySelectorAll('.exercise-option')[ex.correct].classList.add('correct');
-      }
+      if (i === ex.correct) { b.classList.add('correct'); if (ex._exId) Progress.markExerciseComplete(ex._exId); }
+      else { b.classList.add('wrong'); div.querySelectorAll('.exercise-option')[ex.correct].classList.add('correct'); }
     };
     div.appendChild(b);
   });
   container.appendChild(div);
 }
 
-function renderText(ex, container) {
-  const div = document.createElement('div');
-  div.className = 'exercise';
-  div.innerHTML = `
-    <h3>${ex.question}</h3>
-    ${ex.hint ? `<p class="transcription-hint">${ex.hint}</p>` : ''}
-    <input class="exercise-input" placeholder="Ваш ответ...">
-    <div style="margin-top:0.75rem; display:flex; gap:0.5rem;">
-      <button class="btn" data-act="check">Проверить</button>
-      <button class="btn ghost" data-act="show">Показать ответ</button>
-    </div>
-    <div class="result" style="margin-top:0.75rem;"></div>`;
-  const input = div.querySelector('input');
-  const res = div.querySelector('.result');
-  div.querySelector('[data-act="check"]').onclick = () => {
-    const v = input.value.trim().toLowerCase();
-    const accepted = (ex.accept || [ex.answer]).map(a => a.toLowerCase());
-    if (accepted.includes(v)) {
-      res.innerHTML = '<span style="color:var(--success)">✓ Правильно!</span>';
-      if (ex._exId) Progress.markExerciseComplete(ex._exId);
-    } else {
-      res.innerHTML = '<span style="color:var(--error)">✗ Попробуйте ещё раз</span>';
-    }
-  };
-  div.querySelector('[data-act="show"]').onclick = () => {
-    res.innerHTML = `<span>Ответ: <b>${ex.answer}</b></span>`;
-    if (ex._exId) Progress.markExerciseComplete(ex._exId);
-  };
-  container.appendChild(div);
-}
-
-function renderSelf(ex, container) {
-  const div = document.createElement('div');
-  div.className = 'exercise';
-  div.innerHTML = `
-    <h3>${ex.question}</h3>
-    <p>${ex.prompt}</p>
-    <textarea class="exercise-input" rows="3" placeholder="Ваш ответ..."></textarea>
-    <div style="margin-top:0.75rem;">
-      <button class="btn ghost" data-act="reveal">Показать эталон</button>
-    </div>
-    <div class="reference" style="display:none; margin-top:0.75rem; padding:1rem; background:var(--panel-soft); border-radius:10px;"></div>`;
-  const ref = div.querySelector('.reference');
-  div.querySelector('[data-act="reveal"]').onclick = () => {
-    ref.style.display = 'block';
-    ref.innerHTML = `<p><b>Эталон:</b> ${ex.reference}</p>
-      <p style="margin-top:0.5rem;">Вы справились?</p>
-      <div style="display:flex; gap:0.5rem; margin-top:0.5rem;">
-        <button class="btn" data-yn="yes">✓ Да</button>
-        <button class="btn ghost" data-yn="no">✗ Нет</button>
+// ============ ALPHABET OVERVIEW ============
+function renderAlphabetOverview() {
+  const groups = window.ALPHABET_GROUPS || [];
+  return groups.map(g => {
+    const tiles = g.ids.map(id => {
+      const w = window.VOCABULARY[id]; if (!w) return '';
+      return `<div class="alpha-tile" data-speak="${w.ko}" title="${w.name || ''} · ${w.ru}">
+        <div class="alpha-char">${w.ko}</div>
+        <div class="alpha-ru">${w.ru}</div>
+        ${w.name ? `<div class="alpha-name">${w.name}</div>` : ''}
       </div>`;
-    ref.querySelector('[data-yn="yes"]').onclick = () => {
-      ref.innerHTML = '<span style="color:var(--success)">✓ Отлично!</span>';
-      if (ex._exId) Progress.markExerciseComplete(ex._exId);
-    };
-    ref.querySelector('[data-yn="no"]').onclick = () => ref.innerHTML = '<span style="color:var(--text-muted)">Повторите позже.</span>';
-  };
-  container.appendChild(div);
+    }).join('');
+    return `<div class="alphabet-group"><h3>${g.title}</h3><div class="alphabet-grid">${tiles}</div></div>`;
+  }).join('');
 }
 
 // ============ STATS ============
 function formatMinutes(mins) {
-  mins = Math.round(mins);
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
+  mins = Math.round(mins); const h = Math.floor(mins / 60), m = mins % 60;
   if (h > 0 && m > 0) return `≈ ${h} ч ${m} мин`;
   if (h > 0) return `≈ ${h} ч`;
   return `≈ ${m} мин`;
 }
-
 function computeStats(levelId = 'all') {
   const levels = window.CURRICULUM.levels.filter(l => levelId === 'all' || l.id === levelId);
-  const blocks = [];
-  const allLessonIds = [];
-  levels.forEach(lvl => {
-    lvl.blocks.forEach(blk => {
-      blocks.push({ ...blk, levelId: lvl.id });
-      blk.lessons.forEach(id => allLessonIds.push(id));
-    });
-  });
+  const blocks = [], allLessonIds = [];
+  levels.forEach(lvl => lvl.blocks.forEach(blk => { blocks.push({ ...blk, levelId: lvl.id }); blk.lessons.forEach(id => allLessonIds.push(id)); }));
   const uniqueLessonIds = [...new Set(allLessonIds)];
-
-  const courseWords = new Set();
-  const allExerciseIds = [];
-  const grammarByLesson = {};
-
+  const courseWords = new Set(), allExerciseIds = [], grammarByLesson = {};
   uniqueLessonIds.forEach(lid => {
-    const lesson = window.LESSONS?.[lid];
-    if (!lesson) return;
+    const lesson = window.LESSONS?.[lid]; if (!lesson) return;
     let gCount = 0;
     lesson.steps.forEach((step, sIdx) => {
       if (step.type === 'grammar') gCount++;
-      else if (step.type === 'vocab' && Array.isArray(step.words)) {
-        step.words.forEach(w => { if (!isLetterWord(w)) courseWords.add(w); });
-      } else if (step.type === 'practice' && Array.isArray(step.exercises)) {
-        step.exercises.forEach((_, eIdx) => allExerciseIds.push(`${lid}:e:${sIdx}:${eIdx}`));
-      }
+      else if (step.type === 'vocab' && Array.isArray(step.words)) step.words.forEach(w => { if (!isLetterWord(w)) courseWords.add(w); });
+      else if (step.type === 'practice' && Array.isArray(step.exercises)) step.exercises.forEach((ex, eIdx) => {
+        if (ex.type !== 'trace') allExerciseIds.push(`${lid}:e:${sIdx}:${eIdx}`);
+      });
     });
     grammarByLesson[lid] = gCount;
   });
-
   const completedLessonsSet = new Set(state.lessonsCompleted.filter(id => uniqueLessonIds.includes(id)));
   const learnedWordsSet = new Set(state.wordsLearned.filter(id => courseWords.has(id)));
   const completedExercisesSet = new Set(state.exercisesCompleted.filter(id => allExerciseIds.includes(id)));
-
   let totalGrammar = 0, doneGrammar = 0;
-  uniqueLessonIds.forEach(lid => {
-    const g = grammarByLesson[lid] || 0;
-    totalGrammar += g;
-    if (completedLessonsSet.has(lid)) doneGrammar += g;
-  });
-
-  const totalWords = courseWords.size;
-  const doneWords = learnedWordsSet.size;
+  uniqueLessonIds.forEach(lid => { const g = grammarByLesson[lid] || 0; totalGrammar += g; if (completedLessonsSet.has(lid)) doneGrammar += g; });
+  const totalWords = courseWords.size, doneWords = learnedWordsSet.size;
   const totalTopics = blocks.length;
   const doneTopics = blocks.filter(b => b.lessons.length > 0 && b.lessons.every(id => completedLessonsSet.has(id))).length;
-  const totalExercises = allExerciseIds.length;
-  const doneExercises = completedExercisesSet.size;
-  const totalLessons = uniqueLessonIds.length;
-  const doneLessons = completedLessonsSet.size;
+  const totalExercises = allExerciseIds.length, doneExercises = completedExercisesSet.size;
+  const totalLessons = uniqueLessonIds.length, doneLessons = completedLessonsSet.size;
   const progressPct = totalLessons ? Math.round((doneLessons / totalLessons) * 100) : 0;
-
-  const remGrammar = (totalGrammar - doneGrammar) * 6;
-  const remWords = (totalWords - doneWords) * 1.5;
-  const remTopics = (totalTopics - doneTopics) * 10;
-  const remEx = (totalExercises - doneExercises) * 2;
-  const totalRemMin = Math.max(0, remGrammar + remWords + remTopics + remEx);
-
+  const totalRemMin = Math.max(0, (totalGrammar-doneGrammar)*6 + (totalWords-doneWords)*1.5 + (totalTopics-doneTopics)*10 + (totalExercises-doneExercises)*2);
   const parts = [];
-  if (totalGrammar) parts.push(doneGrammar / totalGrammar);
-  if (totalWords) parts.push(doneWords / totalWords);
-  if (totalTopics) parts.push(doneTopics / totalTopics);
-  if (totalExercises) parts.push(doneExercises / totalExercises);
-  const overallPct = parts.length ? Math.round((parts.reduce((a, b) => a + b, 0) / parts.length) * 100) : progressPct;
-
-  return {
-    totalGrammar, doneGrammar, totalWords, doneWords, totalTopics, doneTopics,
-    totalExercises, doneExercises, totalLessons, doneLessons,
-    progressPct, overallPct, totalRemMin
-  };
+  if (totalGrammar) parts.push(doneGrammar/totalGrammar);
+  if (totalWords) parts.push(doneWords/totalWords);
+  if (totalTopics) parts.push(doneTopics/totalTopics);
+  if (totalExercises) parts.push(doneExercises/totalExercises);
+  const overallPct = parts.length ? Math.round((parts.reduce((a,b)=>a+b,0)/parts.length)*100) : progressPct;
+  return { totalGrammar, doneGrammar, totalWords, doneWords, totalTopics, doneTopics, totalExercises, doneExercises, totalLessons, doneLessons, progressPct, overallPct, totalRemMin };
 }
-
 function nextLessonId(levelId = 'all') {
   const levels = window.CURRICULUM.levels.filter(l => levelId === 'all' || l.id === levelId);
-  for (const lvl of levels) {
-    for (const blk of lvl.blocks) {
-      for (const id of blk.lessons) {
-        if (!Progress.isLessonComplete(id) && window.LESSONS?.[id]) return id;
-      }
-    }
-  }
-  for (const lvl of window.CURRICULUM.levels) {
-    for (const blk of lvl.blocks) {
-      for (const id of blk.lessons) {
-        if (window.LESSONS?.[id]) return id;
-      }
-    }
-  }
+  for (const lvl of levels) for (const blk of lvl.blocks) for (const id of blk.lessons) if (!Progress.isLessonComplete(id) && window.LESSONS?.[id]) return id;
+  for (const lvl of window.CURRICULUM.levels) for (const blk of lvl.blocks) for (const id of blk.lessons) if (window.LESSONS?.[id]) return id;
   return '0-00';
 }
 
@@ -357,37 +211,27 @@ function viewHome() {
   const nextId = nextLessonId('all');
   const nextLesson = window.LESSONS?.[nextId];
   const realEntries = getAllRealWordEntries();
-  const dailyWord = realEntries[0] || { ko: '안녕하세요', ru: 'здравствуйте', rom: 'annyeonghaseyo' };
-
+  const dailyWord = realEntries[0] || { ko:'안녕하세요', ru:'здравствуйте' };
+  const nextHref = lessonHasRealWords(nextId) && !Progress.isPackStudied('lesson:' + nextId) ? `#/vocab-study/lesson/${nextId}` : `#/lesson/${nextId}`;
   app.innerHTML = `
     <div class="welcome-row">
-      <div>
-        <h1 style="margin-bottom:2px;">Добро пожаловать 👋</h1>
-        <p style="color:var(--text-muted);">Твой курс корейского: хангыль → грамматика → TOPIK</p>
-      </div>
+      <div><h1 style="margin-bottom:2px;">Добро пожаловать 👋</h1>
+      <p style="color:var(--text-muted);">Твой курс корейского: хангыль → грамматика → TOPIK</p></div>
       <span class="badge">Курс</span>
     </div>
-
     <div class="hero-banner">
       <div>
         <div style="font-size:0.8rem; letter-spacing:1px; opacity:0.8;">ТЕКУЩИЙ ПРОГРЕСС</div>
         <h2>Продолжить обучение</h2>
         <p>${nextLesson ? nextLesson.title : 'Все уроки пройдены!'}</p>
-        <div style="margin-top:16px;">
-          <a class="btn" href="${lessonHasRealWords(nextId) && !Progress.isPackStudied('lesson:' + nextId) ? '#/vocab-study/lesson/' + nextId : '#/lesson/' + nextId}" style="background:#fff; color:#1a2352;">
-            ${nextLesson ? 'Продолжить →' : 'Повторить'}
-          </a>
-        </div>
+        <div style="margin-top:16px;"><a class="btn" href="${nextHref}" style="background:#fff; color:#1a2352;">${nextLesson ? 'Продолжить →' : 'Повторить'}</a></div>
       </div>
       <div>
         <div class="hero-stat">${s.doneWords} / ${s.totalWords}</div>
         <div style="opacity:0.8; font-size:0.9rem;">изучено слов</div>
-        <div style="margin-top:12px; font-size:0.85rem; opacity:0.85;">
-          Уроки: ${s.doneLessons}/${s.totalLessons} · Прогресс: ${s.overallPct}%
-        </div>
+        <div style="margin-top:12px; font-size:0.85rem; opacity:0.85;">Уроки: ${s.doneLessons}/${s.totalLessons} · Прогресс: ${s.overallPct}%</div>
       </div>
     </div>
-
     <div class="card">
       <h2>Быстрые разделы</h2>
       <div class="quick-grid">
@@ -397,7 +241,6 @@ function viewHome() {
         <a class="quick-card" href="#/dictionary"><div class="q-title">🗂 Мой словарь</div><div class="q-desc">Карточки и подборки</div></a>
       </div>
     </div>
-
     <div class="card">
       <h2>Тема дня</h2>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;">
@@ -408,56 +251,40 @@ function viewHome() {
         </div>
         <button class="btn ghost" id="speak-daily">🔊 Произнести</button>
       </div>
-    </div>
-  `;
+    </div>`;
   document.getElementById('speak-daily').onclick = () => speak(dailyWord.ko);
   renderRightRail();
 }
 
 function viewCourse() {
   const app = document.getElementById('app');
-  app.innerHTML = `
-    <h1>Корейский с нуля</h1>
+  app.innerHTML = `<h1>Корейский с нуля</h1>
     <p style="color:var(--text-muted); margin-bottom:18px;">Выбирай уровень и урок. Перед уроками со словами сначала откроется тренажёр слов.</p>
     <div id="levels-wrap"></div>`;
   const wrap = document.getElementById('levels-wrap');
-
   let counter = 1;
   window.CURRICULUM.levels.forEach(level => {
-    const sec = document.createElement('div');
-    sec.className = 'level-section';
-    sec.innerHTML = `<div class="level-head"><h2>${level.title}</h2>
-      <span style="color:var(--text-muted); font-size:0.88rem;">${level.description || ''}</span></div>`;
-    const grid = document.createElement('div');
-    grid.className = 'lesson-grid';
-
+    const sec = document.createElement('div'); sec.className = 'level-section';
+    sec.innerHTML = `<div class="level-head"><h2>${level.title}</h2><span style="color:var(--text-muted); font-size:0.88rem;">${level.description || ''}</span></div>`;
+    const grid = document.createElement('div'); grid.className = 'lesson-grid';
     level.blocks.forEach(block => {
       block.lessons.forEach(id => {
-        const l = window.LESSONS?.[id];
-        if (!l) return;
+        const l = window.LESSONS?.[id]; if (!l) return;
         const done = Progress.isLessonComplete(id);
         const num = String(counter++).padStart(2, '0');
         const hasWords = lessonHasRealWords(id);
-        const packStudied = Progress.isPackStudied('lesson:' + id);
-        const needPreStudy = hasWords && !packStudied;
+        const needPreStudy = hasWords && !Progress.isPackStudied('lesson:' + id);
         const href = needPreStudy ? `#/vocab-study/lesson/${id}` : `#/lesson/${id}`;
-
         const a = document.createElement('a');
-        a.href = href;
-        a.className = 'lesson-card' + (done ? ' done' : '');
+        a.href = href; a.className = 'lesson-card' + (done ? ' done' : '');
         a.innerHTML = `
-          ${l.image ? `<img class="l-img" src="${l.image}" alt="">` : ''}
-          <div class="l-top">
-            <span class="l-num">${num}</span>
-            <span class="badge ${done ? 'done' : ''}">${done ? '✓ Пройдено' : (needPreStudy ? 'Слова →' : 'Не пройдено')}</span>
-          </div>
-          <div class="l-title">${l.title}</div>
-          <div class="l-desc">${l.description || ''}</div>`;
+          <div class="l-top"><span class="l-num">${num}</span>
+          <span class="badge ${done ? 'done' : ''}">${done ? '✓ Пройдено' : (needPreStudy ? 'Слова →' : 'Не пройдено')}</span></div>
+          <div class="l-title">${l.title}</div><div class="l-desc">${l.description || ''}</div>`;
         grid.appendChild(a);
       });
     });
-    sec.appendChild(grid);
-    wrap.appendChild(sec);
+    sec.appendChild(grid); wrap.appendChild(sec);
   });
   renderRightRail();
 }
@@ -465,12 +292,10 @@ function viewCourse() {
 function viewLesson(lessonId) {
   const app = document.getElementById('app');
   const lesson = window.LESSONS?.[lessonId];
-  if (!lesson) {
-    app.innerHTML = '<p>Урок не найден. <a href="#/course">К списку уроков</a></p>';
-    return;
-  }
+  if (!lesson) { app.innerHTML = '<p>Урок не найден. <a href="#/course">К списку уроков</a></p>'; return; }
   const hasWords = lessonHasRealWords(lessonId);
   const romAllowed = showRomaja() && lesson.transcription;
+  const quizCount = buildLessonQuizQuestions(lesson).length;
 
   app.innerHTML = `
     <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
@@ -481,33 +306,32 @@ function viewLesson(lessonId) {
     <p style="color:var(--text-muted); margin-bottom:16px;">${lesson.description || ''}</p>
     <div id="content"></div>`;
   const content = document.getElementById('content');
-  const lessonWords = [];
-  const lessonExerciseIds = [];
 
   lesson.steps.forEach((step, sIdx) => {
-    const card = document.createElement('div');
-    card.className = 'card';
+    if (step.type === 'practice') return; // проверка вынесена отдельно
+    const card = document.createElement('div'); card.className = 'card';
 
     if (step.type === 'explain') {
       card.innerHTML = `<h3>${step.title || ''}</h3><div>${step.content}</div>`;
-    }
-    else if (step.type === 'vocab') {
-      card.innerHTML = '<h3>Слова и буквы</h3>';
-      const grid = document.createElement('div');
-      grid.className = 'vocab-grid';
+    } else if (step.type === 'alphabet') {
+      card.innerHTML = `<h3>Весь алфавит хангыля (40 символов)</h3><p style="color:var(--text-muted); margin-bottom:12px;">Нажми на букву, чтобы услышать произношение.</p>${renderAlphabetOverview()}`;
+    } else if (step.type === 'vocab') {
+      card.innerHTML = '<h3>Буквы и слова</h3>';
+      const grid = document.createElement('div'); grid.className = 'vocab-grid';
       step.words.forEach(wid => {
-        const w = window.VOCABULARY[wid];
-        if (!w) return;
-        if (!w.isLetter) lessonWords.push(wid);
-        const fc = document.createElement('div');
-        fc.className = 'flip-card';
+        const w = window.VOCABULARY[wid]; if (!w) return;
+        const fc = document.createElement('div'); fc.className = 'flip-card';
         fc.innerHTML = `
           <div class="flip-card-inner">
             <div class="flip-card-front">
+              <button class="speak-btn" data-audio style="position:absolute; top:6px; right:6px; margin:0;">🔊</button>
               <div class="korean">${w.ko}</div>
               ${romAllowed && w.rom ? `<div class="transcription-hint">${w.rom}</div>` : ''}
             </div>
-            <div class="flip-card-back"><div>${w.ru}</div></div>
+            <div class="flip-card-back">
+              <div>${w.ru}</div>
+              ${w.name ? `<div style="font-size:0.78rem; opacity:0.85; margin-top:4px;">${w.name}</div>` : ''}
+            </div>
           </div>`;
         fc.onclick = (e) => {
           if (e.target.closest('[data-audio]')) { e.stopPropagation(); speak(w.ko); return; }
@@ -516,54 +340,72 @@ function viewLesson(lessonId) {
         };
         grid.appendChild(fc);
       });
-      const hint = document.createElement('p');
-      hint.className = 'transcription-hint';
-      hint.style.marginTop = '10px';
-      hint.textContent = 'Нажми на карточку — перевернётся перевод. Буквы алфавита не попадают в словарь.';
-      card.appendChild(grid);
-      card.appendChild(hint);
-    }
-    else if (step.type === 'grammar') {
+      const hint = document.createElement('p'); hint.className = 'transcription-hint'; hint.style.marginTop = '10px';
+      hint.textContent = 'Нажми на карточку — перевернётся перевод/смысл. Буквы алфавита не попадают в словарь.';
+      card.appendChild(grid); card.appendChild(hint);
+    } else if (step.type === 'grammar') {
       card.innerHTML = `<h3>${step.title}</h3>`;
-      const box = document.createElement('div');
-      box.className = 'grammar-box';
-      box.innerHTML = step.content;
-      card.appendChild(box);
+      const box = document.createElement('div'); box.className = 'grammar-box'; box.innerHTML = step.content; card.appendChild(box);
       (step.examples || []).forEach(ex => {
-        const e = document.createElement('div');
-        e.className = 'example';
-        e.innerHTML = `
-          <div class="ko">${ex.ko} <button class="speak-btn" data-audio>🔊</button></div>
-          ${romAllowed && ex.rom ? `<div class="rom">${ex.rom}</div>` : ''}
-          <div class="ru">${ex.ru}</div>`;
+        const e = document.createElement('div'); e.className = 'example';
+        e.innerHTML = `<div class="ko">${ex.ko} <button class="speak-btn" data-audio>🔊</button></div>
+          ${romAllowed && ex.rom ? `<div class="rom">${ex.rom}</div>` : ''}<div class="ru">${ex.ru}</div>`;
         e.querySelector('[data-audio]').onclick = () => speak(ex.ko);
         card.appendChild(e);
       });
+    } else if (step.type === 'trace') {
+      step._exId = `${lessonId}:t:${sIdx}`;
+      renderTrace(step, card);
     }
-    else if (step.type === 'practice') {
-      card.innerHTML = '<h3>Практика</h3>';
-      step.exercises.forEach((ex, eIdx) => {
-        ex._exId = `${lessonId}:e:${sIdx}:${eIdx}`;
-        lessonExerciseIds.push(ex._exId);
-        if (ex.type === 'mcq') renderMCQ(ex, card);
-        else if (ex.type === 'text') renderText(ex, card);
-        else if (ex.type === 'self') renderSelf(ex, card);
-        else if (ex.type === 'trace') renderTrace(ex, card);
-      });
-    }
+
+    card.querySelectorAll('[data-speak]').forEach(b => b.onclick = () => speak(b.dataset.speak));
     content.appendChild(card);
   });
 
-  const btn = document.createElement('button');
-  btn.className = 'btn';
-  btn.textContent = '✓ Завершить урок';
-  btn.onclick = () => {
+  if (quizCount > 0) {
+    const qCard = document.createElement('div'); qCard.className = 'card';
+    qCard.innerHTML = `
+      <h3>Проверка по уроку</h3>
+      <p style="color:var(--text-muted); margin-bottom:14px;">
+        Тест открывается в отдельном окне по одному вопросу на экран (как в практике). После завершения урок засчитается как пройденный.
+      </p>
+      <a class="btn" href="#/lesson-quiz/${lessonId}">→ Перейти к проверке (${quizCount} вопр.)</a>`;
+    content.appendChild(qCard);
+  } else {
+    const btn = document.createElement('button'); btn.className = 'btn'; btn.textContent = '✓ Завершить урок';
+    btn.onclick = () => { Progress.markLessonComplete(lessonId); lessonRealWordIds(lessonId).forEach(w => Progress.markWordLearned(w)); location.hash = '#/course'; };
+    content.appendChild(btn);
+  }
+  renderRightRail();
+}
+
+function viewLessonQuiz(lessonId) {
+  const app = document.getElementById('app');
+  const lesson = window.LESSONS?.[lessonId];
+  if (!lesson) { app.innerHTML = '<p>Урок не найден. <a href="#/course">К списку уроков</a></p>'; return; }
+  const questions = buildLessonQuizQuestions(lesson);
+  if (!questions.length) {
     Progress.markLessonComplete(lessonId);
-    lessonWords.forEach(w => Progress.markWordLearned(w));
-    lessonExerciseIds.forEach(id => Progress.markExerciseComplete(id));
-    location.hash = '#/course';
-  };
-  content.appendChild(btn);
+    app.innerHTML = '<div class="card"><p>В этом уроке нет тестовых вопросов — урок засчитан.</p><a class="btn" href="#/course">К урокам</a></div>';
+    return;
+  }
+  app.innerHTML = '<div id="lesson-quiz-stage"></div>';
+  const stage = document.getElementById('lesson-quiz-stage');
+  runQuizWizard({
+    container: stage,
+    questions,
+    title: `Проверка: ${lesson.title}`,
+    subtitle: `${questions.length} вопр. · после завершения урок будет засчитан`,
+    backHref: `#/lesson/${lessonId}`,
+    lessonId,
+    lessonQuiz: true,
+    onFinish: (correct, total) => {
+      Progress.markLessonComplete(lessonId);
+      lessonRealWordIds(lessonId).forEach(w => Progress.markWordLearned(w));
+      questions.forEach(q => { if (q._exId) Progress.markExerciseComplete(q._exId); });
+      recordSessionStats('lesson_quiz', correct, total);
+    }
+  });
 }
 
 function viewVocabStudy(packId) {
@@ -574,72 +416,44 @@ function viewVocabStudy(packId) {
 function viewGrammar() {
   const app = document.getElementById('app');
   const list = window.GRAMMAR_INDEX || [];
-  app.innerHTML = `
-    <h1>Грамматика</h1>
+  app.innerHTML = `<h1>Грамматика</h1>
     <p style="color:var(--text-muted); margin-bottom:14px;">Выбери грамматику, чтобы посмотреть объяснение и примеры.</p>
     <div class="filter-row">
       <input class="exercise-input" id="g-search" placeholder="Найти грамматику (например, 은/는)" style="flex:1; min-width:200px;">
       <select class="exercise-input" id="g-level" style="max-width:140px;">
-        <option value="all">Все уровни</option>
-        <option value="1">1급</option><option value="2">2급</option>
-        <option value="3">3급</option><option value="4">4급</option>
-        <option value="5">5급</option><option value="6">6급</option>
+        <option value="all">Все уровни</option><option value="1">1급</option><option value="2">2급</option>
+        <option value="3">3급</option><option value="4">4급</option><option value="5">5급</option><option value="6">6급</option>
       </select>
-    </div>
-    <div class="grammar-grid" id="g-grid"></div>`;
-  const grid = document.getElementById('g-grid');
-  const search = document.getElementById('g-search');
-  const levelSel = document.getElementById('g-level');
-
+    </div><div class="grammar-grid" id="g-grid"></div>`;
+  const grid = document.getElementById('g-grid'), search = document.getElementById('g-search'), levelSel = document.getElementById('g-level');
   function renderList() {
-    const q = search.value.trim().toLowerCase();
-    const lvl = levelSel.value;
+    const q = search.value.trim().toLowerCase(), lvl = levelSel.value;
     grid.innerHTML = '';
-    list.filter(g => {
-      const matchQ = !q || g.ko.toLowerCase().includes(q) || g.meaning.toLowerCase().includes(q) || (g.rom || '').toLowerCase().includes(q);
-      const matchL = lvl === 'all' || String(g.level) === lvl;
-      return matchQ && matchL;
-    }).forEach(g => {
-      const card = document.createElement('div');
-      card.className = 'grammar-card';
-      card.innerHTML = `
-        <div class="badge" style="margin-bottom:6px;">${g.level}급</div>
-        <div class="g-ko">${g.ko}</div>
+    list.filter(g => (!q || g.ko.toLowerCase().includes(q) || g.meaning.toLowerCase().includes(q) || (g.rom || '').toLowerCase().includes(q)) && (lvl === 'all' || String(g.level) === lvl)).forEach(g => {
+      const card = document.createElement('div'); card.className = 'grammar-card';
+      card.innerHTML = `<div class="badge" style="margin-bottom:6px;">${g.level}급</div><div class="g-ko">${g.ko}</div>
         ${showRomaja() && g.rom ? `<div class="g-rom">${g.rom}</div>` : ''}
-        <div class="g-meaning">${g.meaning}</div>
-        <div class="g-desc">${g.desc}</div>`;
-      card.onclick = () => showGrammarModal(g);
-      grid.appendChild(card);
+        <div class="g-meaning">${g.meaning}</div><div class="g-desc">${g.desc}</div>`;
+      card.onclick = () => showGrammarModal(g); grid.appendChild(card);
     });
     if (!grid.children.length) grid.innerHTML = '<p style="color:var(--text-muted);">Ничего не найдено.</p>';
   }
-  search.oninput = renderList;
-  levelSel.onchange = renderList;
-  renderList();
-  renderRightRail();
+  search.oninput = renderList; levelSel.onchange = renderList; renderList(); renderRightRail();
 }
-
 function showGrammarModal(g) {
-  const back = document.createElement('div');
-  back.className = 'modal-backdrop';
-  back.innerHTML = `
-    <div class="modal-box">
-      <div class="badge" style="margin-bottom:8px;">${g.level}급 · Грамматика</div>
-      <h2 style="font-size:1.7rem;">${g.ko}</h2>
-      ${showRomaja() && g.rom ? `<div class="transcription-hint">${g.rom}</div>` : ''}
-      <p style="font-weight:700; margin:12px 0 6px;">${g.meaning}</p>
-      <p style="color:var(--text-muted); margin-bottom:14px;">${g.desc}</p>
-      <h3>Примеры</h3>
-      ${(g.examples || []).map(ex => `
-        <div class="example">
-          <div class="ko">${ex.ko} <button class="speak-btn" data-ko="${ex.ko}">🔊</button></div>
-          ${showRomaja() && ex.rom ? `<div class="rom">${ex.rom}</div>` : ''}
-          <div class="ru">${ex.ru}</div>
-        </div>`).join('')}
-      <div style="margin-top:16px; text-align:right;">
-        <button class="btn" data-close>Закрыть</button>
-      </div>
-    </div>`;
+  const back = document.createElement('div'); back.className = 'modal-backdrop';
+  back.innerHTML = `<div class="modal-box">
+    <div class="badge" style="margin-bottom:8px;">${g.level}급 · Грамматика</div>
+    <h2 style="font-size:1.7rem;">${g.ko}</h2>
+    ${showRomaja() && g.rom ? `<div class="transcription-hint">${g.rom}</div>` : ''}
+    <p style="font-weight:700; margin:12px 0 6px;">${g.meaning}</p>
+    <p style="color:var(--text-muted); margin-bottom:14px;">${g.desc}</p>
+    <h3>Примеры</h3>
+    ${(g.examples || []).map(ex => `<div class="example">
+      <div class="ko">${ex.ko} <button class="speak-btn" data-ko="${ex.ko}">🔊</button></div>
+      ${showRomaja() && ex.rom ? `<div class="rom">${ex.rom}</div>` : ''}
+      <div class="ru">${ex.ru}</div></div>`).join('')}
+    <div style="margin-top:16px; text-align:right;"><button class="btn" data-close>Закрыть</button></div></div>`;
   back.onclick = (e) => { if (e.target === back || e.target.hasAttribute('data-close')) back.remove(); };
   back.querySelectorAll('[data-ko]').forEach(b => b.onclick = () => speak(b.dataset.ko));
   document.body.appendChild(back);
@@ -648,35 +462,23 @@ function showGrammarModal(g) {
 function viewDictionary() {
   const app = document.getElementById('app');
   const packs = [];
-  window.CURRICULUM.levels.forEach(lvl => {
-    lvl.blocks.forEach(blk => {
-      blk.lessons.forEach(lid => {
-        const ids = lessonRealWordIds(lid);
-        if (ids.length) {
-          const lesson = window.LESSONS?.[lid];
-          const learnedCount = ids.filter(id => state.wordsLearned.includes(id)).length;
-          packs.push({
-            packId: 'lesson:' + lid, lessonId: lid,
-            title: lesson ? lesson.title : lid,
-            levelTitle: lvl.title, total: ids.length, learned: learnedCount
-          });
-        }
-      });
-    });
-  });
-
+  window.CURRICULUM.levels.forEach(lvl => lvl.blocks.forEach(blk => blk.lessons.forEach(lid => {
+    const ids = lessonRealWordIds(lid);
+    if (ids.length) {
+      const lesson = window.LESSONS?.[lid];
+      const learnedCount = ids.filter(id => state.wordsLearned.includes(id)).length;
+      packs.push({ packId:'lesson:' + lid, lessonId:lid, title:lesson ? lesson.title : lid, levelTitle:lvl.title, total:ids.length, learned:learnedCount });
+    }
+  })));
   const courseWordIds = new Set();
   packs.forEach(p => lessonRealWordIds(p.lessonId).forEach(id => courseWordIds.add(id)));
   const learnedFromCourse = [...courseWordIds].filter(id => state.wordsLearned.includes(id)).length;
   const customCount = state.customWords.length;
-
-  app.innerHTML = `
-    <h1>Мой словарь</h1>
+  app.innerHTML = `<h1>Мой словарь</h1>
     <div class="card"><div class="stat-grid">
       <div class="stat"><div class="value">${learnedFromCourse}/${courseWordIds.size}</div><div class="label">Слов из уроков изучено</div></div>
       <div class="stat"><div class="value">${customCount}</div><div class="label">Своих слов</div></div>
     </div></div>
-
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
         <h2 style="margin:0;">Подборки слов по урокам</h2>
@@ -687,7 +489,6 @@ function viewDictionary() {
       </div>
       <div class="pack-list" id="packs-list"></div>
     </div>
-
     <div class="card">
       <h2>Свои слова</h2>
       <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:1rem;">
@@ -698,307 +499,166 @@ function viewDictionary() {
       ${customCount ? `<div style="margin-bottom:12px;"><a class="btn ghost" href="#/vocab-study/custom">Повторить свои слова</a></div>` : ''}
       <div class="vocab-grid" id="custom-grid"></div>
     </div>`;
-
   const packsList = document.getElementById('packs-list');
   if (!packs.length) packsList.innerHTML = '<p style="color:var(--text-muted);">Пока нет подборок со словами.</p>';
-  else {
-    packs.forEach(p => {
-      const pct = p.total ? Math.round((p.learned / p.total) * 100) : 0;
-      const div = document.createElement('div');
-      div.className = 'pack-card';
-      div.innerHTML = `
-        <div class="pack-title">${p.title}</div>
-        <div class="pack-meta">${p.levelTitle} · изучено ${p.learned} из ${p.total}</div>
-        <div class="dash-bar"><div class="dash-bar-fill" style="width:${pct}%"></div></div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
-          <a class="btn" href="#/vocab-study/${p.packId}" style="padding:6px 12px; font-size:0.85rem;">${p.learned > 0 ? 'Повторить' : 'Изучить'}</a>
-          <a class="btn ghost" href="#/lesson/${p.lessonId}" style="padding:6px 12px; font-size:0.85rem;">К уроку</a>
-        </div>`;
-      packsList.appendChild(div);
-    });
-  }
-
+  else packs.forEach(p => {
+    const pct = p.total ? Math.round((p.learned / p.total) * 100) : 0;
+    const div = document.createElement('div'); div.className = 'pack-card';
+    div.innerHTML = `<div class="pack-title">${p.title}</div>
+      <div class="pack-meta">${p.levelTitle} · изучено ${p.learned} из ${p.total}</div>
+      <div class="dash-bar"><div class="dash-bar-fill" style="width:${pct}%"></div></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
+        <a class="btn" href="#/vocab-study/${p.packId}" style="padding:6px 12px; font-size:0.85rem;">${p.learned > 0 ? 'Повторить' : 'Изучить'}</a>
+        <a class="btn ghost" href="#/lesson/${p.lessonId}" style="padding:6px 12px; font-size:0.85rem;">К уроку</a>
+      </div>`;
+    packsList.appendChild(div);
+  });
   const customGrid = document.getElementById('custom-grid');
   state.customWords.forEach(w => customGrid.appendChild(makeFlipCard(w)));
-
   document.getElementById('add-btn').onclick = () => {
-    const ko = document.getElementById('new-ko').value.trim();
-    const ru = document.getElementById('new-ru').value.trim();
+    const ko = document.getElementById('new-ko').value.trim(), ru = document.getElementById('new-ru').value.trim();
     if (!ko || !ru) return;
-    Progress.addCustomWord({ ko, ru });
-    viewDictionary();
+    Progress.addCustomWord({ ko, ru }); viewDictionary();
   };
   renderRightRail();
 }
-
 function makeFlipCard(w) {
-  const fc = document.createElement('div');
-  fc.className = 'flip-card';
-  fc.innerHTML = `
-    <div class="flip-card-inner">
-      <div class="flip-card-front"><div class="korean">${w.ko}</div></div>
-      <div class="flip-card-back"><div>${w.ru}</div></div>
-    </div>`;
+  const fc = document.createElement('div'); fc.className = 'flip-card';
+  fc.innerHTML = `<div class="flip-card-inner"><div class="flip-card-front"><div class="korean">${w.ko}</div></div><div class="flip-card-back"><div>${w.ru}</div></div></div>`;
   fc.onclick = () => fc.classList.toggle('flipped');
   return fc;
 }
 
 let cabinetLevel = 'all';
-
 function viewProgress(levelParam) {
   const app = document.getElementById('app');
   if (levelParam) cabinetLevel = levelParam;
-
-  const levelTabs = [
-    { id: 'all', title: 'Все уровни' },
-    ...window.CURRICULUM.levels.map(l => ({ id: l.id, title: l.title }))
-  ];
-
+  const levelTabs = [{ id:'all', title:'Все уровни' }, ...window.CURRICULUM.levels.map(l => ({ id:l.id, title:l.title }))];
   const selectedLevelObj = window.CURRICULUM.levels.find(l => l.id === cabinetLevel);
   const s = computeStats(cabinetLevel);
-  const headerTitle = selectedLevelObj
-    ? `${selectedLevelObj.title} · ${s.totalLessons ? s.progressPct + '% завершён' : 'Нет данных'}`
-    : `Общий прогресс · ${s.progressPct}% завершён`;
-
-  const nextId = nextLessonId(cabinetLevel);
-  const nextLesson = window.LESSONS?.[nextId];
-  const nextHref = lessonHasRealWords(nextId) && !Progress.isPackStudied('lesson:' + nextId)
-    ? `#/vocab-study/lesson/${nextId}` : `#/lesson/${nextId}`;
-
-  const pct = (d, t) => t ? Math.round((d / t) * 100) : 0;
+  const headerTitle = selectedLevelObj ? `${selectedLevelObj.title} · ${s.totalLessons ? s.progressPct + '% завершён' : 'Нет данных'}` : `Общий прогресс · ${s.progressPct}% завершён`;
+  const nextId = nextLessonId(cabinetLevel), nextLesson = window.LESSONS?.[nextId];
+  const nextHref = lessonHasRealWords(nextId) && !Progress.isPackStudied('lesson:' + nextId) ? `#/vocab-study/lesson/${nextId}` : `#/lesson/${nextId}`;
+  const pct = (d,t) => t ? Math.round((d/t)*100) : 0;
   const cards = [
-    { title: 'Грамматика', done: s.doneGrammar, total: s.totalGrammar, mins: Math.max(0, (s.totalGrammar - s.doneGrammar) * 6) },
-    { title: 'Лексика', done: s.doneWords, total: s.totalWords, mins: Math.max(0, (s.totalWords - s.doneWords) * 1.5) },
-    { title: 'Темы', done: s.doneTopics, total: s.totalTopics, mins: Math.max(0, (s.totalTopics - s.doneTopics) * 10) },
-    { title: 'Упражнения', done: s.doneExercises, total: s.totalExercises, mins: Math.max(0, (s.totalExercises - s.doneExercises) * 2) }
+    { title:'Грамматика', done:s.doneGrammar, total:s.totalGrammar, mins:Math.max(0,(s.totalGrammar-s.doneGrammar)*6) },
+    { title:'Лексика', done:s.doneWords, total:s.totalWords, mins:Math.max(0,(s.totalWords-s.doneWords)*1.5) },
+    { title:'Темы', done:s.doneTopics, total:s.totalTopics, mins:Math.max(0,(s.totalTopics-s.doneTopics)*10) },
+    { title:'Упражнения', done:s.doneExercises, total:s.totalExercises, mins:Math.max(0,(s.totalExercises-s.doneExercises)*2) }
   ];
-
   const cardsHtml = cards.map(c => {
-    const p = pct(c.done, c.total);
-    const noData = c.total === 0;
-    return `
-      <div class="dash-card">
-        <div class="dash-card-head">
-          <div class="dash-card-title">${c.title}</div>
-          <div class="dash-time">🕒 ${formatMinutes(c.mins)}</div>
-        </div>
-        <div class="dash-percent">${noData ? 'Нет данных' : p + '% пройдено'}</div>
-        <div class="dash-bar"><div class="dash-bar-fill" style="width:${noData ? 0 : p}%"></div></div>
-        <div class="dash-total">Всего: ${c.total}</div>
-      </div>`;
+    const p = pct(c.done,c.total), noData = c.total === 0;
+    return `<div class="dash-card"><div class="dash-card-head"><div class="dash-card-title">${c.title}</div><div class="dash-time">🕒 ${formatMinutes(c.mins)}</div></div>
+      <div class="dash-percent">${noData ? 'Нет данных' : p + '% пройдено'}</div>
+      <div class="dash-bar"><div class="dash-bar-fill" style="width:${noData ? 0 : p}%"></div></div>
+      <div class="dash-total">Всего: ${c.total}</div></div>`;
   }).join('');
-
-  const stats = state.stats;
-  const avgScore = stats.sessions ? Math.round(stats.scoreSum / stats.sessions) : 0;
-  const modeLabels = {
-    cards: ['🃏', 'Карточки'], quiz: ['❓', 'Квиз'], writing: ['⌨️', 'Письмо'],
-    listening: ['🔊', 'Аудирование'], matching: ['🔗', 'Соединение'], anagram: ['🔀', 'Анаграмма'],
-    vocab: ['📚', 'Изучение слов'], speech: ['🎤', 'Произношение']
-  };
-  const activityRows = Object.entries(stats.modes || {}).map(([key, m]) => {
-    const [icon, label] = modeLabels[key] || ['⭐', key];
+  const stats = state.stats, avgScore = stats.sessions ? Math.round(stats.scoreSum / stats.sessions) : 0;
+  const modeLabels = { cards:['🃏','Карточки'], quiz:['❓','Квиз'], writing:['⌨️','Письмо'], listening:['🔊','Аудирование'], matching:['🔗','Соединение'], anagram:['🔀','Анаграмма'], vocab:['📚','Изучение слов'], speech:['🎤','Произношение'], lesson_quiz:['📝','Проверка урока'] };
+  const activityRows = Object.entries(stats.modes || {}).map(([key,m]) => {
+    const [icon,label] = modeLabels[key] || ['⭐', key];
     const avg = m.sessions ? Math.round(m.scoreSum / m.sessions) : 0;
-    return `
-      <div class="activity-row">
-        <div class="a-icon">${icon}</div>
-        <div class="a-main">
-          <div class="a-title"><span>${label}</span><span class="a-pct">${avg}%</span></div>
-          <div class="dash-bar" style="margin-bottom:4px;"><div class="dash-bar-fill" style="width:${avg}%"></div></div>
-          <div class="a-meta">${m.sessions} сессий · лучший ${m.best || 0}%</div>
-        </div>
-      </div>`;
+    return `<div class="activity-row"><div class="a-icon">${icon}</div><div class="a-main">
+      <div class="a-title"><span>${label}</span><span class="a-pct">${avg}%</span></div>
+      <div class="dash-bar" style="margin-bottom:4px;"><div class="dash-bar-fill" style="width:${avg}%"></div></div>
+      <div class="a-meta">${m.sessions} сессий · лучший ${m.best || 0}%</div></div></div>`;
   }).join('');
-
-  app.innerHTML = `
-    <h1>Мой кабинет</h1>
-    <div class="level-tabs" id="level-tabs">
-      ${levelTabs.map(t => `<button class="level-tab ${t.id === cabinetLevel ? 'active' : ''}" data-lvl="${t.id}">${t.title}</button>`).join('')}
-    </div>
-
-    <div class="dash-top-row" style="margin-bottom:8px;">
-      <h2 style="margin:0;">${headerTitle}</h2>
-      <div class="dash-time">🕒 ${formatMinutes(s.totalRemMin)}</div>
-    </div>
-    <div class="dash-bar" style="height:12px; margin-bottom:18px;">
-      <div class="dash-bar-fill" style="width:${s.totalLessons ? s.progressPct : 0}%"></div>
-    </div>
-
+  app.innerHTML = `<h1>Мой кабинет</h1>
+    <div class="level-tabs" id="level-tabs">${levelTabs.map(t => `<button class="level-tab ${t.id === cabinetLevel ? 'active' : ''}" data-lvl="${t.id}">${t.title}</button>`).join('')}</div>
+    <div class="dash-top-row" style="margin-bottom:8px;"><h2 style="margin:0;">${headerTitle}</h2><div class="dash-time">🕒 ${formatMinutes(s.totalRemMin)}</div></div>
+    <div class="dash-bar" style="height:12px; margin-bottom:18px;"><div class="dash-bar-fill" style="width:${s.totalLessons ? s.progressPct : 0}%"></div></div>
     <div class="dash-grid">${cardsHtml}</div>
-
-    <div class="card" style="margin-top:18px;">
-      <h3>Продолжить обучение</h3>
+    <div class="card" style="margin-top:18px;"><h3>Продолжить обучение</h3>
       <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-top:8px;">
         <p style="color:var(--text-muted); font-size:0.92rem; margin:0;">${nextLesson ? nextLesson.title : 'Все уроки этого уровня пройдены!'}</p>
         <a class="btn" href="${nextHref}">Начать →</a>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>Статистика практики</h2>
+      </div></div>
+    <div class="card"><h2>Статистика практики</h2>
       <div class="stat-grid" style="margin-bottom:14px;">
         <div class="stat"><div class="value">${stats.sessions || 0}</div><div class="label">Сессий</div></div>
         <div class="stat"><div class="value">${avgScore}%</div><div class="label">Средний балл</div></div>
         <div class="stat"><div class="value">${stats.streak || 0} дн.</div><div class="label">Серия</div></div>
         <div class="stat"><div class="value">${stats.bestScore || 0}%</div><div class="label">Лучший балл</div></div>
       </div>
-      <div class="activity-list">
-        ${activityRows || '<p style="color:var(--text-muted);">Пока нет пройденных тренировок. Загляни в «Практику слов»!</p>'}
-      </div>
+      <div class="activity-list">${activityRows || '<p style="color:var(--text-muted);">Пока нет пройденных тренировок.</p>'}</div>
     </div>
-
-    <div class="card">
-      <h3>Настройки отображения</h3>
-      <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:12px;">
-        Транскрипция (романдзи) помогает на старте, но может мешать правильному произношению. При желании отключи её.
-      </p>
+    <div class="card"><h3>Настройки отображения</h3>
+      <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:12px;">Транскрипция (романдзи) помогает на старте, но может мешать произношению. При желании отключи её.</p>
       <button class="btn ghost" id="cab-romaja-btn">${showRomaja() ? '🔤 Транскрипция: Вкл (скрыть)' : '🔤 Транскрипция: Выкл (показать)'}</button>
     </div>
-
-    <div class="card">
-      <h3>Сохранение прогресса</h3>
-      <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:12px;">
-        Прогресс хранится в этом браузере. Чтобы перенести его на другое устройство, скачай файл и загрузи там.
-      </p>
+    <div class="card"><h3>Сохранение прогресса</h3>
+      <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:12px;">Прогресс хранится в этом браузере. Чтобы перенести его на другое устройство, скачай файл и загрузи там.</p>
       <div style="display:flex; gap:10px; flex-wrap:wrap;">
         <button class="btn ghost" id="export-btn">⬇ Скачать прогресс</button>
-        <label class="btn ghost" style="cursor:pointer;">
-          ⬆ Загрузить прогресс
-          <input type="file" id="import-input" accept="application/json" style="display:none;">
-        </label>
+        <label class="btn ghost" style="cursor:pointer;">⬆ Загрузить прогресс<input type="file" id="import-input" accept="application/json" style="display:none;"></label>
         <button class="btn ghost" id="reset-btn" style="color:var(--error); border-color:var(--error);">Сбросить прогресс</button>
-      </div>
-    </div>`;
-
-  app.querySelectorAll('.level-tab').forEach(btn => {
-    btn.onclick = () => { cabinetLevel = btn.dataset.lvl; viewProgress(); };
-  });
-
-  app.querySelector('#cab-romaja-btn').onclick = () => {
-    toggleRomaja();
-  };
-
-  app.querySelector('#reset-btn').onclick = () => {
-    if (confirm('Удалить весь прогресс?')) { Progress.reset(); viewProgress(); }
-  };
+      </div></div>`;
+  app.querySelectorAll('.level-tab').forEach(btn => btn.onclick = () => { cabinetLevel = btn.dataset.lvl; viewProgress(); });
+  app.querySelector('#cab-romaja-btn').onclick = () => toggleRomaja();
+  app.querySelector('#reset-btn').onclick = () => { if (confirm('Удалить весь прогресс?')) { Progress.reset(); viewProgress(); } };
   app.querySelector('#export-btn').onclick = () => {
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'korean-progress.json';
-    a.click();
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type:'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'korean-progress.json'; a.click();
   };
   app.querySelector('#import-input').onchange = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
+    const file = e.target.files[0]; if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
-      try {
-        const data = JSON.parse(reader.result);
-        state = loadStateFrom(data);
-        saveState();
-        viewProgress();
-      } catch { alert('Не удалось прочитать файл.'); }
+      try { const data = JSON.parse(reader.result); state = loadStateFrom(data); saveState(); viewProgress(); }
+      catch { alert('Не удалось прочитать файл.'); }
     };
     reader.readAsText(file);
   };
   renderRightRail();
 }
-
 function loadStateFrom(data) {
   const st = { ...DEFAULT, ...data };
   st.settings = { ...DEFAULT.settings, ...(data.settings || {}) };
   st.stats = { ...DEFAULT.stats, ...(data.stats || {}) };
-  st.stats.week = Array.isArray(data.stats?.week) && data.stats.week.length === 7
-    ? data.stats.week : [false, false, false, false, false, false, false];
+  st.stats.week = Array.isArray(data.stats?.week) && data.stats.week.length === 7 ? data.stats.week : [false,false,false,false,false,false,false];
   st.stats.modes = data.stats?.modes || {};
   return st;
 }
 
 function viewTopik() {
   const app = document.getElementById('app');
-  app.innerHTML = `
-    <h1>TOPIK</h1>
-    <p style="color:var(--text-muted); margin-bottom:16px;">Подготовка к экзамену TOPIK I и II.</p>
-    <div class="card">
-      <h2>Пробные вопросы (демо)</h2>
-      <div id="topik-quiz"></div>
-    </div>`;
+  app.innerHTML = `<h1>TOPIK</h1><p style="color:var(--text-muted); margin-bottom:16px;">Подготовка к экзамену TOPIK I и II.</p>
+    <div class="card"><h2>Пробные вопросы (демо)</h2><div id="topik-quiz"></div></div>`;
   const quiz = document.getElementById('topik-quiz');
   [
-    { question: 'Что означает 안녕하세요?', options: ['Спасибо', 'Здравствуйте', 'До свидания', 'Извините'], correct: 1 },
-    { question: 'Выберите правильную частицу: 저___ 학생이에요.', options: ['은', '는', '이', '를'], correct: 1 },
-    { question: 'Как переводится 물?', options: ['Вода', 'Еда', 'Дом', 'Книга'], correct: 0 }
-  ].forEach((q, i) => renderMCQ({ ...q, _exId: `topik:demo:${i}` }, quiz));
+    { question:'Что означает 안녕하세요?', options:['Спасибо','Здравствуйте','До свидания','Извините'], correct:1 },
+    { question:'Выберите правильную частицу: 저___ 학생이에요.', options:['은','는','이','를'], correct:1 },
+    { question:'Как переводится 물?', options:['Вода','Еда','Дом','Книга'], correct:0 }
+  ].forEach((q, i) => renderMCQ({ ...q, _exId:`topik:demo:${i}` }, quiz));
   renderRightRail();
 }
-
 function viewReferences() {
   const app = document.getElementById('app');
-  app.innerHTML = `
-    <h1>Справочники</h1>
-    <p style="color:var(--text-muted); margin-bottom:16px;">Шпаргалки по ключевым темам.</p>
+  app.innerHTML = `<h1>Справочники</h1><p style="color:var(--text-muted); margin-bottom:16px;">Шпаргалки по ключевым темам.</p>
     <div class="quick-grid">
-      <div class="card" style="margin-bottom:0;">
-        <h3>🔢 Корейские числа</h3>
-        <p style="color:var(--text-muted); font-size:0.9rem;">Две системы счёта: исконно корейские (1–99) и сино-корейские (0–100+).</p>
-      </div>
-      <div class="card" style="margin-bottom:0;">
-        <h3>🔠 Счётные слова</h3>
-        <p style="color:var(--text-muted); font-size:0.9rem;">개 (штуки), 명 (люди), 마리 (животные), 권 (книги), 잔 (чашки).</p>
-      </div>
-      <div class="card" style="margin-bottom:0;">
-        <h3>🔀 Неправильные глаголы</h3>
-        <p style="color:var(--text-muted); font-size:0.9rem;">Группы ㅂ, ㄷ, ㅅ, 르 и др.</p>
-      </div>
+      <div class="card" style="margin-bottom:0;"><h3>🔢 Корейские числа</h3><p style="color:var(--text-muted); font-size:0.9rem;">Две системы счёта: исконно корейские (1–99) и сино-корейские (0–100+).</p></div>
+      <div class="card" style="margin-bottom:0;"><h3>🔠 Счётные слова</h3><p style="color:var(--text-muted); font-size:0.9rem;">개 (штуки), 명 (люди), 마리 (животные), 권 (книги), 잔 (чашки).</p></div>
+      <div class="card" style="margin-bottom:0;"><h3>🔀 Неправильные глаголы</h3><p style="color:var(--text-muted); font-size:0.9rem;">Группы ㅂ, ㄷ, ㅅ, 르 и др.</p></div>
     </div>`;
   renderRightRail();
 }
 
 function renderRightRail() {
-  const rail = document.getElementById('right-rail');
-  if (!rail) return;
-  const s = computeStats('all');
-  const stats = state.stats;
+  const rail = document.getElementById('right-rail'); if (!rail) return;
+  const s = computeStats('all'), stats = state.stats;
   const avgScore = stats.sessions ? Math.round(stats.scoreSum / stats.sessions) : 0;
   const realEntries = getAllRealWordEntries();
-  const daily = realEntries[0] || { ko: '안녕하세요', ru: 'здравствуйте', rom: 'annyeonghaseyo' };
-
+  const daily = realEntries[0] || { ko:'안녕하세요', ru:'здравствуйте', rom:'annyeonghaseyo' };
   rail.innerHTML = `
     <div class="promo-card streak-card">
-      <div class="streak-top">
-        <div class="streak-flame">🔥</div>
-        <div>
-          <div class="streak-num">${stats.streak || 0}</div>
-          <div class="streak-label">Серия дней</div>
-        </div>
-      </div>
+      <div class="streak-top"><div class="streak-flame">🔥</div><div><div class="streak-num">${stats.streak || 0}</div><div class="streak-label">Серия дней</div></div></div>
       <div class="streak-avg-row"><span>Средний балл</span><b>${avgScore}%</b></div>
       <div class="dash-bar"><div class="dash-bar-fill" style="width:${avgScore}%"></div></div>
-      <div class="week-dots">
-        ${['П','В','С','Ч','П','С','В'].map((d, i) =>
-          `<div class="week-dot ${stats.week?.[i] ? 'active' : ''}"><span></span>${d}</div>`
-        ).join('')}
-      </div>
+      <div class="week-dots">${['П','В','С','Ч','П','С','В'].map((d,i) => `<div class="week-dot ${stats.week?.[i] ? 'active' : ''}"><span></span>${d}</div>`).join('')}</div>
     </div>
-
-    <div class="promo-card">
-      <h4>🎮 Практика слов</h4>
-      <p>Карточки, квиз, письмо, аудирование, пары и анаграмма.</p>
-      <a class="btn" href="#/practice" style="width:100%;">Начать практику →</a>
-    </div>
-
-    <div class="promo-card">
-      <h4>📌 Слово дня</h4>
-      <div style="font-size:1.4rem; font-weight:800;">${daily.ko}</div>
-      ${showRomaja() && daily.rom ? `<div class="transcription-hint">${daily.rom}</div>` : ''}
-      <p style="margin-bottom:6px;">${daily.ru}</p>
-    </div>
-
-    <div class="promo-card">
-      <h4>📊 Твой прогресс</h4>
-      <p>Уроки: ${s.doneLessons}/${s.totalLessons}<br>Слова: ${s.doneWords}/${s.totalWords}</p>
-      <a class="btn ghost" href="#/progress" style="width:100%;">Мой кабинет</a>
-    </div>`;
+    <div class="promo-card"><h4>🎮 Практика слов</h4><p>Карточки, квиз, письмо, аудирование, пары и анаграмма.</p><a class="btn" href="#/practice" style="width:100%;">Начать практику →</a></div>
+    <div class="promo-card"><h4>📌 Слово дня</h4><div style="font-size:1.4rem; font-weight:800;">${daily.ko}</div>${showRomaja() && daily.rom ? `<div class="transcription-hint">${daily.rom}</div>` : ''}<p style="margin-bottom:6px;">${daily.ru}</p></div>
+    <div class="promo-card"><h4>📊 Твой прогресс</h4><p>Уроки: ${s.doneLessons}/${s.totalLessons}<br>Слова: ${s.doneWords}/${s.totalWords}</p><a class="btn ghost" href="#/progress" style="width:100%;">Мой кабинет</a></div>`;
 }
 
 // ============ ROUTER ============
@@ -1011,11 +671,11 @@ function route() {
     const r = a.dataset.route;
     a.classList.toggle('active', full === r || (r !== '/' && full.startsWith(r)));
   });
-  const app = document.getElementById('app');
-  app.innerHTML = '';
+  const app = document.getElementById('app'); app.innerHTML = '';
   if (!view) viewHome();
   else if (view === 'course') viewCourse();
   else if (view === 'lesson') viewLesson(a1);
+  else if (view === 'lesson-quiz') viewLessonQuiz(a1);
   else if (view === 'vocab-study') viewVocabStudy((a1 || 'all') + (a2 ? '/' + a2 : ''));
   else if (view === 'practice') { if (typeof viewPractice === 'function') viewPractice(); }
   else if (view === 'grammar') viewGrammar();
@@ -1031,49 +691,32 @@ function route() {
 function toggleRomaja() {
   const st = Progress.get();
   st.settings.showRomaja = !(st.settings.showRomaja !== false);
-  saveState();
-  updateSettingsUI();
-  route();
-  renderRightRail();
+  saveState(); updateSettingsUI(); route(); renderRightRail();
 }
-
 function updateSettingsUI() {
   const rBtn = document.getElementById('romaja-toggle');
   if (rBtn) rBtn.textContent = showRomaja() ? '🔤 Транскрипция: Вкл' : '🔤 Транскрипция: Выкл';
 }
-
 function initTheme() {
   const saved = localStorage.getItem('korean-theme') || 'dark';
   document.documentElement.setAttribute('data-theme', saved);
   const btn = document.getElementById('theme-toggle');
   const updateLabel = (t) => { if (btn) btn.textContent = t === 'dark' ? '☀️ Светлая тема' : '🌙 Тёмная тема'; };
   updateLabel(saved);
-  if (btn) {
-    btn.onclick = () => {
-      const cur = document.documentElement.getAttribute('data-theme');
-      const next = cur === 'dark' ? 'light' : 'dark';
-      document.documentElement.setAttribute('data-theme', next);
-      localStorage.setItem('korean-theme', next);
-      updateLabel(next);
-    };
-  }
+  if (btn) btn.onclick = () => {
+    const cur = document.documentElement.getAttribute('data-theme');
+    const next = cur === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('korean-theme', next);
+    updateLabel(next);
+  };
   const rBtn = document.getElementById('romaja-toggle');
   if (rBtn) rBtn.onclick = () => toggleRomaja();
   updateSettingsUI();
 }
-
 function hideLoader() {
-  const loader = document.getElementById('loader');
-  if (!loader) return;
-  setTimeout(() => {
-    loader.classList.add('hidden');
-    setTimeout(() => loader.remove(), 500);
-  }, 850);
+  const loader = document.getElementById('loader'); if (!loader) return;
+  setTimeout(() => { loader.classList.add('hidden'); setTimeout(() => loader.remove(), 500); }, 850);
 }
-
 window.addEventListener('hashchange', route);
-window.addEventListener('DOMContentLoaded', () => {
-  initTheme();
-  route();
-  hideLoader();
-});
+window.addEventListener('DOMContentLoaded', () => { initTheme(); route(); hideLoader(); });

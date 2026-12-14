@@ -1,164 +1,122 @@
-// ============ ОБЩИЕ УТИЛИТЫ ============
-function shuffleArr(arr) {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
+if (typeof window.showRomaja !== 'function') window.showRomaja = () => true;
+if (typeof window.recordSessionStats !== 'function') window.recordSessionStats = () => {};
+if (typeof window.isLetterWord !== 'function') window.isLetterWord = (id) => !!(window.VOCABULARY?.[id]?.isLetter);
+if (typeof window.lessonRealWordIds !== 'function') {
+  window.lessonRealWordIds = (lessonId) => {
+    const lesson = window.LESSONS?.[lessonId]; if (!lesson) return [];
+    const ids = [];
+    lesson.steps.forEach(step => { if (step.type === 'vocab' && Array.isArray(step.words)) step.words.forEach(wid => { if (wid && !window.isLetterWord(wid) && window.VOCABULARY?.[wid]) ids.push(wid); }); });
+    return [...new Set(ids)];
+  };
+}
+if (typeof window.getAllRealWordEntries !== 'function') {
+  window.getAllRealWordEntries = () => {
+    const out = [];
+    Object.entries(window.VOCABULARY || {}).forEach(([id,w]) => { if (!w.isLetter) out.push({ id, ...w }); });
+    const st = (typeof Progress !== 'undefined' ? Progress.get() : { customWords: [] });
+    (st.customWords || []).forEach(w => out.push(w));
+    return out;
+  };
 }
 
-function normKo(s) {
-  return String(s || '').toLowerCase().replace(/[\s.,!?~"'()]/g, '');
+function shuffleArr(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
 }
+function normKo(s) { return String(s || '').toLowerCase().replace(/[\s.,!?~"'()]/g, ''); }
 
 function getPracticeWords(packId) {
   const st = Progress.get();
-  if (packId === 'custom') return st.customWords.map(w => ({ ...w }));
+  if (packId === 'custom') return (st.customWords || []).map(w => ({ ...w }));
   if (packId === 'all') {
     const ids = [];
-    window.CURRICULUM.levels.forEach(l => l.blocks.forEach(b => b.lessons.forEach(lid => {
-      lessonRealWordIds(lid).forEach(id => ids.push(id));
-    })));
+    window.CURRICULUM.levels.forEach(l => l.blocks.forEach(b => b.lessons.forEach(lid => window.lessonRealWordIds(lid).forEach(id => ids.push(id)))));
     return [...new Set(ids)].map(id => ({ id, ...window.VOCABULARY[id] })).filter(w => w.ko && w.ru);
   }
   if (packId.startsWith('lesson:')) {
     const lid = packId.slice('lesson:'.length);
-    return lessonRealWordIds(lid).map(id => ({ id, ...window.VOCABULARY[id] })).filter(w => w.ko && w.ru);
+    return window.lessonRealWordIds(lid).map(id => ({ id, ...window.VOCABULARY[id] })).filter(w => w.ko && w.ru);
   }
   return [];
 }
-
+function hasAnyLearnedWords() {
+  const st = Progress.get();
+  const learned = (st.wordsLearned || []).filter(id => !window.isLetterWord(id) && (window.VOCABULARY?.[id] || (st.customWords || []).some(w => w.id === id)));
+  return learned.length > 0 || (st.customWords || []).length > 0;
+}
 function pickDistractors(target, field, count = 3) {
-  const pool = getAllRealWordEntries()
-    .filter(w => w[field] && w[field] !== target[field])
-    .map(w => w[field]);
+  const pool = window.getAllRealWordEntries().filter(w => w[field] && w[field] !== target[field]).map(w => w[field]);
   const uniq = [...new Set(pool)].sort(() => Math.random() - 0.5);
-  const fallback = field === 'ru' ? ['вода', 'дом', 'книга', 'да'] : ['물', '집', '책', '네'];
-  for (const f of fallback) {
-    if (uniq.length >= count) break;
-    if (f !== target[field] && !uniq.includes(f)) uniq.push(f);
-  }
+  const fallback = field === 'ru' ? ['вода','дом','книга','да'] : ['물','집','책','네'];
+  for (const f of fallback) { if (uniq.length >= count) break; if (f !== target[field] && !uniq.includes(f)) uniq.push(f); }
   return uniq.slice(0, count);
 }
-
-// ============ ГЕНЕРАЦИЯ ВОПРОСОВ ============
 function makeQuestion(word, type) {
   if (type === 'mcq_ru') {
     const opts = shuffleArr([word.ru, ...pickDistractors(word, 'ru', 3)]);
-    return {
-      type: 'mcq', word, prompt: `Что означает «${word.ko}»?`,
-      options: opts, correctIndex: opts.indexOf(word.ru),
-      answerText: word.ru
-    };
+    return { type:'mcq', word, prompt:`Что означает «${word.ko}»?`, options:opts, correctIndex:opts.indexOf(word.ru), answerText:word.ru };
   }
   if (type === 'mcq_ko') {
     const opts = shuffleArr([word.ko, ...pickDistractors(word, 'ko', 3)]);
-    return {
-      type: 'mcq', word, prompt: `Как будет по-корейски «${word.ru}»?`,
-      options: opts, correctIndex: opts.indexOf(word.ko),
-      answerText: word.ko
-    };
+    return { type:'mcq', word, prompt:`Как будет по-корейски «${word.ru}»?`, options:opts, correctIndex:opts.indexOf(word.ko), answerText:word.ko };
   }
   if (type === 'listening') {
     const opts = shuffleArr([word.ru, ...pickDistractors(word, 'ru', 3)]);
-    return {
-      type: 'listening', word, prompt: '🎧 Послушай слово и выбери перевод',
-      options: opts, correctIndex: opts.indexOf(word.ru),
-      answerText: word.ru
-    };
+    return { type:'listening', word, prompt:'🎧 Послушай слово и выбери перевод', options:opts, correctIndex:opts.indexOf(word.ru), answerText:word.ru };
   }
-  if (type === 'writing') {
-    return { type: 'writing', word, prompt: `Напиши по-корейски: «${word.ru}»`, answer: word.ko };
-  }
-  return { type: 'speech', word, prompt: `Произнеси слово «${word.ko}»`, answer: word.ko };
+  if (type === 'writing') return { type:'writing', word, prompt:`Напиши по-корейски: «${word.ru}»`, answer:word.ko };
+  return { type:'speech', word, prompt:`Произнеси слово «${word.ko}»`, answer:word.ko };
 }
-
 function buildQuestionQueue(words, forcedMode = null) {
   if (!words.length) return [];
   const queue = [];
-  if (forcedMode === 'quiz') {
-    words.forEach(w => queue.push(makeQuestion(w, Math.random() > 0.5 ? 'mcq_ru' : 'mcq_ko')));
-  } else if (forcedMode === 'writing') {
-    words.forEach(w => queue.push(makeQuestion(w, 'writing')));
-  } else if (forcedMode === 'listening') {
-    words.forEach(w => queue.push(makeQuestion(w, 'listening')));
-  } else {
-    const types = ['mcq_ru', 'listening', 'writing', 'mcq_ko', 'speech'];
+  if (forcedMode === 'quiz') words.forEach(w => queue.push(makeQuestion(w, Math.random() > 0.5 ? 'mcq_ru' : 'mcq_ko')));
+  else if (forcedMode === 'writing') words.forEach(w => queue.push(makeQuestion(w, 'writing')));
+  else if (forcedMode === 'listening') words.forEach(w => queue.push(makeQuestion(w, 'listening')));
+  else {
+    const types = ['mcq_ru','listening','writing','mcq_ko','speech'];
     let tIdx = 0;
-    words.forEach(w => {
-      queue.push(makeQuestion(w, types[tIdx % types.length]));
-      tIdx++;
-    });
-    if (words.length <= 8) {
-      words.forEach(w => {
-        const t = types[tIdx % types.length];
-        tIdx++;
-        queue.push(makeQuestion(w, t));
-      });
-    }
+    words.forEach(w => { queue.push(makeQuestion(w, types[tIdx % types.length])); tIdx++; });
+    if (words.length <= 8) words.forEach(w => { queue.push(makeQuestion(w, types[tIdx % types.length])); tIdx++; });
   }
   let shuffled = shuffleArr(queue);
   for (let i = 1; i < shuffled.length; i++) {
-    if (shuffled[i].word.id === shuffled[i - 1].word.id && i + 1 < shuffled.length) {
-      [shuffled[i], shuffled[i + 1]] = [shuffled[i + 1], shuffled[i]];
+    if (shuffled[i].word?.id && shuffled[i].word.id === shuffled[i-1].word?.id && i + 1 < shuffled.length) {
+      [shuffled[i], shuffled[i+1]] = [shuffled[i+1], shuffled[i]];
     }
   }
   return shuffled;
 }
 
-// ============ УНИВЕРСАЛЬНЫЙ ПОШАГОВЫЙ КВИЗ ============
+// ============ ПОШАГОВЫЙ КВИЗ ============
 function runQuizWizard(opts) {
-  const { container, questions, title, subtitle, hideBack, onFinish, lessonId, practiceActions } = opts;
-  let idx = 0;
-  let correct = 0;
-  let answered = false;
+  const { container, questions, title, subtitle, hideBack, onFinish, lessonId, practiceActions, lessonQuiz } = opts;
+  let idx = 0, correct = 0, answered = false;
 
   function render() {
-    if (idx >= questions.length) {
-      finish();
-      return;
-    }
-    const q = questions[idx];
-    answered = false;
-
+    if (idx >= questions.length) { finish(); return; }
+    const q = questions[idx]; answered = false;
     container.innerHTML = `
-      ${hideBack ? '' : `<div style="margin-bottom:12px;">
-        <a href="${opts.backHref || '#/course'}" style="color:var(--text-muted); font-size:0.9rem;">← Назад</a>
-      </div>`}
+      ${hideBack ? '' : `<div style="margin-bottom:12px;"><a href="${opts.backHref || '#/course'}" style="color:var(--text-muted); font-size:0.9rem;">← Назад</a></div>`}
       <h1>${title}</h1>
       ${subtitle ? `<p style="color:var(--text-muted); margin-bottom:12px;">${subtitle}</p>` : ''}
-      <div class="quiz-top">
-        <span>Вопрос ${idx + 1} из ${questions.length}</span>
-        <span class="quiz-score">Правильно: ${correct}</span>
-      </div>
-      <div class="dash-bar" style="margin-bottom:16px;">
-        <div class="dash-bar-fill" style="width:${Math.round((idx / questions.length) * 100)}%"></div>
-      </div>
-      <div class="quiz-card" id="quiz-card"></div>
-    `;
-
+      <div class="quiz-top"><span>Вопрос ${idx + 1} из ${questions.length}</span><span class="quiz-score">Правильно: ${correct}</span></div>
+      <div class="dash-bar" style="margin-bottom:16px;"><div class="dash-bar-fill" style="width:${Math.round((idx / questions.length) * 100)}%"></div></div>
+      <div class="quiz-card" id="quiz-card"></div>`;
     const card = document.getElementById('quiz-card');
 
     if (q.type === 'mcq' || q.type === 'listening') {
       card.innerHTML = `<div class="quiz-prompt">${q.prompt}</div>`;
-      if (q.type === 'listening') {
-        card.innerHTML += `<div style="margin-bottom:14px;"><button class="btn ghost" id="q-play">🔊 Прослушать ещё раз</button></div>`;
-      }
+      if (q.type === 'listening') card.innerHTML += `<div style="margin-bottom:14px;"><button class="btn ghost" id="q-play">🔊 Прослушать ещё раз</button></div>`;
       q.options.forEach((opt, i) => {
-        const b = document.createElement('button');
-        b.className = 'exercise-option';
-        b.textContent = opt;
+        const b = document.createElement('button'); b.className = 'exercise-option'; b.textContent = opt;
         b.onclick = () => {
-          if (answered) return;
-          answered = true;
+          if (answered) return; answered = true;
           card.querySelectorAll('.exercise-option').forEach(x => x.disabled = true);
           const ok = i === q.correctIndex;
           if (ok) { b.classList.add('correct'); correct++; }
-          else {
-            b.classList.add('wrong');
-            card.querySelectorAll('.exercise-option')[q.correctIndex].classList.add('correct');
-          }
+          else { b.classList.add('wrong'); card.querySelectorAll('.exercise-option')[q.correctIndex].classList.add('correct'); }
           showFeedback(card, ok, q);
         };
         card.appendChild(b);
@@ -169,23 +127,21 @@ function runQuizWizard(opts) {
       }
     }
     else if (q.type === 'writing') {
+      const accepted = q.word ? [q.word.ko] : (q.accept || [q.answer]);
+      const hintText = q.word ? (window.showRomaja() && q.word.rom ? `Подсказка: ${q.word.rom}` : '') : (q.hint || '');
       card.innerHTML = `
         <div class="quiz-prompt">${q.prompt}</div>
-        ${showRomaja() && q.word.rom ? `<div class="transcription-hint" style="margin-bottom:10px;">Подсказка: ${q.word.rom}</div>` : ''}
+        ${hintText ? `<div class="transcription-hint" style="margin-bottom:10px;">${hintText}</div>` : ''}
         <input class="exercise-input" id="q-input" placeholder="Введите по-корейски..." autocomplete="off">
-        <div class="quiz-actions">
-          <button class="btn" id="q-check">Проверить</button>
-        </div>`;
-      const input = card.querySelector('#q-input');
-      const checkBtn = card.querySelector('#q-check');
+        <div class="quiz-actions"><button class="btn" id="q-check">Проверить</button></div>`;
+      const input = card.querySelector('#q-input'), checkBtn = card.querySelector('#q-check');
       function check() {
-        if (answered) return;
-        answered = true;
-        const ok = normKo(input.value) === normKo(q.word.ko);
+        if (answered) return; answered = true;
+        const v = normKo(input.value);
+        const ok = accepted.some(a => normKo(a) === v);
         if (ok) correct++;
-        input.disabled = true;
-        checkBtn.disabled = true;
-        showFeedback(card, ok, { ...q, answerText: q.word.ko });
+        input.disabled = true; checkBtn.disabled = true;
+        showFeedback(card, ok, { ...q, answerText: q.word ? q.word.ko : q.answer });
       }
       checkBtn.onclick = check;
       input.addEventListener('keydown', e => { if (e.key === 'Enter') check(); });
@@ -195,352 +151,241 @@ function runQuizWizard(opts) {
       card.innerHTML = `
         <div class="quiz-prompt">${q.prompt}</div>
         <div class="quiz-big-word">${q.word.ko}</div>
-        ${showRomaja() && q.word.rom ? `<div class="transcription-hint" style="text-align:center; margin-bottom:10px;">${q.word.rom}</div>` : ''}
+        ${window.showRomaja() && q.word.rom ? `<div class="transcription-hint" style="text-align:center; margin-bottom:10px;">${q.word.rom}</div>` : ''}
         <div style="text-align:center; color:var(--text-muted); margin-bottom:14px;">${q.word.ru}</div>
         <div class="quiz-actions">
           <button class="btn ghost" id="q-ref">🔊 Эталон</button>
           <button class="btn" id="q-mic">🎤 Сказать в микрофон</button>
           <button class="btn ghost" id="q-self">✓ Я произнёс(ла)</button>
-        </div>
-        <div id="q-speech-res" style="margin-top:12px; color:var(--text-muted);"></div>`;
+        </div><div id="q-speech-res" style="margin-top:12px; color:var(--text-muted);"></div>`;
       const res = card.querySelector('#q-speech-res');
       card.querySelector('#q-ref').onclick = () => speak(q.word.ko);
       card.querySelector('#q-mic').onclick = () => {
         res.textContent = 'Слушаю...';
         listenSpeech((said) => {
-          if (!said) {
-            res.textContent = 'Не удалось распознать. Попробуй ещё раз или нажми «Я произнёс(ла)».';
-            return;
-          }
+          if (!said) { res.textContent = 'Не удалось распознать. Попробуй ещё раз или нажми «Я произнёс(ла)».'; return; }
           const ok = normKo(said) === normKo(q.word.ko) || normKo(said).includes(normKo(q.word.ko));
-          res.innerHTML = ok
-            ? `<span style="color:var(--success)">✓ Распознано: ${said} — отлично!</span>`
-            : `Распознано: «${said}». Эталон: «${q.word.ko}». Попробуй ещё раз.`;
-          if (ok && !answered) {
-            answered = true;
-            correct++;
-            showFeedback(card, true, { ...q, answerText: q.word.ko });
-          }
+          res.innerHTML = ok ? `<span style="color:var(--success)">✓ Распознано: ${said} — отлично!</span>` : `Распознано: «${said}». Эталон: «${q.word.ko}». Попробуй ещё раз.`;
+          if (ok && !answered) { answered = true; correct++; showFeedback(card, true, { ...q, answerText:q.word.ko }); }
         });
       };
-      card.querySelector('#q-self').onclick = () => {
-        if (answered) return;
-        answered = true;
-        correct++;
-        showFeedback(card, true, { ...q, answerText: q.word.ko });
-      };
+      card.querySelector('#q-self').onclick = () => { if (answered) return; answered = true; correct++; showFeedback(card, true, { ...q, answerText:q.word.ko }); };
       setTimeout(() => speak(q.word.ko), 250);
+    }
+    else if (q.type === 'self') {
+      card.innerHTML = `
+        <div class="quiz-prompt">${q.prompt}</div>
+        ${q.subPrompt ? `<p style="margin:10px 0; color:var(--text-muted);">${q.subPrompt}</p>` : ''}
+        <textarea class="exercise-input" rows="4" placeholder="Ваш ответ..."></textarea>
+        <div class="quiz-actions"><button class="btn ghost" id="q-reveal">Показать эталон</button></div>
+        <div id="q-ref-box" style="display:none; margin-top:12px; padding:12px; background:var(--panel-soft); border-radius:10px;"></div>`;
+      const refBox = card.querySelector('#q-ref-box');
+      card.querySelector('#q-reveal').onclick = () => {
+        refBox.style.display = 'block';
+        refBox.innerHTML = `<p><b>Эталон:</b> ${q.reference || ''}</p>
+          <p style="margin-top:8px;">Получилось справиться?</p>
+          <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+            <button class="btn" id="q-self-yes">✓ Да, справился(ась)</button>
+            <button class="btn ghost" id="q-self-no">✗ Пока нет</button>
+          </div>`;
+        refBox.querySelector('#q-self-yes').onclick = () => { if (answered) return; answered = true; correct++; idx++; render(); };
+        refBox.querySelector('#q-self-no').onclick = () => { if (answered) return; answered = true; idx++; render(); };
+      };
     }
   }
 
   function showFeedback(card, ok, q) {
-    const existing = card.querySelector('.quiz-feedback');
-    if (existing) existing.remove();
-    const fb = document.createElement('div');
-    fb.className = 'quiz-feedback ' + (ok ? 'correct' : 'wrong');
-    const right = q.word.ko + ' — ' + q.word.ru;
+    const existing = card.querySelector('.quiz-feedback'); if (existing) existing.remove();
+    const fb = document.createElement('div'); fb.className = 'quiz-feedback ' + (ok ? 'correct' : 'wrong');
+    let right = '';
+    if (q.word) right = `${q.word.ko} — ${q.word.ru}`;
+    else if (q.answerText) right = q.answerText;
+    else if (q.options && typeof q.correctIndex === 'number') right = q.options[q.correctIndex];
     fb.innerHTML = `<span>${ok ? '✓ Верно!' : '✗ Не совсем. Правильно: ' + right}</span>`;
-    const nextBtn = document.createElement('button');
-    nextBtn.className = 'btn';
+    const nextBtn = document.createElement('button'); nextBtn.className = 'btn';
     nextBtn.textContent = idx + 1 >= questions.length ? 'К результату →' : 'Далее →';
     nextBtn.onclick = () => { idx++; render(); };
-    fb.appendChild(nextBtn);
-    card.appendChild(fb);
+    fb.appendChild(nextBtn); card.appendChild(fb);
   }
 
   function finish() {
-    const total = questions.length;
-    const pct = total ? Math.round((correct / total) * 100) : 0;
+    const total = questions.length, pct = total ? Math.round((correct / total) * 100) : 0;
     if (onFinish) onFinish(correct, total);
-
-    const actionsHtml = practiceActions
-      ? `<button class="btn" id="q-repeat">🔄 Повторить</button>
-         <button class="btn ghost" id="q-other-pack">📚 Другой урок</button>
-         <button class="btn ghost" id="q-other-mode">🎮 Другие режимы</button>`
-      : `${lessonId ? `<a class="btn" href="#/lesson/${lessonId}">Перейти к уроку →</a>` : ''}
-         <a class="btn ghost" href="${opts.backHref || '#/course'}">Назад</a>
-         <button class="btn ghost" id="q-restart">Пройти ещё раз</button>`;
-
-    container.innerHTML = `
-      <div class="card" style="text-align:center; padding:34px 24px;">
+    if (lessonQuiz) {
+      container.innerHTML = `<div class="card" style="text-align:center; padding:34px 24px;">
+        <div style="font-size:3rem; margin-bottom:8px;">${pct >= 80 ? '🎉' : '💪'}</div>
+        <h1>Проверка: ${pct}%</h1>
+        <p style="color:var(--text-muted); margin:8px 0 18px;">Правильно: ${correct} из ${total}. Урок засчитан как пройденный!</p>
+        <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+          <a class="btn" href="#/lesson/${lessonId}">← Вернуться к уроку</a>
+          <a class="btn ghost" href="#/course">📚 К списку уроков</a>
+          <button class="btn ghost" id="q-restart">🔄 Пройти ещё раз</button>
+        </div></div>`;
+      const restart = container.querySelector('#q-restart');
+      if (restart) restart.onclick = () => { idx = 0; correct = 0; render(); };
+    } else if (practiceActions) {
+      container.innerHTML = `<div class="card" style="text-align:center; padding:34px 24px;">
         <div style="font-size:3rem; margin-bottom:8px;">${pct >= 80 ? '🎉' : '💪'}</div>
         <h1>Результат: ${pct}%</h1>
-        <p style="color:var(--text-muted); margin:8px 0 18px;">
-          Правильно: ${correct} из ${total}. Прогресс сохранён.
-        </p>
+        <p style="color:var(--text-muted); margin:8px 0 18px;">Правильно: ${correct} из ${total}. Прогресс сохранён.</p>
         <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
-          ${actionsHtml}
-        </div>
-      </div>`;
-
-    if (practiceActions) {
-      container.querySelector('#q-repeat').onclick = () => practiceActions.repeat();
-      container.querySelector('#q-other-pack').onclick = () => practiceActions.otherPack();
-      container.querySelector('#q-other-mode').onclick = () => practiceActions.otherMode();
+          <button class="btn" id="q-repeat">🔄 Повторить</button>
+          <button class="btn ghost" id="q-other-pack">📚 Другой урок</button>
+          <button class="btn ghost" id="q-other-mode">🎮 Другие режимы</button>
+        </div></div>`;
+      container.querySelector('#q-repeat').onclick = practiceActions.repeat;
+      container.querySelector('#q-other-pack').onclick = practiceActions.otherPack;
+      container.querySelector('#q-other-mode').onclick = practiceActions.otherMode;
     } else {
+      container.innerHTML = `<div class="card" style="text-align:center; padding:34px 24px;">
+        <div style="font-size:3rem; margin-bottom:8px;">${pct >= 80 ? '🎉' : '💪'}</div>
+        <h1>Результат: ${pct}%</h1>
+        <p style="color:var(--text-muted); margin:8px 0 18px;">Правильно: ${correct} из ${total}. Прогресс сохранён.</p>
+        <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+          ${lessonId ? `<a class="btn" href="#/lesson/${lessonId}">Перейти к уроку →</a>` : ''}
+          <a class="btn ghost" href="${opts.backHref || '#/course'}">Назад</a>
+          <button class="btn ghost" id="q-restart">Пройти ещё раз</button>
+        </div></div>`;
       const restart = container.querySelector('#q-restart');
-      if (restart) restart.onclick = () => {
-        idx = 0; correct = 0;
-        render();
-      };
+      if (restart) restart.onclick = () => { idx = 0; correct = 0; render(); };
     }
-    renderRightRail();
+    if (typeof window.renderRightRail === 'function') window.renderRightRail();
   }
-
   render();
 }
 
-// ============ ТРЕНАЖЁР ПЕРЕД УРОКОМ (#/vocab-study/...) ============
+// ============ ТРЕНАЖЁР ПЕРЕД УРОКОМ ============
 function renderVocabStudyWizard(packId) {
   const app = document.getElementById('app');
   const words = getPracticeWords(packId);
-  if (!words.length) {
-    app.innerHTML = '<div class="card"><p>В этой подборке пока нет слов.</p><a class="btn" href="#/dictionary">К словарю</a></div>';
-    return;
-  }
-
+  if (!words.length) { app.innerHTML = '<div class="card"><p>В этой подборке пока нет слов.</p><a class="btn" href="#/dictionary">К словарю</a></div>'; return; }
   const isLessonPack = packId.startsWith('lesson:');
   const lessonId = isLessonPack ? packId.slice('lesson:'.length) : null;
   const lessonObj = lessonId ? window.LESSONS?.[lessonId] : null;
-  const packTitle = isLessonPack
-    ? (lessonObj ? `Слова к уроку: ${lessonObj.title}` : 'Изучение слов')
-    : packId === 'custom' ? 'Мои слова' : 'Все слова курса';
+  const packTitle = isLessonPack ? (lessonObj ? `Слова к уроку: ${lessonObj.title}` : 'Изучение слов') : packId === 'custom' ? 'Мои слова' : 'Все слова курса';
   const backHref = isLessonPack ? '#/course' : '#/dictionary';
-
-  app.innerHTML = `
-    <div style="margin-bottom:10px;">
-      <a href="${backHref}" style="color:var(--text-muted); font-size:0.9rem;">← Назад</a>
-    </div>
+  app.innerHTML = `<div style="margin-bottom:10px;"><a href="${backHref}" style="color:var(--text-muted); font-size:0.9rem;">← Назад</a></div>
     <h1>${packTitle}</h1>
-    <div class="study-step-bar">
-      <span class="study-step active" id="st-1">1. Карточки</span>
-      <span>→</span>
-      <span class="study-step" id="st-2">2. Проверка</span>
-    </div>
-    <div id="study-stage"></div>
-  `;
+    <div class="study-step-bar"><span class="study-step active" id="st-1">1. Карточки</span><span>→</span><span class="study-step" id="st-2">2. Проверка</span></div>
+    <div id="study-stage"></div>`;
   const stage = document.getElementById('study-stage');
-
-  stage.innerHTML = `
-    <div class="card">
-      <p style="color:var(--text-muted); margin-bottom:14px;">
-        Нажимай на карточку, чтобы перевернуть перевод. Когда запомнишь — переходи к проверке.
-      </p>
-      <div class="vocab-grid" id="cards-grid"></div>
-      <div style="margin-top:18px; display:flex; gap:10px; flex-wrap:wrap;">
-        <button class="btn" id="to-test-btn">Я запомнил(а) → К проверке</button>
-        ${isLessonPack ? `<a class="btn ghost" href="#/lesson/${lessonId}">Пропустить и перейти к уроку</a>` : ''}
-      </div>
-    </div>`;
-
+  stage.innerHTML = `<div class="card"><p style="color:var(--text-muted); margin-bottom:14px;">Нажимай на карточку, чтобы перевернуть перевод. Когда запомнишь — переходи к проверке.</p>
+    <div class="vocab-grid" id="cards-grid"></div>
+    <div style="margin-top:18px; display:flex; gap:10px; flex-wrap:wrap;">
+      <button class="btn" id="to-test-btn">Я запомнил(а) → К проверке</button>
+      ${isLessonPack ? `<a class="btn ghost" href="#/lesson/${lessonId}">Пропустить и перейти к уроку</a>` : ''}
+    </div></div>`;
   const grid = document.getElementById('cards-grid');
   words.forEach(w => {
-    const fc = document.createElement('div');
-    fc.className = 'flip-card';
-    fc.innerHTML = `
-      <div class="flip-card-inner">
-        <div class="flip-card-front">
-          <div class="korean">${w.ko}</div>
-          ${showRomaja() && w.rom ? `<div class="transcription-hint">${w.rom}</div>` : ''}
-        </div>
-        <div class="flip-card-back"><div>${w.ru}</div></div>
-      </div>`;
+    const fc = document.createElement('div'); fc.className = 'flip-card';
+    fc.innerHTML = `<div class="flip-card-inner"><div class="flip-card-front"><div class="korean">${w.ko}</div>
+      ${window.showRomaja() && w.rom ? `<div class="transcription-hint">${w.rom}</div>` : ''}</div>
+      <div class="flip-card-back"><div>${w.ru}</div></div></div>`;
     fc.onclick = () => fc.classList.toggle('flipped');
     grid.appendChild(fc);
   });
-
   document.getElementById('to-test-btn').onclick = () => {
     document.getElementById('st-1').classList.remove('active');
     document.getElementById('st-2').classList.add('active');
     const questions = buildQuestionQueue(words, null);
     runQuizWizard({
-      container: stage,
-      questions,
-      title: `${packTitle} — проверка`,
-      backHref,
-      lessonId,
-      mode: 'vocab',
+      container: stage, questions, title: `${packTitle} — проверка`, backHref, lessonId, mode:'vocab',
       onFinish: (correct, total) => {
         words.forEach(w => { if (w.id) Progress.markWordLearned(w.id); });
         Progress.markPackStudied(packId);
-        recordSessionStats('vocab', correct, total);
+        window.recordSessionStats('vocab', correct, total);
       }
     });
   };
-  renderRightRail();
+  if (typeof window.renderRightRail === 'function') window.renderRightRail();
 }
 
-// ============ ПРАКТИКА СЛОВ: ПОШАГОВЫЙ ФЛОУ ============
-let practiceMode = null;
-let practicePack = null;
-
+// ============ ПРАКТИКА СЛОВ ============
+let practiceMode = null, practicePack = null;
 const PRACTICE_MODES = [
-  { id: 'cards', icon: '🃏', title: 'Карточки', desc: 'Переворачивайте карточки для перевода' },
-  { id: 'quiz', icon: '❓', title: 'Квиз', desc: 'Выберите правильный перевод' },
-  { id: 'writing', icon: '⌨️', title: 'Письмо', desc: 'Печатайте слово на корейской клавиатуре' },
-  { id: 'listening', icon: '🔊', title: 'Аудирование', desc: 'Прослушайте и выберите перевод' },
-  { id: 'matching', icon: '🔗', title: 'Соединение', desc: 'Соедините корейские слова с переводом' },
-  { id: 'anagram', icon: '🔀', title: 'Анаграмма', desc: 'Составьте слово из слогов' }
+  { id:'cards', icon:'🃏', title:'Карточки', desc:'Переворачивайте карточки для перевода' },
+  { id:'quiz', icon:'❓', title:'Квиз', desc:'Выберите правильный перевод' },
+  { id:'writing', icon:'⌨️', title:'Письмо', desc:'Печатайте слово на корейской клавиатуре' },
+  { id:'listening', icon:'🔊', title:'Аудирование', desc:'Прослушайте и выберите перевод' },
+  { id:'matching', icon:'🔗', title:'Соединение', desc:'Соедините корейские слова с переводом' },
+  { id:'anagram', icon:'🔀', title:'Анаграмма', desc:'Составьте слово из слогов' }
 ];
-
 function buildPracticePacks() {
-  const packs = [{ id: 'all', title: 'Все слова курса', meta: 'Все изученные и доступные слова' }];
-  window.CURRICULUM.levels.forEach(lvl => {
-    lvl.blocks.forEach(blk => {
-      blk.lessons.forEach(lid => {
-        const ids = lessonRealWordIds(lid);
-        if (ids.length) {
-          const lesson = window.LESSONS?.[lid];
-          packs.push({
-            id: 'lesson:' + lid,
-            title: lesson ? lesson.title : lid,
-            meta: `${lvl.title} · ${ids.length} слов`
-          });
-        }
-      });
-    });
-  });
+  const packs = [{ id:'all', title:'Все слова курса', meta:'Все изученные и доступные слова' }];
+  window.CURRICULUM.levels.forEach(lvl => lvl.blocks.forEach(blk => blk.lessons.forEach(lid => {
+    const ids = window.lessonRealWordIds(lid);
+    if (ids.length) {
+      const lesson = window.LESSONS?.[lid];
+      packs.push({ id:'lesson:' + lid, title: lesson ? lesson.title : lid, meta:`${lvl.title} · ${ids.length} слов` });
+    }
+  })));
   const st = Progress.get();
-  if (st.customWords.length) {
-    packs.push({ id: 'custom', title: 'Мои слова', meta: `${st.customWords.length} своих слов` });
-  }
+  if ((st.customWords || []).length) packs.push({ id:'custom', title:'Мои слова', meta:`${st.customWords.length} своих слов` });
   return packs;
 }
-
-function viewPractice() {
-  practiceMode = null;
-  practicePack = null;
-  renderPracticeRoot();
-}
-
+function viewPractice() { practiceMode = null; practicePack = null; renderPracticeRoot(); }
 function renderPracticeRoot() {
-  const app = document.getElementById('app');
-  app.innerHTML = '';
-
-  // ЭКРАН 1: выбор режима
-  if (!practiceMode) {
-    app.innerHTML = `
-      <div class="practice-hero">
-        <span class="ph-tag">한국어 · PRACTICE</span>
-        <h1>Учим корейский вместе</h1>
-        <p>Выбирай активность — и прокачивай знания каждый день.</p>
-      </div>
-      <div class="card">
-        <h2>Практика слов</h2>
-        <p style="color:var(--text-muted); margin-bottom:14px;">Выбери режим, затем урок или набор слов.</p>
-        <div class="mode-grid" id="modes-grid"></div>
-      </div>`;
-    const grid = document.getElementById('modes-grid');
-    PRACTICE_MODES.forEach(m => {
-      const d = document.createElement('div');
-      d.className = 'mode-card';
-      d.innerHTML = `
-        <div class="m-icon">${m.icon}</div>
-        <div class="m-title">${m.title}</div>
-        <div class="m-desc">${m.desc}</div>`;
-      d.onclick = () => {
-        practiceMode = m.id;
-        practicePack = null;
-        renderPracticeRoot();
-        window.scrollTo(0, 0);
-      };
-      grid.appendChild(d);
-    });
-    renderRightRail();
+  const app = document.getElementById('app'); app.innerHTML = '';
+  if (!hasAnyLearnedWords()) {
+    app.innerHTML = `<div class="card" style="text-align:center; padding:38px 24px;">
+      <div style="font-size:3rem; margin-bottom:10px;">📭</div>
+      <h1>Слова ещё не изучены</h1>
+      <p style="color:var(--text-muted); margin:10px auto 22px; max-width:480px;">Чтобы открыть режимы практики, сначала выучи хотя бы одно слово в уроке или в разделе «Мой словарь».</p>
+      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+        <a class="btn" href="#/course">📚 К урокам</a><a class="btn ghost" href="#/dictionary">🗂 В словарь</a>
+      </div></div>`;
+    if (typeof window.renderRightRail === 'function') window.renderRightRail();
     return;
   }
-
+  if (!practiceMode) {
+    app.innerHTML = `<div class="practice-hero"><span class="ph-tag">한국어 · PRACTICE</span><h1>Учим корейский вместе</h1><p>Выбирай активность — и прокачивай знания каждый день.</p></div>
+      <div class="card"><h2>Практика слов</h2><p style="color:var(--text-muted); margin-bottom:14px;">Выбери режим, затем урок или набор слов.</p><div class="mode-grid" id="modes-grid"></div></div>`;
+    const grid = document.getElementById('modes-grid');
+    PRACTICE_MODES.forEach(m => {
+      const d = document.createElement('div'); d.className = 'mode-card';
+      d.innerHTML = `<div class="m-icon">${m.icon}</div><div class="m-title">${m.title}</div><div class="m-desc">${m.desc}</div>`;
+      d.onclick = () => { practiceMode = m.id; practicePack = null; renderPracticeRoot(); window.scrollTo(0,0); };
+      grid.appendChild(d);
+    });
+    if (typeof window.renderRightRail === 'function') window.renderRightRail();
+    return;
+  }
   const modeObj = PRACTICE_MODES.find(m => m.id === practiceMode);
-
-  // ЭКРАН 2: выбор урока / набора
   if (!practicePack) {
     const packs = buildPracticePacks();
-    app.innerHTML = `
-      <div style="margin-bottom:12px;">
-        <button class="btn ghost" id="back-to-modes" style="padding:6px 12px; font-size:0.88rem;">← К режимам</button>
-      </div>
-      <div class="card">
-        <div style="display:flex; align-items:center; gap:12px; margin-bottom:6px;">
-          <div class="m-icon" style="margin:0;">${modeObj.icon}</div>
-          <h1 style="margin:0; font-size:1.6rem;">${modeObj.title}: выбери урок</h1>
-        </div>
-        <p style="color:var(--text-muted); margin-bottom:16px;">${modeObj.desc}</p>
-        <div class="pack-list" id="practice-packs"></div>
-      </div>`;
-
-    document.getElementById('back-to-modes').onclick = () => {
-      practiceMode = null;
-      practicePack = null;
-      renderPracticeRoot();
-      window.scrollTo(0, 0);
-    };
-
+    app.innerHTML = `<div style="margin-bottom:12px;"><button class="btn ghost" id="back-to-modes" style="padding:6px 12px; font-size:0.88rem;">← К режимам</button></div>
+      <div class="card"><div style="display:flex; align-items:center; gap:12px; margin-bottom:6px;"><div class="m-icon" style="margin:0;">${modeObj.icon}</div>
+      <h1 style="margin:0; font-size:1.6rem;">${modeObj.title}: выбери урок</h1></div>
+      <p style="color:var(--text-muted); margin-bottom:16px;">${modeObj.desc}</p><div class="pack-list" id="practice-packs"></div></div>`;
+    document.getElementById('back-to-modes').onclick = () => { practiceMode = null; practicePack = null; renderPracticeRoot(); window.scrollTo(0,0); };
     const list = document.getElementById('practice-packs');
     packs.forEach(p => {
       const words = getPracticeWords(p.id);
-      const div = document.createElement('div');
-      div.className = 'pack-card';
-      div.style.cursor = 'pointer';
-      div.innerHTML = `
-        <div style="display:flex; justify-content:space-between; align-items:start; gap:10px;">
-          <div>
-            <div class="pack-title">${p.title}</div>
-            <div class="pack-meta">${p.meta || `${words.length} слов`}</div>
-          </div>
-          <span class="badge">${words.length} слов</span>
-        </div>
-        <div style="margin-top:6px;">
-          <span class="btn" style="padding:6px 12px; font-size:0.85rem;">Начать →</span>
-        </div>`;
-      div.onclick = () => {
-        practicePack = p.id;
-        renderPracticeRoot();
-        window.scrollTo(0, 0);
-      };
+      const div = document.createElement('div'); div.className = 'pack-card'; div.style.cursor = 'pointer';
+      div.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:start; gap:10px;">
+        <div><div class="pack-title">${p.title}</div><div class="pack-meta">${p.meta || `${words.length} слов`}</div></div>
+        <span class="badge">${words.length} слов</span></div>
+        <div style="margin-top:6px;"><span class="btn" style="padding:6px 12px; font-size:0.85rem;">Начать →</span></div>`;
+      div.onclick = () => { practicePack = p.id; renderPracticeRoot(); window.scrollTo(0,0); };
       list.appendChild(div);
     });
-    renderRightRail();
+    if (typeof window.renderRightRail === 'function') window.renderRightRail();
     return;
   }
-
-  // ЭКРАН 3: сам режим (без сетки режимов и без списка уроков сверху)
   const words = getPracticeWords(practicePack);
   const packObj = buildPracticePacks().find(p => p.id === practicePack);
   const packTitle = packObj ? packObj.title : 'Набор слов';
-
   if (!words.length) {
-    app.innerHTML = `
-      <div class="card">
-        <p>В этом наборе нет слов.</p>
-        <button class="btn" id="empty-back">← Выбрать другой урок</button>
-      </div>`;
-    document.getElementById('empty-back').onclick = () => {
-      practicePack = null;
-      renderPracticeRoot();
-    };
+    app.innerHTML = `<div class="card"><p>В этом наборе нет слов.</p><button class="btn" id="empty-back">← Выбрать другой урок</button></div>`;
+    document.getElementById('empty-back').onclick = () => { practicePack = null; renderPracticeRoot(); };
     return;
   }
-
   const actions = {
-    repeat: () => {
-      renderPracticeRoot();
-      window.scrollTo(0, 0);
-    },
-    otherPack: () => {
-      practicePack = null;
-      renderPracticeRoot();
-      window.scrollTo(0, 0);
-    },
-    otherMode: () => {
-      practiceMode = null;
-      practicePack = null;
-      renderPracticeRoot();
-      window.scrollTo(0, 0);
-    }
+    repeat: () => { renderPracticeRoot(); window.scrollTo(0,0); },
+    otherPack: () => { practicePack = null; renderPracticeRoot(); window.scrollTo(0,0); },
+    otherMode: () => { practiceMode = null; practicePack = null; renderPracticeRoot(); window.scrollTo(0,0); }
   };
-
-  app.innerHTML = `
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+  app.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button class="btn ghost" id="top-other-pack" style="padding:6px 12px; font-size:0.85rem;">← Другой урок</button>
         <button class="btn ghost" id="top-other-mode" style="padding:6px 12px; font-size:0.85rem;">🎮 К режимам</button>
@@ -549,309 +394,157 @@ function renderPracticeRoot() {
     </div>
     <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap;">
       <div class="m-icon" style="margin:0;">${modeObj.icon}</div>
-      <div>
-        <h1 style="margin:0; font-size:1.55rem;">${modeObj.title}</h1>
-        <div style="color:var(--text-muted); font-size:0.9rem;">${packTitle} · ${words.length} слов</div>
-      </div>
+      <div><h1 style="margin:0; font-size:1.55rem;">${modeObj.title}</h1>
+      <div style="color:var(--text-muted); font-size:0.9rem;">${packTitle} · ${words.length} слов</div></div>
     </div>
     <div id="practice-game-container"></div>`;
-
   document.getElementById('top-other-pack').onclick = actions.otherPack;
   document.getElementById('top-other-mode').onclick = actions.otherMode;
   document.getElementById('top-repeat').onclick = actions.repeat;
-
   const gameContainer = document.getElementById('practice-game-container');
-
-  if (practiceMode === 'cards') {
-    startPracticeCards(gameContainer, words, actions);
-  } else if (practiceMode === 'matching') {
-    startMatchingGame(gameContainer, words, actions);
-  } else if (practiceMode === 'anagram') {
-    startAnagramGame(gameContainer, words, actions);
-  } else {
+  if (practiceMode === 'cards') startPracticeCards(gameContainer, words, actions);
+  else if (practiceMode === 'matching') startMatchingGame(gameContainer, words, actions);
+  else if (practiceMode === 'anagram') startAnagramGame(gameContainer, words, actions);
+  else {
     const forced = practiceMode === 'quiz' ? 'quiz' : practiceMode;
     const questions = buildQuestionQueue(words, forced);
-    runQuizWizard({
-      container: gameContainer,
-      questions,
-      title: '',
-      hideBack: true,
-      mode: practiceMode,
-      practiceActions: actions,
-      onFinish: (correct, total) => {
-        recordSessionStats(practiceMode, correct, total);
-      }
-    });
+    runQuizWizard({ container: gameContainer, questions, title:'', hideBack:true, mode:practiceMode, practiceActions:actions, onFinish:(c,t) => window.recordSessionStats(practiceMode, c, t) });
   }
-  renderRightRail();
+  if (typeof window.renderRightRail === 'function') window.renderRightRail();
 }
 
-// ============ ЭКРАН РЕЗУЛЬТАТА ДЛЯ ИГР ============
 function renderPracticeResult(container, opts) {
   const { emoji, title, subtitle, actions } = opts;
-  container.innerHTML = `
-    <div class="card" style="text-align:center; padding:34px 24px;">
-      <div style="font-size:3rem; margin-bottom:8px;">${emoji}</div>
-      <h2>${title}</h2>
-      <p style="color:var(--text-muted); margin:8px 0 18px;">${subtitle}</p>
-      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
-        <button class="btn" id="res-repeat">🔄 Повторить</button>
-        <button class="btn ghost" id="res-other-pack">📚 Другой урок</button>
-        <button class="btn ghost" id="res-other-mode">🎮 Другие режимы</button>
-      </div>
-    </div>`;
+  container.innerHTML = `<div class="card" style="text-align:center; padding:34px 24px;">
+    <div style="font-size:3rem; margin-bottom:8px;">${emoji}</div><h2>${title}</h2>
+    <p style="color:var(--text-muted); margin:8px 0 18px;">${subtitle}</p>
+    <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+      <button class="btn" id="res-repeat">🔄 Повторить</button>
+      <button class="btn ghost" id="res-other-pack">📚 Другой урок</button>
+      <button class="btn ghost" id="res-other-mode">🎮 Другие режимы</button>
+    </div></div>`;
   container.querySelector('#res-repeat').onclick = actions.repeat;
   container.querySelector('#res-other-pack').onclick = actions.otherPack;
   container.querySelector('#res-other-mode').onclick = actions.otherMode;
-  renderRightRail();
+  if (typeof window.renderRightRail === 'function') window.renderRightRail();
 }
-
-// ============ РЕЖИМ «КАРТОЧКИ» ============
 function startPracticeCards(container, words, actions) {
-  container.innerHTML = `
-    <div class="card">
-      <p style="color:var(--text-muted); margin-bottom:14px;">
-        Переворачивай карточки, чтобы увидеть перевод. Когда закончишь — нажми «Завершить».
-      </p>
-      <div class="vocab-grid" id="pr-cards-grid"></div>
-      <div style="margin-top:16px;">
-        <button class="btn" id="pr-cards-done">✓ Завершить просмотр</button>
-      </div>
-    </div>`;
+  container.innerHTML = `<div class="card"><p style="color:var(--text-muted); margin-bottom:14px;">Переворачивай карточки, чтобы увидеть перевод. Когда закончишь — нажми «Завершить».</p>
+    <div class="vocab-grid" id="pr-cards-grid"></div><div style="margin-top:16px;"><button class="btn" id="pr-cards-done">✓ Завершить просмотр</button></div></div>`;
   const g = document.getElementById('pr-cards-grid');
   words.forEach(w => {
-    const fc = document.createElement('div');
-    fc.className = 'flip-card';
-    fc.innerHTML = `
-      <div class="flip-card-inner">
-        <div class="flip-card-front">
-          <div class="korean">${w.ko}</div>
-          ${showRomaja() && w.rom ? `<div class="transcription-hint">${w.rom}</div>` : ''}
-        </div>
-        <div class="flip-card-back"><div>${w.ru}</div></div>
-      </div>`;
-    fc.onclick = () => fc.classList.toggle('flipped');
-    g.appendChild(fc);
+    const fc = document.createElement('div'); fc.className = 'flip-card';
+    fc.innerHTML = `<div class="flip-card-inner"><div class="flip-card-front"><div class="korean">${w.ko}</div>
+      ${window.showRomaja() && w.rom ? `<div class="transcription-hint">${w.rom}</div>` : ''}</div>
+      <div class="flip-card-back"><div>${w.ru}</div></div></div>`;
+    fc.onclick = () => fc.classList.toggle('flipped'); g.appendChild(fc);
   });
   document.getElementById('pr-cards-done').onclick = () => {
-    recordSessionStats('cards', words.length, words.length);
-    renderPracticeResult(container, {
-      emoji: '🃏',
-      title: 'Карточки пройдены',
-      subtitle: `Просмотрено ${words.length} слов. Прогресс сохранён.`,
-      actions
-    });
+    window.recordSessionStats('cards', words.length, words.length);
+    renderPracticeResult(container, { emoji:'🃏', title:'Карточки пройдены', subtitle:`Просмотрено ${words.length} слов. Прогресс сохранён.`, actions });
   };
 }
-
-// ============ ИГРА «СОЕДИНЕНИЕ» (ПАРЫ) ============
 function startMatchingGame(container, allWords, actions) {
   const pairs = shuffleArr(allWords).slice(0, Math.min(5, allWords.length));
-  if (pairs.length < 2) {
-    container.innerHTML = '<div class="card"><p>Для игры нужно хотя бы 2 слова.</p></div>';
-    return;
-  }
-  let selectedKo = null;
-  let selectedRu = null;
-  let matched = 0;
-  let attempts = 0;
-  let busy = false;
-
-  const left = shuffleArr(pairs);
-  const right = shuffleArr(pairs);
-
-  container.innerHTML = `
-    <div class="card">
-      <p style="color:var(--text-muted); margin-bottom:8px;">Нажми корейское слово, затем его перевод.</p>
-      <div class="match-board">
-        <div class="match-col" id="match-left"></div>
-        <div class="match-col" id="match-right"></div>
-      </div>
-    </div>`;
-  const leftCol = document.getElementById('match-left');
-  const rightCol = document.getElementById('match-right');
-
-  left.forEach(w => {
-    const b = document.createElement('button');
-    b.className = 'match-btn';
-    b.dataset.id = w.id;
-    b.textContent = w.ko;
-    b.onclick = () => selectTile('ko', b);
-    leftCol.appendChild(b);
-  });
-  right.forEach(w => {
-    const b = document.createElement('button');
-    b.className = 'match-btn';
-    b.dataset.id = w.id;
-    b.textContent = w.ru;
-    b.onclick = () => selectTile('ru', b);
-    rightCol.appendChild(b);
-  });
-
+  if (pairs.length < 2) { container.innerHTML = '<div class="card"><p>Для игры нужно хотя бы 2 слова.</p></div>'; return; }
+  let selectedKo = null, selectedRu = null, matched = 0, attempts = 0, busy = false;
+  const left = shuffleArr(pairs), right = shuffleArr(pairs);
+  container.innerHTML = `<div class="card"><p style="color:var(--text-muted); margin-bottom:8px;">Нажми корейское слово, затем его перевод.</p>
+    <div class="match-board"><div class="match-col" id="match-left"></div><div class="match-col" id="match-right"></div></div></div>`;
+  const leftCol = document.getElementById('match-left'), rightCol = document.getElementById('match-right');
+  left.forEach(w => { const b = document.createElement('button'); b.className='match-btn'; b.dataset.id=w.id; b.textContent=w.ko; b.onclick=()=>selectTile('ko',b); leftCol.appendChild(b); });
+  right.forEach(w => { const b = document.createElement('button'); b.className='match-btn'; b.dataset.id=w.id; b.textContent=w.ru; b.onclick=()=>selectTile('ru',b); rightCol.appendChild(b); });
   function selectTile(side, btn) {
     if (busy || btn.classList.contains('matched')) return;
-    if (side === 'ko') {
-      if (selectedKo) selectedKo.classList.remove('selected');
-      selectedKo = btn;
-      btn.classList.add('selected');
-    } else {
-      if (selectedRu) selectedRu.classList.remove('selected');
-      selectedRu = btn;
-      btn.classList.add('selected');
-    }
+    if (side === 'ko') { if (selectedKo) selectedKo.classList.remove('selected'); selectedKo = btn; btn.classList.add('selected'); }
+    else { if (selectedRu) selectedRu.classList.remove('selected'); selectedRu = btn; btn.classList.add('selected'); }
     if (selectedKo && selectedRu) checkPair();
   }
-
   function checkPair() {
-    attempts++;
-    const a = selectedKo, b = selectedRu;
-    selectedKo = null; selectedRu = null;
+    attempts++; const a = selectedKo, b = selectedRu; selectedKo = null; selectedRu = null;
     if (a.dataset.id === b.dataset.id) {
-      a.classList.remove('selected'); b.classList.remove('selected');
-      a.classList.add('matched'); b.classList.add('matched');
-      a.disabled = true; b.disabled = true;
-      matched++;
+      a.classList.remove('selected'); b.classList.remove('selected'); a.classList.add('matched'); b.classList.add('matched'); a.disabled = true; b.disabled = true; matched++;
       if (matched === pairs.length) finishMatching();
     } else {
-      busy = true;
-      a.classList.remove('selected'); b.classList.remove('selected');
-      a.classList.add('wrong'); b.classList.add('wrong');
-      setTimeout(() => {
-        a.classList.remove('wrong'); b.classList.remove('wrong');
-        busy = false;
-      }, 550);
+      busy = true; a.classList.remove('selected'); b.classList.remove('selected'); a.classList.add('wrong'); b.classList.add('wrong');
+      setTimeout(() => { a.classList.remove('wrong'); b.classList.remove('wrong'); busy = false; }, 550);
     }
   }
-
   function finishMatching() {
     const score = Math.max(0, Math.min(100, Math.round((pairs.length / Math.max(1, attempts)) * 100)));
-    recordSessionStats('matching', score, 100);
-    renderPracticeResult(container, {
-      emoji: '🎉',
-      title: 'Все пары найдены!',
-      subtitle: `Попыток: ${attempts} · Точность: ${score}%`,
-      actions
-    });
+    window.recordSessionStats('matching', score, 100);
+    renderPracticeResult(container, { emoji:'🎉', title:'Все пары найдены!', subtitle:`Попыток: ${attempts} · Точность: ${score}%`, actions });
   }
 }
-
-// ============ ИГРА «АНАГРАММА» ============
 function startAnagramGame(container, allWords, actions) {
   const words = shuffleArr(allWords).slice(0, Math.min(6, allWords.length));
-  let idx = 0;
-  let correct = 0;
-  let tiles = [];
-  let selected = [];
-  let checked = false;
-
+  let idx = 0, correct = 0, tiles = [], selected = [], checked = false;
   function renderWord() {
     if (idx >= words.length) {
       const pct = words.length ? Math.round((correct / words.length) * 100) : 0;
-      recordSessionStats('anagram', correct, words.length);
-      renderPracticeResult(container, {
-        emoji: '🎉',
-        title: 'Анаграмма пройдена!',
-        subtitle: `Правильно: ${correct} из ${words.length} (${pct}%)`,
-        actions
-      });
+      window.recordSessionStats('anagram', correct, words.length);
+      renderPracticeResult(container, { emoji:'🎉', title:'Анаграмма пройдена!', subtitle:`Правильно: ${correct} из ${words.length} (${pct}%)`, actions });
       return;
     }
-    const w = words[idx];
-    const chars = [...w.ko].filter(ch => ch.trim() !== '');
-    checked = false;
-    selected = [];
-    tiles = shuffleArr(chars.map((ch, i) => ({ id: i, ch, used: false })));
-
-    container.innerHTML = `
-      <div class="card">
-        <div class="quiz-top">
-          <span>Слово ${idx + 1} из ${words.length}</span>
-          <span class="quiz-score">Верно: ${correct}</span>
-        </div>
-        <div class="dash-bar" style="margin-bottom:14px;">
-          <div class="dash-bar-fill" style="width:${Math.round((idx / words.length) * 100)}%"></div>
-        </div>
-        <h2>🔀 Составьте слово: «${w.ru}»</h2>
-        ${showRomaja() && w.rom ? `<div class="transcription-hint">${w.rom}</div>` : ''}
-        <div style="margin:8px 0;"><button class="btn ghost" id="ana-play">🔊 Прослушать</button></div>
-        <div class="anagram-answer" id="ana-answer"></div>
-        <div class="anagram-tiles" id="ana-tiles"></div>
-        <div class="quiz-actions">
-          <button class="btn ghost" id="ana-back">← Убрать букву</button>
-          <button class="btn ghost" id="ana-reset">Сбросить</button>
-        </div>
-        <div id="ana-fb" style="margin-top:12px;"></div>
-      </div>`;
-
+    const w = words[idx], chars = [...w.ko].filter(ch => ch.trim() !== '');
+    checked = false; selected = [];
+    tiles = shuffleArr(chars.map((ch, i) => ({ id:i, ch, used:false })));
+    container.innerHTML = `<div class="card">
+      <div class="quiz-top"><span>Слово ${idx + 1} из ${words.length}</span><span class="quiz-score">Верно: ${correct}</span></div>
+      <div class="dash-bar" style="margin-bottom:14px;"><div class="dash-bar-fill" style="width:${Math.round((idx / words.length) * 100)}%"></div></div>
+      <h2>🔀 Составьте слово: «${w.ru}»</h2>
+      ${window.showRomaja() && w.rom ? `<div class="transcription-hint">${w.rom}</div>` : ''}
+      <div style="margin:8px 0;"><button class="btn ghost" id="ana-play">🔊 Прослушать</button></div>
+      <div class="anagram-answer" id="ana-answer"></div><div class="anagram-tiles" id="ana-tiles"></div>
+      <div class="quiz-actions"><button class="btn ghost" id="ana-back">← Убрать букву</button><button class="btn ghost" id="ana-reset">Сбросить</button></div>
+      <div id="ana-fb" style="margin-top:12px;"></div></div>`;
     document.getElementById('ana-play').onclick = () => speak(w.ko);
-    document.getElementById('ana-back').onclick = () => {
-      if (checked) return;
-      const last = selected.pop();
-      if (last) { last.used = false; renderTiles(); }
-    };
-    document.getElementById('ana-reset').onclick = () => {
-      if (checked) return;
-      selected.forEach(t => t.used = false);
-      selected = [];
-      renderTiles();
-    };
+    document.getElementById('ana-back').onclick = () => { if (checked) return; const last = selected.pop(); if (last) { last.used = false; renderTiles(); } };
+    document.getElementById('ana-reset').onclick = () => { if (checked) return; selected.forEach(t => t.used = false); selected = []; renderTiles(); };
     renderTiles();
   }
-
   function renderTiles() {
-    const answerEl = document.getElementById('ana-answer');
-    const tilesEl = document.getElementById('ana-tiles');
-    const w = words[idx];
-    const charsLen = [...w.ko].filter(ch => ch.trim() !== '').length;
-
+    const answerEl = document.getElementById('ana-answer'), tilesEl = document.getElementById('ana-tiles');
+    const w = words[idx], charsLen = [...w.ko].filter(ch => ch.trim() !== '').length;
     answerEl.textContent = selected.map(t => t.ch).join('') || '...';
     tilesEl.innerHTML = '';
     tiles.forEach(t => {
-      const b = document.createElement('button');
-      b.className = 'tile-btn';
-      b.textContent = t.ch;
-      b.disabled = t.used || checked;
-      b.onclick = () => {
-        if (checked || t.used) return;
-        t.used = true;
-        selected.push(t);
-        renderTiles();
-        if (selected.length === charsLen) checkAnswer();
-      };
+      const b = document.createElement('button'); b.className = 'tile-btn'; b.textContent = t.ch; b.disabled = t.used || checked;
+      b.onclick = () => { if (checked || t.used) return; t.used = true; selected.push(t); renderTiles(); if (selected.length === charsLen) checkAnswer(); };
       tilesEl.appendChild(b);
     });
   }
-
   function checkAnswer() {
-    const w = words[idx];
-    checked = true;
-    const built = selected.map(t => t.ch).join('');
-    const ok = normKo(built) === normKo(w.ko);
+    const w = words[idx]; checked = true;
+    const built = selected.map(t => t.ch).join(''), ok = normKo(built) === normKo(w.ko);
     const fb = document.getElementById('ana-fb');
     if (ok) {
-      correct++;
-      fb.innerHTML = `<div class="quiz-feedback correct"><span>✓ Правильно! ${w.ko}</span></div>`;
-      const next = document.createElement('button');
-      next.className = 'btn'; next.style.marginTop = '10px';
+      correct++; fb.innerHTML = `<div class="quiz-feedback correct"><span>✓ Правильно! ${w.ko}</span></div>`;
+      const next = document.createElement('button'); next.className = 'btn'; next.style.marginTop = '10px';
       next.textContent = idx + 1 >= words.length ? 'К результату →' : 'Далее →';
-      next.onclick = () => { idx++; renderWord(); };
-      fb.appendChild(next);
+      next.onclick = () => { idx++; renderWord(); }; fb.appendChild(next);
     } else {
       fb.innerHTML = `<div class="quiz-feedback wrong"><span>✗ Получилось «${built}», а нужно «${w.ko}»</span></div>`;
-      const retry = document.createElement('button');
-      retry.className = 'btn ghost'; retry.style.marginTop = '10px';
-      retry.textContent = 'Попробовать снова';
-      retry.onclick = () => {
-        checked = false; selected = [];
-        const chars = [...w.ko].filter(ch => ch.trim() !== '');
-        tiles = shuffleArr(chars.map((ch, i) => ({ id: i, ch, used: false })));
-        document.getElementById('ana-fb').innerHTML = '';
-        renderTiles();
-      };
+      const retry = document.createElement('button'); retry.className = 'btn ghost'; retry.style.marginTop = '10px'; retry.textContent = 'Попробовать снова';
+      retry.onclick = () => { checked = false; selected = []; const chars = [...w.ko].filter(ch => ch.trim() !== ''); tiles = shuffleArr(chars.map((ch,i)=>({id:i,ch,used:false}))); document.getElementById('ana-fb').innerHTML=''; renderTiles(); };
       fb.appendChild(retry);
     }
     renderTiles();
   }
-
   renderWord();
 }
+
+// ============ ФОЛБЭК МАРШРУТА #/practice ============
+function patchPracticeRoute() {
+  const hash = location.hash.slice(1) || '/';
+  const parts = hash.split('/').filter(Boolean);
+  if (parts[0] !== 'practice') return;
+  const app = document.getElementById('app'); if (!app) return;
+  const html = app.innerHTML.trim();
+  if (!html || html.includes('Страница не найдена')) {
+    document.querySelectorAll('.side-nav a').forEach(a => a.classList.toggle('active', a.dataset.route === '/practice'));
+    viewPractice(); window.scrollTo(0, 0);
+  }
+}
+window.addEventListener('hashchange', patchPracticeRoute);
+window.addEventListener('DOMContentLoaded', () => setTimeout(patchPracticeRoute, 60));

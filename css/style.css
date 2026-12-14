@@ -439,3 +439,13 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
 .activity-row .a-title { font-weight: 700; font-size: 0.95rem; margin-bottom: 4px; display: flex; justify-content: space-between; }
 .activity-row .a-pct { color: var(--accent); font-weight: 800; }
 .activity-row .a-meta { font-size: 0.78rem; color: var(--text-muted); }
+
+/* --- Алфавит --- */
+.alphabet-group { margin-bottom: 18px; }
+.alphabet-group h3 { margin-bottom: 10px; }
+.alphabet-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(92px,1fr)); gap:10px; }
+.alpha-tile { background: var(--panel-soft); border:1px solid var(--border); border-radius:12px; padding:10px 8px; text-align:center; cursor:pointer; transition: var(--transition); }
+.alpha-tile:hover { border-color: var(--accent); transform: translateY(-2px); }
+.alpha-char { font-size:1.55rem; font-weight:800; }
+.alpha-ru { font-size:0.8rem; color: var(--text-muted); }
+.alpha-name { font-size:0.72rem; color: var(--text-muted); }

@@ -1,10 +1,11 @@
 // ============ PROGRESS ============
 const STORAGE_KEY = 'korean-progress-v1';
 const DEFAULT = {
-  wordsLearned: [], lessonsCompleted: [], exercisesCompleted: [], customWords: [], packsStudied: [],
+  wordsLearned: [], lessonsCompleted: [], exercisesCompleted: [], customWords: [], customPacks: [], packsStudied: [],
   settings: { showRomaja: true },
   stats: { sessions:0, scoreSum:0, bestScore:0, streak:0, lastDate:null, lastWeekStart:null, week:[false,false,false,false,false,false,false], modes:{} }
 };
+
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -14,11 +15,20 @@ function loadState() {
     st.stats = { ...DEFAULT.stats, ...(parsed.stats || {}) };
     st.stats.week = Array.isArray(parsed.stats?.week) && parsed.stats.week.length === 7 ? parsed.stats.week : [false,false,false,false,false,false,false];
     st.stats.modes = parsed.stats?.modes || {};
+    st.customWords = Array.isArray(parsed.customWords) ? parsed.customWords : [];
+    st.customPacks = Array.isArray(parsed.customPacks) ? parsed.customPacks : [];
+    st.packsStudied = Array.isArray(parsed.packsStudied) ? parsed.packsStudied : [];
+    st.wordsLearned = Array.isArray(parsed.wordsLearned) ? parsed.wordsLearned : [];
+    st.lessonsCompleted = Array.isArray(parsed.lessonsCompleted) ? parsed.lessonsCompleted : [];
+    st.exercisesCompleted = Array.isArray(parsed.exercisesCompleted) ? parsed.exercisesCompleted : [];
     return st;
-  } catch { return JSON.parse(JSON.stringify(DEFAULT)); }
+  } catch {
+    return JSON.parse(JSON.stringify(DEFAULT));
+  }
 }
 let state = loadState();
 function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
 const Progress = {
   get: () => state,
   isLessonComplete: (id) => state.lessonsCompleted.includes(id),
@@ -28,11 +38,40 @@ const Progress = {
   markWordLearned(id) { if (id && !state.wordsLearned.includes(id)) { state.wordsLearned.push(id); saveState(); } },
   markPackStudied(id) { if (id && !state.packsStudied.includes(id)) { state.packsStudied.push(id); saveState(); } },
   markExerciseComplete(id) { if (id && !state.exercisesCompleted.includes(id)) { state.exercisesCompleted.push(id); saveState(); } },
-  addCustomWord(w) { state.customWords.push({ ...w, id: 'custom-' + Date.now() }); saveState(); },
+  addCustomWord(w) {
+    state.customWords.push({ ...w, id: 'custom-' + Date.now() });
+    saveState();
+  },
+  deleteCustomWord(id) {
+    state.customWords = state.customWords.filter(w => w.id !== id);
+    state.wordsLearned = state.wordsLearned.filter(wid => wid !== id);
+    saveState();
+  },
+  updateCustomWordPack(wordId, packId) {
+    const w = state.customWords.find(x => x.id === wordId);
+    if (w) { w.packId = packId || null; saveState(); }
+  },
+  addCustomPack(title) {
+    const pack = { id: 'pack-' + Date.now(), title: title.trim() };
+    state.customPacks.push(pack);
+    saveState();
+    return pack;
+  },
+  deleteCustomPack(packId) {
+    state.customPacks = state.customPacks.filter(p => p.id !== packId);
+    state.customWords.forEach(w => { if (w.packId === packId) w.packId = null; });
+    saveState();
+  },
   reset() { state = JSON.parse(JSON.stringify(DEFAULT)); saveState(); }
 };
 function markExerciseDone(id) { Progress.markExerciseComplete(id); }
 function showRomaja() { return Progress.get().settings.showRomaja !== false; }
+
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[ch]));
+}
 
 function recordSessionStats(mode, correct, total) {
   const stats = Progress.get().stats;
@@ -120,7 +159,6 @@ function buildLessonQuizQuestions(lesson) {
   });
 }
 
-// ============ EXERCISES (для TOPIK и т.п.) ============
 function renderMCQ(ex, container) {
   const div = document.createElement('div'); div.className = 'exercise';
   div.innerHTML = `<h3>${ex.question}</h3>`;
@@ -308,7 +346,7 @@ function viewLesson(lessonId) {
   const content = document.getElementById('content');
 
   lesson.steps.forEach((step, sIdx) => {
-    if (step.type === 'practice') return; // проверка вынесена отдельно
+    if (step.type === 'practice') return;
     const card = document.createElement('div'); card.className = 'card';
 
     if (step.type === 'explain') {
@@ -461,24 +499,32 @@ function showGrammarModal(g) {
 
 function viewDictionary() {
   const app = document.getElementById('app');
-  const packs = [];
+  const st = Progress.get();
+  const customPacks = st.customPacks || [];
+  const customWords = st.customWords || [];
+
+  // Подборки из уроков
+  const lessonPacks = [];
   window.CURRICULUM.levels.forEach(lvl => lvl.blocks.forEach(blk => blk.lessons.forEach(lid => {
     const ids = lessonRealWordIds(lid);
     if (ids.length) {
       const lesson = window.LESSONS?.[lid];
-      const learnedCount = ids.filter(id => state.wordsLearned.includes(id)).length;
-      packs.push({ packId:'lesson:' + lid, lessonId:lid, title:lesson ? lesson.title : lid, levelTitle:lvl.title, total:ids.length, learned:learnedCount });
+      const learnedCount = ids.filter(id => st.wordsLearned.includes(id)).length;
+      lessonPacks.push({ packId:'lesson:' + lid, lessonId:lid, title:lesson ? lesson.title : lid, levelTitle:lvl.title, total:ids.length, learned:learnedCount });
     }
   })));
+
   const courseWordIds = new Set();
-  packs.forEach(p => lessonRealWordIds(p.lessonId).forEach(id => courseWordIds.add(id)));
-  const learnedFromCourse = [...courseWordIds].filter(id => state.wordsLearned.includes(id)).length;
-  const customCount = state.customWords.length;
+  lessonPacks.forEach(p => lessonRealWordIds(p.lessonId).forEach(id => courseWordIds.add(id)));
+  const learnedFromCourse = [...courseWordIds].filter(id => st.wordsLearned.includes(id)).length;
+
   app.innerHTML = `<h1>Мой словарь</h1>
     <div class="card"><div class="stat-grid">
       <div class="stat"><div class="value">${learnedFromCourse}/${courseWordIds.size}</div><div class="label">Слов из уроков изучено</div></div>
-      <div class="stat"><div class="value">${customCount}</div><div class="label">Своих слов</div></div>
+      <div class="stat"><div class="value">${customWords.length}</div><div class="label">Своих слов</div></div>
+      <div class="stat"><div class="value">${customPacks.length}</div><div class="label">Своих папок</div></div>
     </div></div>
+
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
         <h2 style="margin:0;">Подборки слов по урокам</h2>
@@ -489,19 +535,45 @@ function viewDictionary() {
       </div>
       <div class="pack-list" id="packs-list"></div>
     </div>
+
     <div class="card">
-      <h2>Свои слова</h2>
-      <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:1rem;">
-        <input class="exercise-input" id="new-ko" placeholder="Корейское слово" style="flex:1; min-width:120px;">
-        <input class="exercise-input" id="new-ru" placeholder="Перевод" style="flex:1; min-width:120px;">
+      <h2>Мои папки слов</h2>
+      <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:12px;">
+        Создавай свои папки, добавляй туда слова и повторяй их в тренажёре или практике.
+      </p>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+        <input class="exercise-input" id="new-pack-title" placeholder="Название новой папки (например, Еда)" style="flex:1; min-width:200px;">
+        <button class="btn" id="add-pack-btn">+ Создать папку</button>
+      </div>
+      <div class="pack-list" id="custom-packs-list"></div>
+    </div>
+
+    <div class="card">
+      <h2>Добавить своё слово</h2>
+      <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:12px;">
+        Корейское слово должно быть записано только буквами хангыля (например: 사과). Латинские и русские буквы не принимаются.
+      </p>
+      <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
+        <input class="exercise-input" id="new-ko" placeholder="Корейское слово (хангыль)" style="flex:1; min-width:160px;">
+        <input class="exercise-input" id="new-ru" placeholder="Перевод (по-русски)" style="flex:1; min-width:160px;">
+        <select class="exercise-input" id="new-pack" style="max-width:200px;"></select>
         <button class="btn" id="add-btn">Добавить</button>
       </div>
-      ${customCount ? `<div style="margin-bottom:12px;"><a class="btn ghost" href="#/vocab-study/custom">Повторить свои слова</a></div>` : ''}
-      <div class="vocab-grid" id="custom-grid"></div>
+      <div id="add-word-error" style="color:var(--error); font-size:0.88rem; margin-top:8px;"></div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+        <h2 style="margin:0;">Мои слова</h2>
+        ${customWords.length ? `<a class="btn ghost" href="#/vocab-study/custom">Изучить все свои слова</a>` : ''}
+      </div>
+      <div id="custom-words-list"></div>
     </div>`;
+
+  // Паки уроков
   const packsList = document.getElementById('packs-list');
-  if (!packs.length) packsList.innerHTML = '<p style="color:var(--text-muted);">Пока нет подборок со словами.</p>';
-  else packs.forEach(p => {
+  if (!lessonPacks.length) packsList.innerHTML = '<p style="color:var(--text-muted);">Пока нет подборок со словами.</p>';
+  else lessonPacks.forEach(p => {
     const pct = p.total ? Math.round((p.learned / p.total) * 100) : 0;
     const div = document.createElement('div'); div.className = 'pack-card';
     div.innerHTML = `<div class="pack-title">${p.title}</div>
@@ -513,20 +585,113 @@ function viewDictionary() {
       </div>`;
     packsList.appendChild(div);
   });
-  const customGrid = document.getElementById('custom-grid');
-  state.customWords.forEach(w => customGrid.appendChild(makeFlipCard(w)));
-  document.getElementById('add-btn').onclick = () => {
-    const ko = document.getElementById('new-ko').value.trim(), ru = document.getElementById('new-ru').value.trim();
-    if (!ko || !ru) return;
-    Progress.addCustomWord({ ko, ru }); viewDictionary();
+
+  // Пользовательские папки
+  const customPacksList = document.getElementById('custom-packs-list');
+  if (!customPacks.length) {
+    customPacksList.innerHTML = '<p style="color:var(--text-muted);">Своих папок пока нет. Создай первую выше.</p>';
+  } else {
+    customPacks.forEach(pack => {
+      const packWords = customWords.filter(w => w.packId === pack.id);
+      const pct = packWords.length ? 0 : 0; // просто отображение
+      const div = document.createElement('div'); div.className = 'pack-card';
+      div.innerHTML = `
+        <div class="pack-title">📁 ${escapeHtml(pack.title)}</div>
+        <div class="pack-meta">Моя папка · ${packWords.length} слов</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
+          ${packWords.length ? `<a class="btn" href="#/vocab-study/custompack:${pack.id}" style="padding:6px 12px; font-size:0.85rem;">Изучить</a>` : `<span class="badge">Пусто</span>`}
+          <button class="btn ghost" data-del-pack="${pack.id}" style="padding:6px 12px; font-size:0.85rem; color:var(--error); border-color:var(--error);">Удалить папку</button>
+        </div>`;
+      customPacksList.appendChild(div);
+    });
+    customPacksList.querySelectorAll('[data-del-pack]').forEach(btn => {
+      btn.onclick = () => {
+        if (confirm('Удалить эту папку? Слова из неё останутся в разделе «Мои слова» без папки.')) {
+          Progress.deleteCustomPack(btn.dataset.delPack);
+          viewDictionary();
+        }
+      };
+    });
+  }
+
+  // Селект папки для добавления и для переноса слов
+  function fillPackSelect(sel, selectedId) {
+    sel.innerHTML = `<option value="">Без папки</option>` +
+      customPacks.map(p => `<option value="${p.id}" ${p.id === selectedId ? 'selected' : ''}>${escapeHtml(p.title)}</option>`).join('');
+  }
+  const newPackSel = document.getElementById('new-pack');
+  fillPackSelect(newPackSel, '');
+
+  document.getElementById('add-pack-btn').onclick = () => {
+    const input = document.getElementById('new-pack-title');
+    const title = input.value.trim();
+    if (!title) { input.focus(); return; }
+    Progress.addCustomPack(title);
+    viewDictionary();
   };
+
+  // Добавление слова с проверкой хангыля
+  const HANGUL_RE = /^[\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F\s]+$/;
+  document.getElementById('add-btn').onclick = () => {
+    const koInput = document.getElementById('new-ko');
+    const ruInput = document.getElementById('new-ru');
+    const errEl = document.getElementById('add-word-error');
+    const ko = koInput.value.trim();
+    const ru = ruInput.value.trim();
+    const packId = newPackSel.value || null;
+
+    errEl.textContent = '';
+    if (!ko || !ru) {
+      errEl.textContent = 'Заполни и корейское слово, и перевод.';
+      return;
+    }
+    if (!HANGUL_RE.test(ko)) {
+      errEl.textContent = 'В поле корейского слова можно вводить только символы хангыля (без латиницы, кириллицы и цифр).';
+      return;
+    }
+    Progress.addCustomWord({ ko, ru, packId });
+    viewDictionary();
+  };
+
+  // Список своих слов с переносом в папки и удалением
+  const wordsList = document.getElementById('custom-words-list');
+  if (!customWords.length) {
+    wordsList.innerHTML = '<p style="color:var(--text-muted);">Ты ещё не добавил(а) свои слова.</p>';
+  } else {
+    customWords.forEach(w => {
+      const row = document.createElement('div');
+      row.className = 'pack-card';
+      row.style.flexDirection = 'row';
+      row.style.alignItems = 'center';
+      row.style.justifyContent = 'space-between';
+      row.style.flexWrap = 'wrap';
+      row.style.gap = '10px';
+      row.innerHTML = `
+        <div style="min-width:140px;">
+          <div style="font-size:1.25rem; font-weight:800;">${escapeHtml(w.ko)}</div>
+          <div style="color:var(--text-muted); font-size:0.92rem;">${escapeHtml(w.ru)}</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <select class="exercise-input" data-pack-for="${w.id}" style="max-width:180px; padding:6px 10px;"></select>
+          <button class="btn ghost" data-del-word="${w.id}" style="padding:6px 10px; color:var(--error); border-color:var(--error);">🗑 Удалить</button>
+        </div>`;
+      const sel = row.querySelector('[data-pack-for]');
+      fillPackSelect(sel, w.packId || '');
+      sel.onchange = () => {
+        Progress.updateCustomWordPack(w.id, sel.value || null);
+        viewDictionary();
+      };
+      row.querySelector('[data-del-word]').onclick = () => {
+        if (confirm(`Удалить слово «${w.ko}»?`)) {
+          Progress.deleteCustomWord(w.id);
+          viewDictionary();
+        }
+      };
+      wordsList.appendChild(row);
+    });
+  }
+
   renderRightRail();
-}
-function makeFlipCard(w) {
-  const fc = document.createElement('div'); fc.className = 'flip-card';
-  fc.innerHTML = `<div class="flip-card-inner"><div class="flip-card-front"><div class="korean">${w.ko}</div></div><div class="flip-card-back"><div>${w.ru}</div></div></div>`;
-  fc.onclick = () => fc.classList.toggle('flipped');
-  return fc;
 }
 
 let cabinetLevel = 'all';
@@ -617,6 +782,8 @@ function loadStateFrom(data) {
   st.stats = { ...DEFAULT.stats, ...(data.stats || {}) };
   st.stats.week = Array.isArray(data.stats?.week) && data.stats.week.length === 7 ? data.stats.week : [false,false,false,false,false,false,false];
   st.stats.modes = data.stats?.modes || {};
+  st.customWords = Array.isArray(data.customWords) ? data.customWords : [];
+  st.customPacks = Array.isArray(data.customPacks) ? data.customPacks : [];
   return st;
 }
 
@@ -686,6 +853,19 @@ function route() {
   else app.innerHTML = '<p>Страница не найдена. <a href="#/">На главную</a></p>';
   window.scrollTo(0, 0);
 }
+
+// Принудительный сброс практики при клике на ссылку #/practice, даже если hash уже #/practice
+document.addEventListener('click', (e) => {
+  const link = e.target.closest('a[href="#/practice"]');
+  if (!link) return;
+  if (location.hash === '#/practice' || location.hash === '#/practice/') {
+    e.preventDefault();
+    if (typeof window.viewPractice === 'function') {
+      window.viewPractice();
+      window.scrollTo(0, 0);
+    }
+  }
+});
 
 // ============ THEME, SETTINGS & LOADER ============
 function toggleRomaja() {

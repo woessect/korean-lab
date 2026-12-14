@@ -29,10 +29,19 @@ function normKo(s) { return String(s || '').toLowerCase().replace(/[\s.,!?~"'()]
 function getPracticeWords(packId) {
   const st = Progress.get();
   if (packId === 'custom') return (st.customWords || []).map(w => ({ ...w }));
+  if (packId === 'custom_unassigned') return (st.customWords || []).filter(w => !w.packId).map(w => ({ ...w }));
+  if (packId.startsWith('custompack:')) {
+    const pid = packId.slice('custompack:'.length);
+    return (st.customWords || []).filter(w => w.packId === pid).map(w => ({ ...w }));
+  }
   if (packId === 'all') {
     const ids = [];
     window.CURRICULUM.levels.forEach(l => l.blocks.forEach(b => b.lessons.forEach(lid => window.lessonRealWordIds(lid).forEach(id => ids.push(id)))));
-    return [...new Set(ids)].map(id => ({ id, ...window.VOCABULARY[id] })).filter(w => w.ko && w.ru);
+    const course = [...new Set(ids)].map(id => ({ id, ...window.VOCABULARY[id] })).filter(w => w.ko && w.ru);
+    const custom = (st.customWords || []).map(w => ({ ...w }));
+    const seen = new Set(course.map(w => w.id));
+    custom.forEach(w => { if (!seen.has(w.id)) course.push(w); });
+    return course;
   }
   if (packId.startsWith('lesson:')) {
     const lid = packId.slice('lesson:'.length);
@@ -40,11 +49,13 @@ function getPracticeWords(packId) {
   }
   return [];
 }
+
 function hasAnyLearnedWords() {
   const st = Progress.get();
   const learned = (st.wordsLearned || []).filter(id => !window.isLetterWord(id) && (window.VOCABULARY?.[id] || (st.customWords || []).some(w => w.id === id)));
   return learned.length > 0 || (st.customWords || []).length > 0;
 }
+
 function pickDistractors(target, field, count = 3) {
   const pool = window.getAllRealWordEntries().filter(w => w[field] && w[field] !== target[field]).map(w => w[field]);
   const uniq = [...new Set(pool)].sort(() => Math.random() - 0.5);
@@ -52,6 +63,7 @@ function pickDistractors(target, field, count = 3) {
   for (const f of fallback) { if (uniq.length >= count) break; if (f !== target[field] && !uniq.includes(f)) uniq.push(f); }
   return uniq.slice(0, count);
 }
+
 function makeQuestion(word, type) {
   if (type === 'mcq_ru') {
     const opts = shuffleArr([word.ru, ...pickDistractors(word, 'ru', 3)]);
@@ -68,6 +80,7 @@ function makeQuestion(word, type) {
   if (type === 'writing') return { type:'writing', word, prompt:`Напиши по-корейски: «${word.ru}»`, answer:word.ko };
   return { type:'speech', word, prompt:`Произнеси слово «${word.ko}»`, answer:word.ko };
 }
+
 function buildQuestionQueue(words, forcedMode = null) {
   if (!words.length) return [];
   const queue = [];
@@ -262,7 +275,17 @@ function renderVocabStudyWizard(packId) {
   const isLessonPack = packId.startsWith('lesson:');
   const lessonId = isLessonPack ? packId.slice('lesson:'.length) : null;
   const lessonObj = lessonId ? window.LESSONS?.[lessonId] : null;
-  const packTitle = isLessonPack ? (lessonObj ? `Слова к уроку: ${lessonObj.title}` : 'Изучение слов') : packId === 'custom' ? 'Мои слова' : 'Все слова курса';
+  const st = Progress.get();
+  let packTitle = 'Изучение слов';
+  if (isLessonPack) packTitle = lessonObj ? `Слова к уроку: ${lessonObj.title}` : 'Изучение слов';
+  else if (packId === 'custom') packTitle = 'Мои слова';
+  else if (packId === 'custom_unassigned') packTitle = 'Мои слова (без папки)';
+  else if (packId.startsWith('custompack:')) {
+    const pid = packId.slice('custompack:'.length);
+    const cp = (st.customPacks || []).find(p => p.id === pid);
+    packTitle = cp ? `Моя папка: ${cp.title}` : 'Моя папка';
+  } else if (packId === 'all') packTitle = 'Все слова курса';
+
   const backHref = isLessonPack ? '#/course' : '#/dictionary';
   app.innerHTML = `<div style="margin-bottom:10px;"><a href="${backHref}" style="color:var(--text-muted); font-size:0.9rem;">← Назад</a></div>
     <h1>${packTitle}</h1>
@@ -310,8 +333,10 @@ const PRACTICE_MODES = [
   { id:'matching', icon:'🔗', title:'Соединение', desc:'Соедините корейские слова с переводом' },
   { id:'anagram', icon:'🔀', title:'Анаграмма', desc:'Составьте слово из слогов' }
 ];
+
 function buildPracticePacks() {
-  const packs = [{ id:'all', title:'Все слова курса', meta:'Все изученные и доступные слова' }];
+  const st = Progress.get();
+  const packs = [{ id:'all', title:'Все слова курса', meta:'Все слова уроков и свои слова' }];
   window.CURRICULUM.levels.forEach(lvl => lvl.blocks.forEach(blk => blk.lessons.forEach(lid => {
     const ids = window.lessonRealWordIds(lid);
     if (ids.length) {
@@ -319,18 +344,34 @@ function buildPracticePacks() {
       packs.push({ id:'lesson:' + lid, title: lesson ? lesson.title : lid, meta:`${lvl.title} · ${ids.length} слов` });
     }
   })));
-  const st = Progress.get();
-  if ((st.customWords || []).length) packs.push({ id:'custom', title:'Мои слова', meta:`${st.customWords.length} своих слов` });
+  const customWords = st.customWords || [];
+  const customPacks = st.customPacks || [];
+  customPacks.forEach(pack => {
+    const count = customWords.filter(w => w.packId === pack.id).length;
+    if (count > 0) {
+      packs.push({ id:'custompack:' + pack.id, title:'📁 ' + pack.title, meta:`Моя папка · ${count} слов` });
+    }
+  });
+  const unassigned = customWords.filter(w => !w.packId).length;
+  if (unassigned > 0) packs.push({ id:'custom_unassigned', title:'Мои слова (без папки)', meta:`${unassigned} слов` });
+  if (customWords.length > 0) packs.push({ id:'custom', title:'Все мои слова', meta:`${customWords.length} слов` });
   return packs;
 }
-function viewPractice() { practiceMode = null; practicePack = null; renderPracticeRoot(); }
+
+function viewPractice() {
+  practiceMode = null;
+  practicePack = null;
+  renderPracticeRoot();
+}
+window.viewPractice = viewPractice;
+
 function renderPracticeRoot() {
   const app = document.getElementById('app'); app.innerHTML = '';
   if (!hasAnyLearnedWords()) {
     app.innerHTML = `<div class="card" style="text-align:center; padding:38px 24px;">
       <div style="font-size:3rem; margin-bottom:10px;">📭</div>
       <h1>Слова ещё не изучены</h1>
-      <p style="color:var(--text-muted); margin:10px auto 22px; max-width:480px;">Чтобы открыть режимы практики, сначала выучи хотя бы одно слово в уроке или в разделе «Мой словарь».</p>
+      <p style="color:var(--text-muted); margin:10px auto 22px; max-width:480px;">Чтобы открыть режимы практики, сначала выучи хотя бы одно слово в уроке или добавь свои слова в разделе «Мой словарь».</p>
       <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
         <a class="btn" href="#/course">📚 К урокам</a><a class="btn ghost" href="#/dictionary">🗂 В словарь</a>
       </div></div>`;
@@ -361,6 +402,7 @@ function renderPracticeRoot() {
     const list = document.getElementById('practice-packs');
     packs.forEach(p => {
       const words = getPracticeWords(p.id);
+      if (!words.length) return;
       const div = document.createElement('div'); div.className = 'pack-card'; div.style.cursor = 'pointer';
       div.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:start; gap:10px;">
         <div><div class="pack-title">${p.title}</div><div class="pack-meta">${p.meta || `${words.length} слов`}</div></div>

@@ -2,7 +2,7 @@
 const STORAGE_KEY = 'korean-progress-v1';
 const DEFAULT = {
   wordsLearned: [], lessonsCompleted: [], exercisesCompleted: [], customWords: [], customPacks: [], packsStudied: [],
-  settings: { showRomaja: true },
+  settings: { showRomaja: true, speechVoice: 'ko-KR-SunHiNeural', speechRate: 0.8, syllablePause: 480 },
   stats: { sessions:0, scoreSum:0, bestScore:0, streak:0, lastDate:null, lastWeekStart:null, week:[false,false,false,false,false,false,false], modes:{} }
 };
 
@@ -105,7 +105,7 @@ function recordSessionStats(mode, correct, total) {
   return score;
 }
 
-// ============ TTS & SPEECH (DIYgod cloudflare-edge-tts) ============
+// ============ TTS & SPEECH (Edge TTS через Cloudflare Worker) ============
 const TTS_PROXY_URL = 'https://cloudflare-edge-tts.igisiver.workers.dev';
 
 const KOREAN_VOICES = [
@@ -117,7 +117,7 @@ const KOREAN_VOICES = [
 let currentAudio = null;
 let speechRunId = 0;
 let speechTimers = [];
-const ttsCache = new Map(); // ключ: voice|rate|text -> blob URL
+const ttsCache = new Map();
 
 function clearSpeechTimers() {
   speechRunId++;
@@ -130,7 +130,6 @@ function clearSpeechTimers() {
 }
 
 function rateMultiplierToEdgePercent(rate) {
-  // 0.6 -> -40%, 0.8 -> -20%, 1.0 -> +0%, 1.2 -> +20%
   return Math.round((Number(rate) - 1) * 100);
 }
 
@@ -139,27 +138,45 @@ async function fetchAudioUrl(text, voiceId, ratePercent) {
   if (ttsCache.has(key)) return ttsCache.get(key);
 
   const rateStr = (ratePercent >= 0 ? '+' : '') + ratePercent + '%';
+  const rateNum = Math.max(0.5, Math.min(1.5, 1 + ratePercent / 100));
   const base = TTS_PROXY_URL.replace(/\/$/, '');
   let res = null;
 
-  // 1) Пробуем POST /tts с JSON
+  const payload = {
+    text,
+    input: text,
+    voice: voiceId,
+    rate: rateStr,
+    speed: rateNum,
+    ratePercent,
+    pitch: '+0Hz'
+  };
+
   try {
     res = await fetch(`${base}/tts`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text, voice: voiceId, rate: rateStr })
+      headers: {
+        'Content-Type': 'application/json',
+        'Cache-Control': 'no-cache'
+      },
+      body: JSON.stringify(payload)
     });
   } catch {}
 
-  // 2) Если POST не сработал (404/405/400) — пробуем GET /tts?text=...&voice=...&rate=...
   if (!res || !res.ok) {
     const params = new URLSearchParams({
       text,
+      input: text,
       voice: voiceId,
-      rate: rateStr
+      rate: rateStr,
+      speed: String(rateNum),
+      _: String(Date.now())
     });
     try {
-      res = await fetch(`${base}/tts?${params.toString()}`, { method: 'GET' });
+      res = await fetch(`${base}/tts?${params.toString()}`, {
+        method: 'GET',
+        cache: 'no-store'
+      });
     } catch {
       throw new Error('TTS proxy network error');
     }
@@ -192,11 +209,12 @@ async function fetchAudioUrl(text, voiceId, ratePercent) {
   return url;
 }
 
-function playUrl(url, runId) {
+function playUrl(url, runId, playbackRate = 1) {
   return new Promise((resolve) => {
     if (runId !== speechRunId) { resolve(false); return; }
     if (currentAudio) { try { currentAudio.pause(); } catch {} }
     const audio = new Audio(url);
+    audio.playbackRate = Math.max(0.5, Math.min(2, Number(playbackRate) || 1));
     currentAudio = audio;
     let finished = false;
     const done = (ok) => {
@@ -221,6 +239,14 @@ function fallbackWebSpeech(text, rate, runId) {
   } catch {}
 }
 
+function splitSpeechParts(str) {
+  let parts = str.split(/\s+/).filter(Boolean);
+  if (parts.length === 1 && /[,;/·]/.test(str)) {
+    parts = str.split(/[,;/·]+/).map(s => s.trim()).filter(Boolean);
+  }
+  return parts;
+}
+
 async function speak(text, lang = 'ko-KR', opts = {}) {
   if (!text || !String(text).trim()) return;
   clearSpeechTimers();
@@ -235,11 +261,14 @@ async function speak(text, lang = 'ko-KR', opts = {}) {
   const ratePercent = rateMultiplierToEdgePercent(rate);
 
   const str = String(text).trim();
-  const parts = str.split(/\s+/).filter(Boolean);
+  const parts = splitSpeechParts(str);
+
   const isSyllableList = !opts.forceNormal && parts.length > 1 &&
     parts.every(p => {
-      const cleaned = p.replace(/[.,!?~()]/g, '');
-      return cleaned.length > 0 && [...cleaned].length <= 2;
+      const cleaned = p.replace(/[.,!?~()\[\]{}"']/g, '');
+      if (!cleaned) return false;
+      const hasSentenceEnd = /[.!?]$/.test(p);
+      return [...cleaned].length <= 3 && !hasSentenceEnd;
     });
 
   try {
@@ -256,7 +285,7 @@ async function speak(text, lang = 'ko-KR', opts = {}) {
           continue;
         }
         if (runId !== speechRunId) return;
-        await playUrl(url, runId);
+        await playUrl(url, runId, rate);
         if (i < parts.length - 1 && runId === speechRunId) {
           await new Promise(resolve => {
             const t = setTimeout(resolve, pause);
@@ -273,7 +302,7 @@ async function speak(text, lang = 'ko-KR', opts = {}) {
         return;
       }
       if (runId !== speechRunId) return;
-      await playUrl(url, runId);
+      await playUrl(url, runId, rate);
     }
   } catch (e) {
     console.warn('speak failed:', e);
@@ -816,8 +845,8 @@ function showGrammarModal(g) {
 }
 
 // ============ СЛОВАРЬ: ЕДИНЫЙ БЛОК «МОИ СЛОВА И НАБОРЫ» ============
-let dictAddTab = 'word'; // 'word' | 'set'
-let dictSelectedSetId = ''; // for word add form
+let dictAddTab = 'word';
+let dictSelectedSetId = '';
 let dictLastError = '';
 
 function viewDictionary() {
@@ -858,7 +887,6 @@ function viewDictionary() {
       <div class="pack-list" id="packs-list"></div>
     </div>
 
-    <!-- ЕДИНЫЙ БЛОК: СВОИ СЛОВА И НАБОРЫ -->
     <div class="card" id="my-words-unified">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
         <div>
@@ -1352,6 +1380,7 @@ function bindSpeechSettings() {
     voiceSel.onchange = () => {
       st.settings.speechVoice = voiceSel.value;
       saveState();
+      ttsCache.clear();
       speak('안녕하세요');
     };
   }
@@ -1360,6 +1389,7 @@ function bindSpeechSettings() {
     btn.onclick = () => {
       st.settings.speechRate = Number(btn.dataset.rate);
       saveState();
+      ttsCache.clear();
       card.querySelectorAll('[data-rate]').forEach(b => {
         b.classList.toggle('ghost', Math.abs(st.settings.speechRate - Number(b.dataset.rate)) >= 0.05);
       });

@@ -2,7 +2,7 @@
 const STORAGE_KEY = 'korean-progress-v1';
 const DEFAULT = {
   wordsLearned: [], lessonsCompleted: [], exercisesCompleted: [], customWords: [], customPacks: [], packsStudied: [],
-  settings: { showRomaja: true, speechVoice: 'ko-KR-SunHiNeural', speechRate: 0.8, syllablePause: 480 },
+  settings: { showRomaja: true, speechVoice: 'ko-KR-SunHiNeural', speechRate: 0.8, syllablePause: 150 },
   stats: { sessions:0, scoreSum:0, bestScore:0, streak:0, lastDate:null, lastWeekStart:null, week:[false,false,false,false,false,false,false], modes:{} }
 };
 
@@ -12,6 +12,9 @@ function loadState() {
     const parsed = raw ? JSON.parse(raw) : {};
     const st = { ...DEFAULT, ...parsed };
     st.settings = { ...DEFAULT.settings, ...(parsed.settings || {}) };
+    if (Number(st.settings.syllablePause) > 300 || Number(st.settings.syllablePause) < 0 || st.settings.syllablePause === undefined) {
+      st.settings.syllablePause = 150;
+    }
     st.stats = { ...DEFAULT.stats, ...(parsed.stats || {}) };
     st.stats.week = Array.isArray(parsed.stats?.week) && parsed.stats.week.length === 7 ? parsed.stats.week : [false,false,false,false,false,false,false];
     st.stats.modes = parsed.stats?.modes || {};
@@ -129,21 +132,15 @@ function clearSpeechTimers() {
   }
 }
 
-function rateMultiplierToEdgePercent(rate) {
-  return Math.round((Number(rate) - 1) * 100);
-}
-
-async function fetchAudioUrl(text, voiceId, ratePercent) {
-  const key = `${voiceId}|${ratePercent}|${text}`;
+async function fetchAudioUrl(text, voiceId) {
+  const key = `${voiceId}|${text}`;
   if (ttsCache.has(key)) return ttsCache.get(key);
 
   const base = TTS_PROXY_URL.replace(/\/$/, '');
-  const payload = { text, voice: voiceId }; // только text и voice
-
-  let res = await fetch(`${base}/tts`, {
+  const res = await fetch(`${base}/tts`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
+    body: JSON.stringify({ text, voice: voiceId })
   });
 
   if (!res.ok) throw new Error('TTS proxy error: ' + res.status);
@@ -203,8 +200,7 @@ async function speak(text, lang = 'ko-KR', opts = {}) {
 
   const voiceId = opts.voice || st.settings.speechVoice || 'ko-KR-SunHiNeural';
   const rate = Number(opts.rate || st.settings.speechRate || 0.8);
-  const pause = Number(opts.pause ?? st.settings.syllablePause ?? 480);
-  const ratePercent = rateMultiplierToEdgePercent(rate);
+  const pause = Math.max(0, Math.min(300, Number(opts.pause ?? st.settings.syllablePause ?? 150)));
 
   const str = String(text).trim();
   const parts = splitSpeechParts(str);
@@ -224,7 +220,7 @@ async function speak(text, lang = 'ko-KR', opts = {}) {
         const token = parts[i];
         let url;
         try {
-          url = await fetchAudioUrl(token, voiceId, ratePercent);
+          url = await fetchAudioUrl(token, voiceId);
         } catch {
           fallbackWebSpeech(token, rate, runId);
           await new Promise(r => setTimeout(r, 650 + pause));
@@ -233,16 +229,18 @@ async function speak(text, lang = 'ko-KR', opts = {}) {
         if (runId !== speechRunId) return;
         await playUrl(url, runId, rate);
         if (i < parts.length - 1 && runId === speechRunId) {
-          await new Promise(resolve => {
-            const t = setTimeout(resolve, pause);
-            speechTimers.push(t);
-          });
+          if (pause > 0) {
+            await new Promise(resolve => {
+              const t = setTimeout(resolve, pause);
+              speechTimers.push(t);
+            });
+          }
         }
       }
     } else {
       let url;
       try {
-        url = await fetchAudioUrl(str, voiceId, ratePercent);
+        url = await fetchAudioUrl(str, voiceId);
       } catch {
         fallbackWebSpeech(str, rate, runId);
         return;
@@ -1140,6 +1138,7 @@ function viewProgress(levelParam) {
 function loadStateFrom(data) {
   const st = { ...DEFAULT, ...data };
   st.settings = { ...DEFAULT.settings, ...(data.settings || {}) };
+  if (Number(st.settings.syllablePause) > 300 || Number(st.settings.syllablePause) < 0) st.settings.syllablePause = 150;
   st.stats = { ...DEFAULT.stats, ...(data.stats || {}) };
   st.stats.week = Array.isArray(data.stats?.week) && data.stats.week.length === 7 ? data.stats.week : [false,false,false,false,false,false,false];
   st.stats.modes = data.stats?.modes || {};
@@ -1264,7 +1263,7 @@ function renderSpeechSettingsCard() {
   const st = Progress.get();
   if (!st.settings) st.settings = {};
   const rate = Number(st.settings.speechRate ?? 0.8);
-  const pause = Number(st.settings.syllablePause ?? 480);
+  const pause = Math.max(0, Math.min(300, Number(st.settings.syllablePause ?? 150)));
   const voiceId = st.settings.speechVoice || 'ko-KR-SunHiNeural';
 
   const voiceOptions = KOREAN_VOICES.map(v =>
@@ -1278,8 +1277,8 @@ function renderSpeechSettingsCard() {
     { v: 1.2, label: '1.2x быстро' }
   ].map(r => `<button type="button" class="btn ${Math.abs(rate - r.v) < 0.05 ? '' : 'ghost'}" data-rate="${r.v}" style="padding:6px 12px; font-size:0.85rem;">${r.label}</button>`).join('');
 
-  const pauseBtns = [300, 480, 700].map(p =>
-    `<button type="button" class="btn ${Math.abs(pause - p) < 50 ? '' : 'ghost'}" data-pause="${p}" style="padding:6px 12px; font-size:0.85rem;">${p} мс</button>`
+  const pauseBtns = [0, 50, 100, 150, 200, 300].map(p =>
+    `<button type="button" class="btn ${Math.abs(pause - p) < 25 ? '' : 'ghost'}" data-pause="${p}" style="padding:6px 12px; font-size:0.85rem;">${p} мс</button>`
   ).join('');
 
   return `
@@ -1301,7 +1300,7 @@ function renderSpeechSettingsCard() {
           </div>
         </div>
         <div>
-          <div style="font-weight:600; font-size:0.92rem; margin-bottom:6px;">Пауза между слогами / буквами:</div>
+          <div style="font-weight:600; font-size:0.92rem; margin-bottom:6px;">Пауза между слогами / буквами (максимум 300 мс):</div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
             ${pauseBtns}
             <span id="speech-pause-val" style="color:var(--text-muted); font-size:0.88rem; margin-left:4px;">${pause} мс</span>
@@ -1335,7 +1334,6 @@ function bindSpeechSettings() {
     btn.onclick = () => {
       st.settings.speechRate = Number(btn.dataset.rate);
       saveState();
-      ttsCache.clear();
       card.querySelectorAll('[data-rate]').forEach(b => {
         b.classList.toggle('ghost', Math.abs(st.settings.speechRate - Number(b.dataset.rate)) >= 0.05);
       });
@@ -1349,7 +1347,7 @@ function bindSpeechSettings() {
       st.settings.syllablePause = Number(btn.dataset.pause);
       saveState();
       card.querySelectorAll('[data-pause]').forEach(b => {
-        b.classList.toggle('ghost', Math.abs(st.settings.syllablePause - Number(b.dataset.pause)) >= 50);
+        b.classList.toggle('ghost', Math.abs(st.settings.syllablePause - Number(b.dataset.pause)) >= 25);
       });
       const val = card.querySelector('#speech-pause-val');
       if (val) val.textContent = st.settings.syllablePause + ' мс';

@@ -105,14 +105,13 @@ function recordSessionStats(mode, correct, total) {
   return score;
 }
 
-// ============ TTS & SPEECH (Edge TTS через Cloudflare Worker) ============
-const TTS_PROXY_URL = 'https://korean-tts-proxy.igisiver.workers.dev/';
+// ============ TTS & SPEECH (DIYgod cloudflare-edge-tts) ============
+const TTS_PROXY_URL = 'https://cloudflare-edge-tts.igisiver.workers.dev';
 
 const KOREAN_VOICES = [
   { id: 'ko-KR-SunHiNeural', name: 'SunHi — женский, живой (рекомендуется)' },
   { id: 'ko-KR-InJoonNeural', name: 'InJoon — мужской, спокойный' },
-  { id: 'ko-KR-HyunsuMultilingualNeural', name: 'Hyunsu — мужской, выразительный' },
-  { id: 'google-ko', name: 'Google TTS — женский (запасной)' }
+  { id: 'ko-KR-HyunsuMultilingualNeural', name: 'Hyunsu — мужской, выразительный' }
 ];
 
 let currentAudio = null;
@@ -139,18 +138,55 @@ async function fetchAudioUrl(text, voiceId, ratePercent) {
   const key = `${voiceId}|${ratePercent}|${text}`;
   if (ttsCache.has(key)) return ttsCache.get(key);
 
-  const res = await fetch(TTS_PROXY_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
+  const rateStr = (ratePercent >= 0 ? '+' : '') + ratePercent + '%';
+  const base = TTS_PROXY_URL.replace(/\/$/, '');
+  let res = null;
+
+  // 1) Пробуем POST /tts с JSON
+  try {
+    res = await fetch(`${base}/tts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, voice: voiceId, rate: rateStr })
+    });
+  } catch {}
+
+  // 2) Если POST не сработал (404/405/400) — пробуем GET /tts?text=...&voice=...&rate=...
+  if (!res || !res.ok) {
+    const params = new URLSearchParams({
       text,
       voice: voiceId,
-      rate: (ratePercent >= 0 ? '+' : '') + ratePercent + '%'
-    })
-  });
+      rate: rateStr
+    });
+    try {
+      res = await fetch(`${base}/tts?${params.toString()}`, { method: 'GET' });
+    } catch {
+      throw new Error('TTS proxy network error');
+    }
+  }
+
   if (!res.ok) throw new Error('TTS proxy error: ' + res.status);
 
+  const ct = (res.headers.get('content-type') || '').toLowerCase();
+  if (ct.includes('application/json')) {
+    const data = await res.json();
+    if (data.audio) {
+      const bin = atob(data.audio);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const blob = new Blob([bytes], { type: 'audio/mpeg' });
+      const url = URL.createObjectURL(blob);
+      ttsCache.set(key, url);
+      return url;
+    }
+    if (data.url) {
+      ttsCache.set(key, data.url);
+      return data.url;
+    }
+  }
+
   const blob = await res.blob();
+  if (blob.size < 100) throw new Error('Empty audio');
   const url = URL.createObjectURL(blob);
   ttsCache.set(key, url);
   return url;
@@ -208,7 +244,6 @@ async function speak(text, lang = 'ko-KR', opts = {}) {
 
   try {
     if (isSyllableList) {
-      // Читаем по одному слогу/букве с паузой
       for (let i = 0; i < parts.length; i++) {
         if (runId !== speechRunId) return;
         const token = parts[i];
@@ -855,7 +890,6 @@ function viewDictionary() {
       </div>
     </div>`;
 
-  // Подборки уроков
   const packsList = document.getElementById('packs-list');
   if (!lessonPacks.length) packsList.innerHTML = '<p style="color:var(--text-muted);">Пока нет подборок со словами.</p>';
   else lessonPacks.forEach(p => {
@@ -882,7 +916,6 @@ function viewDictionary() {
     sel.innerHTML = html;
   }
 
-  // Рендер формы в зависимости от выбранной вкладки
   const formArea = document.getElementById('dict-form-area');
 
   function renderAddForm() {
@@ -980,7 +1013,6 @@ function viewDictionary() {
 
   renderAddForm();
 
-  // Список наборов
   const setsList = document.getElementById('custom-sets-list');
   if (!customSets.length) {
     setsList.innerHTML = '<p style="color:var(--text-muted);">Наборов пока нет. Создай первый на вкладке «Создать набор слов».</p>';
@@ -1007,7 +1039,6 @@ function viewDictionary() {
     });
   }
 
-  // Список слов
   const wordsList = document.getElementById('custom-words-list');
   if (!customWords.length) {
     wordsList.innerHTML = '<p style="color:var(--text-muted);">Ты ещё не добавил(а) свои слова.</p>';
@@ -1253,6 +1284,7 @@ function hideLoader() {
   const loader = document.getElementById('loader'); if (!loader) return;
   setTimeout(() => { loader.classList.add('hidden'); setTimeout(() => loader.remove(), 500); }, 850);
 }
+
 // ============ НАСТРОЙКИ ОЗВУЧКИ ============
 function renderSpeechSettingsCard() {
   const st = Progress.get();
@@ -1354,5 +1386,6 @@ function bindSpeechSettings() {
   const testPhraseBtn = card.querySelector('#speech-test-phrase');
   if (testPhraseBtn) testPhraseBtn.onclick = () => speak('안녕하세요', 'ko-KR', { forceNormal: true });
 }
+
 window.addEventListener('hashchange', route);
 window.addEventListener('DOMContentLoaded', () => { initTheme(); route(); hideLoader(); });

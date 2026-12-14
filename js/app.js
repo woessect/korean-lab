@@ -105,34 +105,98 @@ function recordSessionStats(mode, correct, total) {
   return score;
 }
 
-// ============ TTS & SPEECH ============
+// ============ TTS & SPEECH (Edge TTS через Cloudflare Worker) ============
+const TTS_PROXY_URL = 'https://korean-tts-proxy.igisiver.workers.dev/';
+
+const KOREAN_VOICES = [
+  { id: 'ko-KR-SunHiNeural', name: 'SunHi — женский, живой (рекомендуется)' },
+  { id: 'ko-KR-InJoonNeural', name: 'InJoon — мужской, спокойный' },
+  { id: 'ko-KR-HyunsuMultilingualNeural', name: 'Hyunsu — мужской, выразительный' },
+  { id: 'google-ko', name: 'Google TTS — женский (запасной)' }
+];
+
+let currentAudio = null;
 let speechRunId = 0;
 let speechTimers = [];
+const ttsCache = new Map(); // ключ: voice|rate|text -> blob URL
 
 function clearSpeechTimers() {
   speechRunId++;
   speechTimers.forEach(t => clearTimeout(t));
   speechTimers = [];
+  if (currentAudio) {
+    try { currentAudio.pause(); } catch {}
+    currentAudio = null;
+  }
 }
 
-function getKoreanVoices() {
-  if (!window.speechSynthesis) return [];
-  return (speechSynthesis.getVoices() || []).filter(v => (v.lang || '').toLowerCase().startsWith('ko'));
+function rateMultiplierToEdgePercent(rate) {
+  // 0.6 -> -40%, 0.8 -> -20%, 1.0 -> +0%, 1.2 -> +20%
+  return Math.round((Number(rate) - 1) * 100);
 }
 
-function speak(text, lang = 'ko-KR', opts = {}) {
-  if (!window.speechSynthesis || !text) return;
+async function fetchAudioUrl(text, voiceId, ratePercent) {
+  const key = `${voiceId}|${ratePercent}|${text}`;
+  if (ttsCache.has(key)) return ttsCache.get(key);
+
+  const res = await fetch(TTS_PROXY_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      text,
+      voice: voiceId,
+      rate: (ratePercent >= 0 ? '+' : '') + ratePercent + '%'
+    })
+  });
+  if (!res.ok) throw new Error('TTS proxy error: ' + res.status);
+
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  ttsCache.set(key, url);
+  return url;
+}
+
+function playUrl(url, runId) {
+  return new Promise((resolve) => {
+    if (runId !== speechRunId) { resolve(false); return; }
+    if (currentAudio) { try { currentAudio.pause(); } catch {} }
+    const audio = new Audio(url);
+    currentAudio = audio;
+    let finished = false;
+    const done = (ok) => {
+      if (finished) return;
+      finished = true;
+      resolve(ok);
+    };
+    audio.onended = () => done(true);
+    audio.onerror = () => done(false);
+    audio.play().catch(() => done(false));
+  });
+}
+
+function fallbackWebSpeech(text, rate, runId) {
+  if (!window.speechSynthesis) return;
+  if (runId !== speechRunId) return;
+  try {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ko-KR';
+    u.rate = Number(rate) || 0.85;
+    window.speechSynthesis.speak(u);
+  } catch {}
+}
+
+async function speak(text, lang = 'ko-KR', opts = {}) {
+  if (!text || !String(text).trim()) return;
   clearSpeechTimers();
   const runId = speechRunId;
-  speechSynthesis.cancel();
 
   const st = Progress.get();
   if (!st.settings) st.settings = {};
-  const rate = Math.max(0.5, Math.min(1.5, Number(opts.rate || st.settings.speechRate || 0.8)));
-  const syllablePause = Number(opts.pause ?? st.settings.syllablePause ?? 480);
-  const voiceURI = opts.voiceURI !== undefined ? opts.voiceURI : (st.settings.speechVoice || '');
-  const voices = window.speechSynthesis.getVoices() || [];
-  const voice = voiceURI ? voices.find(v => v.voiceURI === voiceURI) : null;
+
+  const voiceId = opts.voice || st.settings.speechVoice || 'ko-KR-SunHiNeural';
+  const rate = Number(opts.rate || st.settings.speechRate || 0.8);
+  const pause = Number(opts.pause ?? st.settings.syllablePause ?? 480);
+  const ratePercent = rateMultiplierToEdgePercent(rate);
 
   const str = String(text).trim();
   const parts = str.split(/\s+/).filter(Boolean);
@@ -142,42 +206,57 @@ function speak(text, lang = 'ko-KR', opts = {}) {
       return cleaned.length > 0 && [...cleaned].length <= 2;
     });
 
-  if (isSyllableList) {
-    let idx = 0;
-    function speakNext() {
-      if (runId !== speechRunId || idx >= parts.length) return;
-      const token = parts[idx++];
-      const u = new SpeechSynthesisUtterance(token);
-      u.lang = lang;
-      u.rate = rate;
-      if (voice) u.voice = voice;
-
-      let done = false;
-      const nextStep = () => {
-        if (done || runId !== speechRunId) return;
-        done = true;
-        const t = setTimeout(speakNext, syllablePause);
-        speechTimers.push(t);
-      };
-      u.onend = nextStep;
-      u.onerror = nextStep;
-      speechSynthesis.speak(u);
-      const fallback = setTimeout(nextStep, 1400 + syllablePause);
-      speechTimers.push(fallback);
+  try {
+    if (isSyllableList) {
+      // Читаем по одному слогу/букве с паузой
+      for (let i = 0; i < parts.length; i++) {
+        if (runId !== speechRunId) return;
+        const token = parts[i];
+        let url;
+        try {
+          url = await fetchAudioUrl(token, voiceId, ratePercent);
+        } catch {
+          fallbackWebSpeech(token, rate, runId);
+          await new Promise(r => setTimeout(r, 650 + pause));
+          continue;
+        }
+        if (runId !== speechRunId) return;
+        await playUrl(url, runId);
+        if (i < parts.length - 1 && runId === speechRunId) {
+          await new Promise(resolve => {
+            const t = setTimeout(resolve, pause);
+            speechTimers.push(t);
+          });
+        }
+      }
+    } else {
+      let url;
+      try {
+        url = await fetchAudioUrl(str, voiceId, ratePercent);
+      } catch {
+        fallbackWebSpeech(str, rate, runId);
+        return;
+      }
+      if (runId !== speechRunId) return;
+      await playUrl(url, runId);
     }
-    speakNext();
-  } else {
-    const u = new SpeechSynthesisUtterance(str);
-    u.lang = lang;
-    u.rate = rate;
-    if (voice) u.voice = voice;
-    speechSynthesis.speak(u);
+  } catch (e) {
+    console.warn('speak failed:', e);
+    fallbackWebSpeech(str, rate, runId);
   }
 }
+
 function listenSpeech(onResult) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { alert('Распознавание речи работает в Chrome / Edge. Можно нажать «Я произнёс(ла)» для самопроверки.'); onResult(null); return; }
-  const rec = new SR(); rec.lang = 'ko-KR'; rec.interimResults = false; rec.maxAlternatives = 1;
+  if (!SR) {
+    alert('Распознавание речи работает в Chrome / Edge. Можно нажать «Я произнёс(ла)» для самопроверки.');
+    onResult(null);
+    return;
+  }
+  const rec = new SR();
+  rec.lang = 'ko-KR';
+  rec.interimResults = false;
+  rec.maxAlternatives = 1;
   rec.onresult = (e) => onResult(e.results[0][0].transcript.trim());
   rec.onerror = () => onResult(null);
   try { rec.start(); } catch { onResult(null); }
@@ -1180,16 +1259,17 @@ function renderSpeechSettingsCard() {
   if (!st.settings) st.settings = {};
   const rate = Number(st.settings.speechRate ?? 0.8);
   const pause = Number(st.settings.syllablePause ?? 480);
-  const voiceURI = st.settings.speechVoice || '';
-  const koVoices = getKoreanVoices();
+  const voiceId = st.settings.speechVoice || 'ko-KR-SunHiNeural';
 
-  const voiceOptions = `<option value="">Системный голос по умолчанию</option>` +
-    koVoices.map(v => `<option value="${v.voiceURI}" ${v.voiceURI === voiceURI ? 'selected' : ''}>${escapeHtml(v.name)} (${v.lang})</option>`).join('');
+  const voiceOptions = KOREAN_VOICES.map(v =>
+    `<option value="${v.id}" ${v.id === voiceId ? 'selected' : ''}>${escapeHtml(v.name)}</option>`
+  ).join('');
 
   const rateBtns = [
     { v: 0.6, label: '0.6x медленно' },
     { v: 0.8, label: '0.8x обычно' },
-    { v: 1.0, label: '1.0x быстро' }
+    { v: 1.0, label: '1.0x обычно+' },
+    { v: 1.2, label: '1.2x быстро' }
   ].map(r => `<button type="button" class="btn ${Math.abs(rate - r.v) < 0.05 ? '' : 'ghost'}" data-rate="${r.v}" style="padding:6px 12px; font-size:0.85rem;">${r.label}</button>`).join('');
 
   const pauseBtns = [300, 480, 700].map(p =>
@@ -1198,21 +1278,20 @@ function renderSpeechSettingsCard() {
 
   return `
     <div class="card" id="speech-settings-card">
-      <h3>Настройки озвучки (голос и скорость)</h3>
+      <h3>Настройки озвучки (голос, скорость, пауза)</h3>
       <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:12px;">
-        Когда в задании несколько слогов через пробел (например, «가 냐 더 며 비»), они читаются по одному с паузой. Здесь можно выбрать голос, скорость и длину паузы.
+        Используются живые нейронные голоса Microsoft Edge TTS. Если в задании несколько слогов через пробел (например, «가 냐 더 며 비»), они читаются по одному с паузой.
       </p>
       <div style="display:flex; flex-direction:column; gap:12px;">
         <div>
-          <div style="font-weight:600; font-size:0.92rem; margin-bottom:6px;">Голос (кто читает):</div>
+          <div style="font-weight:600; font-size:0.92rem; margin-bottom:6px;">Голос:</div>
           <select class="exercise-input" id="speech-voice-select" style="max-width:420px;">${voiceOptions}</select>
-          ${koVoices.length === 0 ? `<div class="transcription-hint" style="margin-top:4px;">В этом браузере не найдено корейских голосов (ko-KR). Будет использован системный голос. Лучше всего работает в Chrome / Edge.</div>` : ''}
         </div>
         <div>
           <div style="font-weight:600; font-size:0.92rem; margin-bottom:6px;">Скорость речи:</div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
             ${rateBtns}
-            <span id="speech-rate-val" style="color:var(--text-muted); font-size:0.88rem; margin-left:4px;">${rate.toFixed(2)}x</span>
+            <span id="speech-rate-val" style="color:var(--text-muted); font-size:0.88rem; margin-left:4px;">${rate.toFixed(1)}x</span>
           </div>
         </div>
         <div>
@@ -1222,8 +1301,9 @@ function renderSpeechSettingsCard() {
             <span id="speech-pause-val" style="color:var(--text-muted); font-size:0.88rem; margin-left:4px;">${pause} мс</span>
           </div>
         </div>
-        <div>
-          <button type="button" class="btn" id="speech-test-btn">🔊 Проверить: 가 냐 더 며 비</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn" id="speech-test-list">🔊 Проверить слоги: 가 냐 더 며 비</button>
+          <button type="button" class="btn ghost" id="speech-test-phrase">🔊 Проверить фразу: 안녕하세요</button>
         </div>
       </div>
     </div>`;
@@ -1240,6 +1320,7 @@ function bindSpeechSettings() {
     voiceSel.onchange = () => {
       st.settings.speechVoice = voiceSel.value;
       saveState();
+      speak('안녕하세요');
     };
   }
 
@@ -1251,7 +1332,7 @@ function bindSpeechSettings() {
         b.classList.toggle('ghost', Math.abs(st.settings.speechRate - Number(b.dataset.rate)) >= 0.05);
       });
       const val = card.querySelector('#speech-rate-val');
-      if (val) val.textContent = st.settings.speechRate.toFixed(2) + 'x';
+      if (val) val.textContent = st.settings.speechRate.toFixed(1) + 'x';
     };
   });
 
@@ -1267,20 +1348,11 @@ function bindSpeechSettings() {
     };
   });
 
-  const testBtn = card.querySelector('#speech-test-btn');
-  if (testBtn) testBtn.onclick = () => speak('가 냐 더 며 비');
-}
-if (window.speechSynthesis) {
-  window.speechSynthesis.onvoiceschanged = () => {
-    if (location.hash.startsWith('#/progress')) {
-      const old = document.getElementById('speech-settings-card');
-      if (old) {
-        old.insertAdjacentHTML('afterend', renderSpeechSettingsCard());
-        old.remove();
-        bindSpeechSettings();
-      }
-    }
-  };
+  const testListBtn = card.querySelector('#speech-test-list');
+  if (testListBtn) testListBtn.onclick = () => speak('가 냐 더 며 비');
+
+  const testPhraseBtn = card.querySelector('#speech-test-phrase');
+  if (testPhraseBtn) testPhraseBtn.onclick = () => speak('안녕하세요', 'ko-KR', { forceNormal: true });
 }
 window.addEventListener('hashchange', route);
 window.addEventListener('DOMContentLoaded', () => { initTheme(); route(); hideLoader(); });

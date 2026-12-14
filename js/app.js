@@ -137,70 +137,16 @@ async function fetchAudioUrl(text, voiceId, ratePercent) {
   const key = `${voiceId}|${ratePercent}|${text}`;
   if (ttsCache.has(key)) return ttsCache.get(key);
 
-  const rateStr = (ratePercent >= 0 ? '+' : '') + ratePercent + '%';
-  const rateNum = Math.max(0.5, Math.min(1.5, 1 + ratePercent / 100));
   const base = TTS_PROXY_URL.replace(/\/$/, '');
-  let res = null;
+  const payload = { text, voice: voiceId }; // только text и voice
 
-  const payload = {
-    text,
-    input: text,
-    voice: voiceId,
-    rate: rateStr,
-    speed: rateNum,
-    ratePercent,
-    pitch: '+0Hz'
-  };
-
-  try {
-    res = await fetch(`${base}/tts`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Cache-Control': 'no-cache'
-      },
-      body: JSON.stringify(payload)
-    });
-  } catch {}
-
-  if (!res || !res.ok) {
-    const params = new URLSearchParams({
-      text,
-      input: text,
-      voice: voiceId,
-      rate: rateStr,
-      speed: String(rateNum),
-      _: String(Date.now())
-    });
-    try {
-      res = await fetch(`${base}/tts?${params.toString()}`, {
-        method: 'GET',
-        cache: 'no-store'
-      });
-    } catch {
-      throw new Error('TTS proxy network error');
-    }
-  }
+  let res = await fetch(`${base}/tts`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
 
   if (!res.ok) throw new Error('TTS proxy error: ' + res.status);
-
-  const ct = (res.headers.get('content-type') || '').toLowerCase();
-  if (ct.includes('application/json')) {
-    const data = await res.json();
-    if (data.audio) {
-      const bin = atob(data.audio);
-      const bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      const blob = new Blob([bytes], { type: 'audio/mpeg' });
-      const url = URL.createObjectURL(blob);
-      ttsCache.set(key, url);
-      return url;
-    }
-    if (data.url) {
-      ttsCache.set(key, data.url);
-      return data.url;
-    }
-  }
 
   const blob = await res.blob();
   if (blob.size < 100) throw new Error('Empty audio');

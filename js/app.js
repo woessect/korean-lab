@@ -290,6 +290,14 @@ function getAllRealWordEntries() {
   return out;
 }
 
+function getLessonLevelLabel(lessonId) {
+  for (let i = 0; i < (window.CURRICULUM?.levels?.length || 0); i++) {
+    const lvl = window.CURRICULUM.levels[i];
+    if (lvl.blocks.some(b => b.lessons.includes(lessonId))) return `${i}급`;
+  }
+  return '';
+}
+
 function getLessonQuizExercises(lesson) {
   const list = [];
   lesson.steps.forEach((step, sIdx) => {
@@ -425,7 +433,7 @@ function viewHome() {
     <div class="card">
       <h2>Быстрые разделы</h2>
       <div class="quick-grid">
-        <a class="quick-card" href="#/course"><div class="q-title">📚 Уроки</div><div class="q-desc">Хангыль и уровни 1–6</div></a>
+        <a class="quick-card" href="#/course"><div class="q-title">📚 Уроки</div><div class="q-desc">Хангыль и 0급–6급</div></a>
         <a class="quick-card" href="#/practice"><div class="q-title">🎮 Практика слов</div><div class="q-desc">6 режимов тренировки</div></a>
         <a class="quick-card" href="#/grammar"><div class="q-title">📖 Грамматика</div><div class="q-desc">Схемы и примеры</div></a>
         <a class="quick-card" href="#/dictionary"><div class="q-title">🗂 Мой словарь</div><div class="q-desc">Карточки и наборы</div></a>
@@ -487,14 +495,18 @@ function viewLesson(lessonId) {
   const hasWords = lessonHasRealWords(lessonId);
   const romAllowed = showRomaja() && lesson.transcription;
   const quizCount = buildLessonQuizQuestions(lesson).length;
+  const levelLabel = getLessonLevelLabel(lessonId);
 
   app.innerHTML = `
     <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
       <a href="#/course" style="color:var(--text-muted); text-decoration:none;">← Все уроки</a>
       ${hasWords ? `<a class="btn ghost" href="#/vocab-study/lesson/${lessonId}" style="padding:6px 12px; font-size:0.85rem;">🗂 Повторить слова урока</a>` : ''}
     </div>
-    <h1 style="margin-top:8px;">${lesson.title}</h1>
-    <p style="color:var(--text-muted); margin-bottom:16px;">${lesson.description || ''}</p>
+    <div style="display:flex; align-items:center; gap:10px; margin-top:8px; flex-wrap:wrap;">
+      <h1 style="margin:0;">${lesson.title}</h1>
+      ${levelLabel ? `<span class="badge">${levelLabel}</span>` : ''}
+    </div>
+    <p style="color:var(--text-muted); margin:8px 0 16px;">${lesson.description || ''}</p>
     <div id="content"></div>`;
   const content = document.getElementById('content');
 
@@ -619,6 +631,7 @@ function renderLessonRightRail(lesson, lessonId) {
   }
 
   const isDone = Progress.isLessonComplete(lessonId);
+  const levelLabel = getLessonLevelLabel(lessonId);
 
   function renderTocItems(sec) {
     if (sec.locked) {
@@ -654,7 +667,7 @@ function renderLessonRightRail(lesson, lessonId) {
       <div class="toc-head">
         <div>
           <h4 style="margin-bottom:2px;">Содержание урока</h4>
-          <div style="font-size:0.82rem; color:var(--text-muted);">${lesson.title}</div>
+          <div style="font-size:0.82rem; color:var(--text-muted);">${levelLabel ? levelLabel + ' · ' : ''}${lesson.title}</div>
         </div>
         <span class="badge ${isDone ? 'done' : ''}">${isDone ? '✓' : 'урок'}</span>
       </div>
@@ -750,7 +763,7 @@ function viewGrammar() {
     <div class="filter-row">
       <input class="exercise-input" id="g-search" placeholder="Найти грамматику (например, 은/는)" style="flex:1; min-width:200px;">
       <select class="exercise-input" id="g-level" style="max-width:140px;">
-        <option value="all">Все уровни</option><option value="1">1급</option><option value="2">2급</option>
+        <option value="all">Все 급</option><option value="1">1급</option><option value="2">2급</option>
         <option value="3">3급</option><option value="4">4급</option><option value="5">5급</option><option value="6">6급</option>
       </select>
     </div><div class="grammar-grid" id="g-grid"></div>`;
@@ -882,7 +895,7 @@ function viewDictionary() {
     packsByLevel.forEach(group => {
       const levelHeader = document.createElement('div');
       levelHeader.style.margin = '14px 0 8px';
-      levelHeader.innerHTML = `<h3 style="margin:0; font-size:1.05rem;">${group.levelNum}급 — ${group.lvl.title}</h3>`;
+      levelHeader.innerHTML = `<h3 style="margin:0; font-size:1.05rem;">${group.levelNum}급</h3>`;
       packsList.appendChild(levelHeader);
 
       const grid = document.createElement('div');
@@ -891,7 +904,7 @@ function viewDictionary() {
         const pct = p.total ? Math.round((p.learned / p.total) * 100) : 0;
         const div = document.createElement('div'); div.className = 'pack-card';
         div.innerHTML = `<div class="pack-title">${p.title}</div>
-          <div class="pack-meta">${p.levelTitle} · изучено ${p.learned} из ${p.total}</div>
+          <div class="pack-meta">изучено ${p.learned} из ${p.total}</div>
           <div class="dash-bar"><div class="dash-bar-fill" style="width:${pct}%"></div></div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
             <a class="btn" href="#/vocab-study/${p.packId}" style="padding:6px 12px; font-size:0.85rem;">${p.learned > 0 ? 'Повторить' : 'Изучить'}</a>
@@ -1081,7 +1094,7 @@ let cabinetLevel = 'all';
 function viewProgress(levelParam) {
   const app = document.getElementById('app');
   if (levelParam) cabinetLevel = levelParam;
-  const levelTabs = [{ id:'all', title:'Все уровни' }, ...window.CURRICULUM.levels.map(l => ({ id:l.id, title:l.title }))];
+  const levelTabs = [{ id:'all', title:'Все' }, ...window.CURRICULUM.levels.map(l => ({ id:l.id, title:l.title }))];
   const selectedLevelObj = window.CURRICULUM.levels.find(l => l.id === cabinetLevel);
   const s = computeStats(cabinetLevel);
   const headerTitle = selectedLevelObj ? `${selectedLevelObj.title} · ${s.totalLessons ? s.progressPct + '% завершён' : 'Нет данных'}` : `Общий прогресс · ${s.progressPct}% завершён`;
@@ -1202,6 +1215,11 @@ function renderRightRail() {
   const avgScore = stats.sessions ? Math.round(stats.scoreSum / stats.sessions) : 0;
   const realEntries = getAllRealWordEntries();
   const daily = realEntries[0] || { ko:'안녕하세요', ru:'здравствуйте', rom:'annyeonghaseyo' };
+
+  const hash = (location.hash || '#/').slice(1);
+  const isProgressPage = hash === 'progress' || hash.startsWith('progress/');
+  const isPracticePage = hash === 'practice' || hash.startsWith('practice/');
+
   rail.innerHTML = `
     <div class="promo-card streak-card">
       <div class="streak-top"><div class="streak-flame">🔥</div><div><div class="streak-num">${stats.streak || 0}</div><div class="streak-label">Серия дней</div></div></div>
@@ -1209,9 +1227,10 @@ function renderRightRail() {
       <div class="dash-bar"><div class="dash-bar-fill" style="width:${avgScore}%"></div></div>
       <div class="week-dots">${['П','В','С','Ч','П','С','В'].map((d,i) => `<div class="week-dot ${stats.week?.[i] ? 'active' : ''}"><span></span>${d}</div>`).join('')}</div>
     </div>
-    <div class="promo-card"><h4>🎮 Практика слов</h4><p>Карточки, квиз, письмо, аудирование, пары и анаграмма.</p><a class="btn" href="#/practice" style="width:100%;">Начать практику →</a></div>
+    ${isPracticePage ? '' : `<div class="promo-card"><h4>🎮 Практика слов</h4><p>Карточки, квиз, письмо, аудирование, пары и анаграмма.</p><a class="btn" href="#/practice" style="width:100%;">Начать практику →</a></div>`}
     <div class="promo-card"><h4>📌 Слово дня</h4><div style="font-size:1.4rem; font-weight:800;">${daily.ko}</div>${showRomaja() && daily.rom ? `<div class="transcription-hint">${daily.rom}</div>` : ''}<p style="margin-bottom:6px;">${daily.ru}</p></div>
-    <div class="promo-card"><h4>📊 Твой прогресс</h4><p>Уроки: ${s.doneLessons}/${s.totalLessons}<br>Слова: ${s.doneWords}/${s.totalWords}</p><a class="btn ghost" href="#/progress" style="width:100%;">Мой кабинет</a></div>`;
+    ${isProgressPage ? '' : `<div class="promo-card"><h4>📊 Твой прогресс</h4><p>Уроки: ${s.doneLessons}/${s.totalLessons}<br>Слова: ${s.doneWords}/${s.totalWords}</p><a class="btn ghost" href="#/progress" style="width:100%;">Мой кабинет</a></div>`}
+  `;
 }
 
 // ============ ROUTER ============

@@ -3,7 +3,7 @@ const STORAGE_KEY = 'korean-progress-v1';
 const DEFAULT = {
   wordsLearned: [], lessonsCompleted: [], exercisesCompleted: [], customWords: [], customPacks: [], packsStudied: [],
   settings: { showRomaja: true, speechVoice: 'ko-KR-SunHiNeural', speechRate: 0.8, syllablePause: 150 },
-  stats: { sessions:0, scoreSum:0, bestScore:0, streak:0, lastDate:null, lastWeekStart:null, week:[false,false,false,false,false,false,false], modes:{} }
+  stats: { sessions:0, scoreSum:0, bestScore:0, bestStreak:0, streak:0, lastDate:null, lastWeekStart:null, week:[false,false,false,false,false,false,false], modes:{} }
 };
 
 function loadState() {
@@ -104,6 +104,7 @@ function recordSessionStats(mode, correct, total) {
   const weekStart = `${monday.getFullYear()}-${pad(monday.getMonth()+1)}-${pad(monday.getDate())}`;
   if (stats.lastWeekStart !== weekStart) { stats.lastWeekStart = weekStart; stats.week = [false,false,false,false,false,false,false]; }
   stats.week[dayIdx] = true;
+  stats.bestStreak = Math.max(stats.bestStreak || 0, stats.streak || 0);
   saveState();
   return score;
 }
@@ -1124,7 +1125,7 @@ function viewProgress(levelParam) {
       <div class="dash-bar" style="margin-bottom:4px;"><div class="dash-bar-fill" style="width:${avg}%"></div></div>
       <div class="a-meta">${m.sessions} сессий · лучший ${m.best || 0}%</div></div></div>`;
   }).join('');
-  app.innerHTML = `<h1>Мой кабинет</h1>
+  app.innerHTML = `<h1>Прогресс</h1>
     <div class="level-tabs" id="level-tabs">${levelTabs.map(t => `<button class="level-tab ${t.id === cabinetLevel ? 'active' : ''}" data-lvl="${t.id}">${t.title}</button>`).join('')}</div>
     <div class="dash-top-row" style="margin-bottom:8px;"><h2 style="margin:0;">${headerTitle}</h2><div class="dash-time">🕒 ${formatMinutes(s.totalRemMin)}</div></div>
     <div class="dash-bar" style="height:12px; margin-bottom:18px;"><div class="dash-bar-fill" style="width:${s.totalLessons ? s.progressPct : 0}%"></div></div>
@@ -1142,36 +1143,9 @@ function viewProgress(levelParam) {
         <div class="stat"><div class="value">${stats.bestScore || 0}%</div><div class="label">Лучший балл</div></div>
       </div>
       <div class="activity-list">${activityRows || '<p style="color:var(--text-muted);">Пока нет пройденных тренировок.</p>'}</div>
-    </div>
-    <div class="card"><h3>Настройки отображения</h3>
-      <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:12px;">Транскрипция (романдзи) помогает на старте, но может мешать произношению. При желании отключи её.</p>
-      <button class="btn ghost" id="cab-romaja-btn">${showRomaja() ? '🔤 Транскрипция: Вкл (скрыть)' : '🔤 Транскрипция: Выкл (показать)'}</button>
-    </div>
-    <div class="card"><h3>Сохранение прогресса</h3>
-      <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:12px;">Прогресс хранится в этом браузере. Чтобы перенести его на другое устройство, скачай файл и загрузи там.</p>
-      <div style="display:flex; gap:10px; flex-wrap:wrap;">
-        <button class="btn ghost" id="export-btn">⬇ Скачать прогресс</button>
-        <label class="btn ghost" style="cursor:pointer;">⬆ Загрузить прогресс<input type="file" id="import-input" accept="application/json" style="display:none;"></label>
-        <button class="btn ghost" id="reset-btn" style="color:var(--error); border-color:var(--error);">Сбросить прогресс</button>
-      </div></div>`;
+      <div style="margin-top:12px;"><a class="btn ghost" href="#/streak">Подробнее о серии →</a></div>
+    </div>`;
   app.querySelectorAll('.level-tab').forEach(btn => btn.onclick = () => { cabinetLevel = btn.dataset.lvl; viewProgress(); });
-  app.querySelector('#cab-romaja-btn').onclick = () => toggleRomaja();
-  app.querySelector('#reset-btn').onclick = () => { if (confirm('Удалить весь прогресс?')) { Progress.reset(); viewProgress(); } };
-  app.querySelector('#export-btn').onclick = () => {
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type:'application/json' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'korean-progress.json'; a.click();
-  };
-  app.querySelector('#import-input').onchange = (e) => {
-    const file = e.target.files[0]; if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try { const data = JSON.parse(reader.result); state = loadStateFrom(data); saveState(); viewProgress(); }
-      catch { alert('Не удалось прочитать файл.'); }
-    };
-    reader.readAsText(file);
-  };
-  app.insertAdjacentHTML('beforeend', renderSpeechSettingsCard());
-  bindSpeechSettings();
   renderRightRail();
 }
 function loadStateFrom(data) {
@@ -1219,17 +1193,19 @@ function renderRightRail() {
   const path = (location.hash || '#/').replace(/^#\/?/, '');
   const isProgressPage = path === 'progress' || path.startsWith('progress/');
   const isPracticePage = path === 'practice' || path.startsWith('practice/');
+  const isStreakPage = path === 'streak';
 
   rail.innerHTML = `
-    <div class="promo-card streak-card">
+    <a href="#/streak" class="promo-card streak-card" style="display:block; text-decoration:none; color:inherit; ${isStreakPage ? 'pointer-events:none;' : ''}">
       <div class="streak-top"><div class="streak-flame">🔥</div><div><div class="streak-num">${stats.streak || 0}</div><div class="streak-label">Серия дней</div></div></div>
       <div class="streak-avg-row"><span>Средний балл</span><b>${avgScore}%</b></div>
       <div class="dash-bar"><div class="dash-bar-fill" style="width:${avgScore}%"></div></div>
       <div class="week-dots">${['П','В','С','Ч','П','С','В'].map((d,i) => `<div class="week-dot ${stats.week?.[i] ? 'active' : ''}"><span></span>${d}</div>`).join('')}</div>
-    </div>
+      ${isStreakPage ? '' : '<div style="margin-top:8px; font-size:0.85rem; opacity:0.8;">Подробнее о серии →</div>'}
+    </a>
     ${isPracticePage ? '' : `<div class="promo-card"><h4>🎮 Практика слов</h4><p>Карточки, квиз, письмо, аудирование, пары и анаграмма.</p><a class="btn" href="#/practice" style="width:100%;">Начать практику →</a></div>`}
     <div class="promo-card"><h4>📌 Слово дня</h4><div style="font-size:1.4rem; font-weight:800;">${daily.ko}</div>${showRomaja() && daily.rom ? `<div class="transcription-hint">${daily.rom}</div>` : ''}<p style="margin-bottom:6px;">${daily.ru}</p></div>
-    ${isProgressPage ? '' : `<div class="promo-card"><h4>📊 Твой прогресс</h4><p>Уроки: ${s.doneLessons}/${s.totalLessons}<br>Слова: ${s.doneWords}/${s.totalWords}</p><a class="btn ghost" href="#/progress" style="width:100%;">Мой кабинет</a></div>`}
+    ${isProgressPage ? '' : `<div class="promo-card"><h4>📊 Твой прогресс</h4><p>Уроки: ${s.doneLessons}/${s.totalLessons}<br>Слова: ${s.doneWords}/${s.totalWords}</p><a class="btn ghost" href="#/progress" style="width:100%;">Открыть прогресс</a></div>`}
   `;
 }
 
@@ -1253,6 +1229,8 @@ function route() {
   else if (view === 'grammar') viewGrammar();
   else if (view === 'dictionary') viewDictionary();
   else if (view === 'progress') viewProgress(a1);
+  else if (view === 'settings') viewSettings();
+  else if (view === 'streak') viewStreak();
   else if (view === 'topik') viewTopik();
   else if (view === 'references') viewReferences();
   else app.innerHTML = '<p>Страница не найдена. <a href="#/">На главную</a></p>';

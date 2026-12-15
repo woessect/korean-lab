@@ -889,6 +889,56 @@ function viewDictionary() {
       <div class="stat"><div class="value">${customSets.length}</div><div class="label">Моих наборов</div></div>
     </div></div>
 
+        <div class="card">
+      <h3 style="margin-bottom:8px;">📖 Как читать пометки у слов?</h3>
+      <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:14px;">
+        Некоторые корейские слова имеют пометки, которые помогают понять,
+        в каких ситуациях их лучше использовать.
+      </p>
+
+      <div style="display:grid; gap:12px;">
+
+        <div>
+          <span class="badge">Нейтральное</span>
+          <p style="font-size:0.88rem; color:var(--text-muted); margin:5px 0 0;">
+            Обычное слово, которое подходит для большинства повседневных ситуаций.
+          </p>
+        </div>
+
+        <div>
+          <span class="badge">Вежливое</span>
+          <p style="font-size:0.88rem; color:var(--text-muted); margin:5px 0 0;">
+            Вежливая форма, подходящая для общения с незнакомыми людьми,
+            старшими и в официальных ситуациях.
+          </p>
+        </div>
+
+        <div>
+          <span class="badge">Неформальное</span>
+          <p style="font-size:0.88rem; color:var(--text-muted); margin:5px 0 0;">
+            Используется в общении с друзьями, близкими и людьми, с которыми
+            допустима неформальная речь. Само по себе не означает грубость.
+          </p>
+        </div>
+
+        <div>
+          <span class="badge">Разговорное</span>
+          <p style="font-size:0.88rem; color:var(--text-muted); margin:5px 0 0;">
+            Часто встречается в повседневной устной речи.
+          </p>
+        </div>
+
+        <div>
+          <span class="badge" style="background:var(--error); color:white;">Грубое</span>
+          <p style="font-size:0.88rem; color:var(--text-muted); margin:5px 0 0;">
+            Может звучать резко или невежливо. Следует избегать таких выражений
+            при общении с незнакомыми людьми и старшими.
+          </p>
+        </div>
+
+      </div>
+    </div>
+
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
         <h2 style="margin:0;">Подборки слов по урокам</h2>

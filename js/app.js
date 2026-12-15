@@ -1216,9 +1216,9 @@ function renderRightRail() {
   const realEntries = getAllRealWordEntries();
   const daily = realEntries[0] || { ko:'안녕하세요', ru:'здравствуйте', rom:'annyeonghaseyo' };
 
-  const hash = (location.hash || '#/').slice(1);
-  const isProgressPage = hash === 'progress' || hash.startsWith('progress/');
-  const isPracticePage = hash === 'practice' || hash.startsWith('practice/');
+  const path = (location.hash || '#/').replace(/^#\/?/, '');
+  const isProgressPage = path === 'progress' || path.startsWith('progress/');
+  const isPracticePage = path === 'practice' || path.startsWith('practice/');
 
   rail.innerHTML = `
     <div class="promo-card streak-card">

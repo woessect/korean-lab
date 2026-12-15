@@ -277,8 +277,10 @@ function renderVocabStudyWizard(packId) {
   const lessonObj = lessonId ? window.LESSONS?.[lessonId] : null;
   const st = Progress.get();
   let packTitle = 'Изучение слов';
-  if (isLessonPack) packTitle = lessonObj ? `Слова к уроку: ${lessonObj.title}` : 'Изучение слов';
-  else if (packId === 'custom') packTitle = 'Мои слова';
+  if (isLessonPack) {
+    const lIdx = window.CURRICULUM.levels.findIndex(l => l.blocks.some(b => b.lessons.includes(lessonId)));
+    packTitle = lessonObj ? `Слова к уроку: ${lIdx >= 0 ? lIdx + '급 · ' : ''}${lessonObj.title}` : 'Изучение слов';
+  } else if (packId === 'custom') packTitle = 'Мои слова';
   else if (packId === 'custom_unassigned') packTitle = 'Мои слова (без набора)';
   else if (packId.startsWith('custompack:')) {
     const pid = packId.slice('custompack:'.length);
@@ -337,11 +339,11 @@ const PRACTICE_MODES = [
 function buildPracticePacks() {
   const st = Progress.get();
   const packs = [{ id:'all', title:'Все слова курса', meta:'Все слова уроков и свои слова' }];
-  window.CURRICULUM.levels.forEach(lvl => lvl.blocks.forEach(blk => blk.lessons.forEach(lid => {
+  window.CURRICULUM.levels.forEach((lvl, lIdx) => lvl.blocks.forEach(blk => blk.lessons.forEach(lid => {
     const ids = window.lessonRealWordIds(lid);
     if (ids.length) {
       const lesson = window.LESSONS?.[lid];
-      packs.push({ id:'lesson:' + lid, title: lesson ? lesson.title : lid, meta:`${lvl.title} · ${ids.length} слов` });
+      packs.push({ id:'lesson:' + lid, title: `${lIdx}급 · ${lesson ? lesson.title : lid}`, meta:`${lvl.title} · ${ids.length} слов` });
     }
   })));
   const customWords = st.customWords || [];

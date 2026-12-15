@@ -788,7 +788,7 @@ function showGrammarModal(g) {
   document.body.appendChild(back);
 }
 
-// ============ СЛОВАРЬ: ЕДИНЫЙ БЛОК «МОИ СЛОВА И НАБОРЫ» ============
+// ============ СЛОВАРЬ: ПОДБОРКИ ПО УРОВНЯМ + СВОИ СЛОВА И НАБОРЫ ============
 let dictAddTab = 'word';
 let dictSelectedSetId = '';
 let dictLastError = '';
@@ -799,18 +799,31 @@ function viewDictionary() {
   const customSets = st.customPacks || [];
   const customWords = st.customWords || [];
 
-  const lessonPacks = [];
-  window.CURRICULUM.levels.forEach(lvl => lvl.blocks.forEach(blk => blk.lessons.forEach(lid => {
-    const ids = lessonRealWordIds(lid);
-    if (ids.length) {
+  const packsByLevel = [];
+  window.CURRICULUM.levels.forEach((lvl, lIdx) => {
+    const levelPacks = [];
+    lvl.blocks.forEach(blk => blk.lessons.forEach(lid => {
       const lesson = window.LESSONS?.[lid];
+      if (!lesson) return;
+      const ids = lessonRealWordIds(lid);
+      if (!ids.length) return;
       const learnedCount = ids.filter(id => st.wordsLearned.includes(id)).length;
-      lessonPacks.push({ packId:'lesson:' + lid, lessonId:lid, title:lesson ? lesson.title : lid, levelTitle:lvl.title, total:ids.length, learned:learnedCount });
+      levelPacks.push({
+        packId: 'lesson:' + lid,
+        lessonId: lid,
+        title: `${lIdx}급 · ${lesson.title}`,
+        levelTitle: lvl.title,
+        total: ids.length,
+        learned: learnedCount
+      });
+    }));
+    if (levelPacks.length) {
+      packsByLevel.push({ levelNum: lIdx, lvl, packs: levelPacks });
     }
-  })));
+  });
 
   const courseWordIds = new Set();
-  lessonPacks.forEach(p => lessonRealWordIds(p.lessonId).forEach(id => courseWordIds.add(id)));
+  packsByLevel.forEach(g => g.packs.forEach(p => lessonRealWordIds(p.lessonId).forEach(id => courseWordIds.add(id))));
   const learnedFromCourse = [...courseWordIds].filter(id => st.wordsLearned.includes(id)).length;
 
   app.innerHTML = `<h1>Мой словарь</h1>
@@ -828,7 +841,7 @@ function viewDictionary() {
           <a class="btn" href="#/vocab-study/all">Изучить все слова</a>
         </div>
       </div>
-      <div class="pack-list" id="packs-list"></div>
+      <div id="packs-list"></div>
     </div>
 
     <div class="card" id="my-words-unified">
@@ -863,19 +876,32 @@ function viewDictionary() {
     </div>`;
 
   const packsList = document.getElementById('packs-list');
-  if (!lessonPacks.length) packsList.innerHTML = '<p style="color:var(--text-muted);">Пока нет подборок со словами.</p>';
-  else lessonPacks.forEach(p => {
-    const pct = p.total ? Math.round((p.learned / p.total) * 100) : 0;
-    const div = document.createElement('div'); div.className = 'pack-card';
-    div.innerHTML = `<div class="pack-title">${p.title}</div>
-      <div class="pack-meta">${p.levelTitle} · изучено ${p.learned} из ${p.total}</div>
-      <div class="dash-bar"><div class="dash-bar-fill" style="width:${pct}%"></div></div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
-        <a class="btn" href="#/vocab-study/${p.packId}" style="padding:6px 12px; font-size:0.85rem;">${p.learned > 0 ? 'Повторить' : 'Изучить'}</a>
-        <a class="btn ghost" href="#/lesson/${p.lessonId}" style="padding:6px 12px; font-size:0.85rem;">К уроку</a>
-      </div>`;
-    packsList.appendChild(div);
-  });
+  if (!packsByLevel.length) {
+    packsList.innerHTML = '<p style="color:var(--text-muted);">Пока нет подборок со словами.</p>';
+  } else {
+    packsByLevel.forEach(group => {
+      const levelHeader = document.createElement('div');
+      levelHeader.style.margin = '14px 0 8px';
+      levelHeader.innerHTML = `<h3 style="margin:0; font-size:1.05rem;">${group.levelNum}급 — ${group.lvl.title}</h3>`;
+      packsList.appendChild(levelHeader);
+
+      const grid = document.createElement('div');
+      grid.className = 'pack-list';
+      group.packs.forEach(p => {
+        const pct = p.total ? Math.round((p.learned / p.total) * 100) : 0;
+        const div = document.createElement('div'); div.className = 'pack-card';
+        div.innerHTML = `<div class="pack-title">${p.title}</div>
+          <div class="pack-meta">${p.levelTitle} · изучено ${p.learned} из ${p.total}</div>
+          <div class="dash-bar"><div class="dash-bar-fill" style="width:${pct}%"></div></div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
+            <a class="btn" href="#/vocab-study/${p.packId}" style="padding:6px 12px; font-size:0.85rem;">${p.learned > 0 ? 'Повторить' : 'Изучить'}</a>
+            <a class="btn ghost" href="#/lesson/${p.lessonId}" style="padding:6px 12px; font-size:0.85rem;">К уроку</a>
+          </div>`;
+        grid.appendChild(div);
+      });
+      packsList.appendChild(grid);
+    });
+  }
 
   function fillSetSelect(sel, selectedId, includeCreate) {
     let html = `<option value="">Без набора</option>`;

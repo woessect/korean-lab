@@ -446,35 +446,66 @@ function viewHome() {
   const nextLesson = window.LESSONS?.[nextId];
   const realEntries = getAllRealWordEntries();
   const dailyWord = realEntries[0] || { ko:'안녕하세요', ru:'здравствуйте' };
-  const nextHref = lessonHasRealWords(nextId) && !Progress.isPackStudied('lesson:' + nextId) ? `#/vocab-study/lesson/${nextId}` : `#/lesson/${nextId}`;
+
+  const nextHref = lessonHasRealWords(nextId) && !Progress.isPackStudied('lesson:' + nextId)
+    ? `#/vocab-study/lesson/${nextId}`
+    : `#/lesson/${nextId}`;
+
   app.innerHTML = `
     <div class="welcome-row">
-      <div><h1 style="margin-bottom:2px;">Добро пожаловать 👋</h1>
-      <p style="color:var(--text-muted);">Твой курс корейского: хангыль → грамматика → TOPIK</p></div>
+      <div>
+        <h1 style="margin-bottom:2px;">Добро пожаловать 👋</h1>
+        <p style="color:var(--text-muted);">Твой курс корейского: хангыль → грамматика → TOPIK</p>
+      </div>
       <span class="badge">Курс</span>
     </div>
+
     <div class="hero-banner">
       <div>
         <div style="font-size:0.8rem; letter-spacing:1px; opacity:0.8;">ТЕКУЩИЙ ПРОГРЕСС</div>
         <h2>Продолжить обучение</h2>
         <p>${nextLesson ? nextLesson.title : 'Все уроки пройдены!'}</p>
-        <div style="margin-top:16px;"><a class="btn" href="${nextHref}" style="background:#fff; color:#1a2352;">${nextLesson ? 'Продолжить →' : 'Повторить'}</a></div>
+        <div style="margin-top:16px;">
+          <a class="btn" href="${nextHref}" style="background:#fff; color:#1a2352;">
+            ${nextLesson ? 'Продолжить →' : 'Повторить'}
+          </a>
+        </div>
       </div>
+
       <div>
         <div class="hero-stat">${s.doneWords} / ${s.totalWords}</div>
         <div style="opacity:0.8; font-size:0.9rem;">изучено слов</div>
-        <div style="margin-top:12px; font-size:0.85rem; opacity:0.85;">Уроки: ${s.doneLessons}/${s.totalLessons} · Прогресс: ${s.overallPct}%</div>
+        <div style="margin-top:12px; font-size:0.85rem; opacity:0.85;">
+          Уроки: ${s.doneLessons}/${s.totalLessons} · Прогресс: ${s.overallPct}%
+        </div>
       </div>
     </div>
+
     <div class="card">
       <h2>Быстрые разделы</h2>
       <div class="quick-grid">
-        <a class="quick-card" href="#/course"><div class="q-title">📚 Уроки</div><div class="q-desc">Хангыль и 0급–6급</div></a>
-        <a class="quick-card" href="#/practice"><div class="q-title">🎮 Практика слов</div><div class="q-desc">6 режимов тренировки</div></a>
-        <a class="quick-card" href="#/grammar"><div class="q-title">📖 Грамматика</div><div class="q-desc">Схемы и примеры</div></a>
-        <a class="quick-card" href="#/dictionary"><div class="q-title">🗂 Мой словарь</div><div class="q-desc">Карточки и наборы</div></a>
+        <a class="quick-card" href="#/course">
+          <div class="q-title">📚 Уроки</div>
+          <div class="q-desc">Хангыль и 0급–6급</div>
+        </a>
+
+        <a class="quick-card" href="#/practice">
+          <div class="q-title">🎮 Практика слов</div>
+          <div class="q-desc">6 режимов тренировки</div>
+        </a>
+
+        <a class="quick-card" href="#/grammar">
+          <div class="q-title">📖 Грамматика</div>
+          <div class="q-desc">Схемы и примеры</div>
+        </a>
+
+        <a class="quick-card" href="#/dictionary">
+          <div class="q-title">🗂 Мой словарь</div>
+          <div class="q-desc">Карточки и наборы</div>
+        </a>
       </div>
     </div>
+
     <div class="card">
       <h2>Тема дня</h2>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;">
@@ -485,8 +516,11 @@ function viewHome() {
         </div>
         <button class="btn ghost" id="speak-daily">🔊 Произнести</button>
       </div>
-    </div>`;
+    </div>
+  `;
+
   document.getElementById('speak-daily').onclick = () => speak(dailyWord.ko);
+
   renderRightRail();
 }
 
@@ -1000,7 +1034,7 @@ function viewDictionary() {
           <div class="pack-meta">изучено ${p.learned} из ${p.total}</div>
           <div class="dash-bar"><div class="dash-bar-fill" style="width:${pct}%"></div></div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
-            <a class="btn" href="#/vocab-study/lesson/${p.lessonId}" style="padding:6px 12px; font-size:0.85rem;">${p.learned > 0 ? 'Повторить' : 'Изучить'}</a>
+            <a class="btn" href="#/vocab-study/${p.packId}" style="padding:6px 12px; font-size:0.85rem;">${p.learned > 0 ? 'Повторить' : 'Изучить'}</a>
             <a class="btn ghost" href="#/lesson/${p.lessonId}" style="padding:6px 12px; font-size:0.85rem;">К уроку</a>
           </div>`;
         grid.appendChild(div);
@@ -1316,7 +1350,12 @@ function route() {
   else if (view === 'course') viewCourse();
   else if (view === 'lesson') viewLesson(a1);
   else if (view === 'lesson-quiz') viewLessonQuiz(a1);
-  else if (view === 'vocab-study') viewVocabStudy((a1 || 'all') + (a2 ? '/' + a2 : ''));
+  else if (view === 'vocab-study') {
+  const packId = a1 === 'lesson' && a2
+    ? `lesson:${a2}`
+    : (a1 || 'all') + (a2 ? '/' + a2 : '');
+  viewVocabStudy(packId);
+  }
   else if (view === 'practice') { if (typeof viewPractice === 'function') viewPractice(); }
   else if (view === 'grammar') viewGrammar();
   else if (view === 'dictionary') viewDictionary();

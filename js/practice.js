@@ -671,12 +671,6 @@ function renderVocabStudyWizard(packId) {
 
   const words = getPracticeWords(packId);
 
-  // Уровень 0: сразу открываем урок
-  if (isLessonPack && levelIndex === 0 && !forceVocabReview) {
-  window.location.hash = `#/lesson/${lessonId}`;
-  return;
-  }
-
   // Если у урока нет слов — сразу открываем урок
   if (isLessonPack && !words.length) {
     window.location.hash = `#/lesson/${lessonId}`;

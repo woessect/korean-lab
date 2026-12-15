@@ -1000,7 +1000,7 @@ function viewDictionary() {
           <div class="pack-meta">изучено ${p.learned} из ${p.total}</div>
           <div class="dash-bar"><div class="dash-bar-fill" style="width:${pct}%"></div></div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
-            <a class="btn" href="#/vocab-study/${p.packId}" style="padding:6px 12px; font-size:0.85rem;">${p.learned > 0 ? 'Повторить' : 'Изучить'}</a>
+            <a class="btn" href="#/vocab-study/lesson/${p.lessonId}" style="padding:6px 12px; font-size:0.85rem;">${p.learned > 0 ? 'Повторить' : 'Изучить'}</a>
             <a class="btn ghost" href="#/lesson/${p.lessonId}" style="padding:6px 12px; font-size:0.85rem;">К уроку</a>
           </div>`;
         grid.appendChild(div);
@@ -1023,7 +1023,7 @@ function viewDictionary() {
   const formArea = document.getElementById('dict-form-area');
 
   function renderAddForm() {
-    const errHtml = dictLastError ? `<div style="color:var(--error); font-size:0.88rem; margin-top:8px;">${escapeHtml(dictLastError)}</div>` : '';
+    const errHtml = dictLastError ? `<div style="color:var(--error); font-size:0.88rem; margin-top:8x;">${escapeHtml(dictLastError)}</div>` : '';
     if (dictAddTab === 'word') {
       formArea.innerHTML = `
         <div class="add-word-grid">
@@ -1099,7 +1099,7 @@ function viewDictionary() {
           return;
         }
         Progress.addCustomPack(title);
-        dictLastError = '';
+        dictLastError = '';p
         viewDictionary();
       };
     }

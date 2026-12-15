@@ -335,7 +335,7 @@ function runQuizWizard(opts) {
     container.innerHTML = `
       ${hideBack ? '' : `<div style="margin-bottom:12px;"><a href="${opts.backHref || '#/course'}" style="color:var(--text-muted); font-size:0.9rem;">← Назад</a></div>`}
       ${opts.hideTitle ? '' : `<h1>${title}</h1>`}
-      ${subtitle ? `<p style="color:var(--text-muted); margin-bottom:12px;">${subtitle}</p>` : ''}
+      ${subtitle && !lessonQuiz ? `<p style="color:var(--text-muted); margin-bottom:12px;">${subtitle}</p>` : ''}
       <div class="quiz-top"><span>Вопрос ${idx + 1} из ${questions.length}</span><span class="quiz-score">Правильно: ${correct}</span></div>
       <div class="dash-bar" style="margin-bottom:16px;"><div class="dash-bar-fill" style="width:${Math.round((idx / questions.length) * 100)}%"></div></div>
       <div class="quiz-card" id="quiz-card"></div>`;

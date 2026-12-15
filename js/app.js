@@ -540,14 +540,12 @@ function viewCourse() {
         const l = window.LESSONS?.[id]; if (!l) return;
         const done = Progress.isLessonComplete(id);
         const num = String(counter++).padStart(2, '0');
-        const hasWords = lessonHasRealWords(id);
-        const needPreStudy = hasWords && !Progress.isPackStudied('lesson:' + id);
-        const href = needPreStudy ? `#/vocab-study/lesson/${id}` : `#/lesson/${id}`;
+        const href = `#/lesson/${id}`;
         const a = document.createElement('a');
         a.href = href; a.className = 'lesson-card' + (done ? ' done' : '');
         a.innerHTML = `
           <div class="l-top"><span class="l-num">${num}</span>
-          <span class="badge ${done ? 'done' : ''}">${done ? '✓ Пройдено' : (needPreStudy ? 'Слова →' : 'Не пройдено')}</span></div>
+          <span class="badge ${done ? 'done' : ''}">${done ? '✓ Пройдено' : 'Не пройдено'}</span></div>
           <div class="l-title">${l.title}</div><div class="l-desc">${l.description || ''}</div>`;
         grid.appendChild(a);
       });

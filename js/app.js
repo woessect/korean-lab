@@ -563,7 +563,7 @@ function viewLesson(lessonId) {
   const lesson = window.LESSONS?.[lessonId];
   if (!lesson) { app.innerHTML = '<p>Урок не найден. <a href="#/course">К списку уроков</a></p>'; renderRightRail(); return; }
   const hasWords = lessonHasRealWords(lessonId);
-  const romAllowed = showRomaja() && lesson.transcription;
+  const romAllowed = showRomaja();
   const quizCount = buildLessonQuizQuestions(lesson).length;
   const levelLabel = getLessonLevelLabel(lessonId);
 
@@ -603,18 +603,31 @@ function viewLesson(lessonId) {
       step.words.forEach(wid => {
         const w = window.VOCABULARY[wid]; if (!w) return;
         const fc = document.createElement('div'); fc.className = 'flip-card';
+        const usageLabels = {
+         polite: 'Вежливое',
+         informal: 'Неформальное',
+         colloquial: 'Разговорное',
+         rude: 'Грубое'
+         };
+
+        const usageBadge = usageLabels[w.usage]
+        ? `<div class="usage-badge usage-${w.usage}">
+         ${usageLabels[w.usage]}
+         </div>`
+         : '';
+
         fc.innerHTML = `
-          <div class="flip-card-inner">
-            <div class="flip-card-front">
-              <button class="speak-btn" data-audio style="position:absolute; top:6px; right:6px; margin:0;">🔊</button>
-              <div class="korean">${w.ko}</div>
-              ${romAllowed && w.rom ? `<div class="transcription-hint">${w.rom}</div>` : ''}
-            </div>
-            <div class="flip-card-back">
-              <div>${w.ru}</div>
-              ${w.name ? `<div style="font-size:0.78rem; opacity:0.85; margin-top:4px;">${w.name}</div>` : ''}
-            </div>
-          </div>`;
+         <div class="flip-card-inner">
+         <div class="flip-card-front">
+          <button class="speak-btn" data-audio style="position:absolute; top:6px; right:6px; margin:0;">🔊</button>
+         <div class="korean">${w.ko}</div>
+          ${usageBadge}
+        </div>
+        <div class="flip-card-back">
+          <div>${w.ru}</div>
+         ${w.name ? `<div style="font-size:0.78rem; opacity:0.85; margin-top:4px;">${w.name}</div>` : ''}
+        </div>
+      </div>`;
         fc.onclick = (e) => {
           if (e.target.closest('[data-audio]')) { e.stopPropagation(); speak(w.ko); return; }
           fc.classList.toggle('flipped');

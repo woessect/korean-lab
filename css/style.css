@@ -508,3 +508,34 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
   .hero-banner { grid-template-columns: 1fr; }
   .dash-grid { grid-template-columns: 1fr; }
 }
+
+/* Пометки об употреблении слов */
+.usage-badge {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.usage-polite {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.usage-informal {
+  background: #f3e8ff;
+  color: #7e22ce;
+}
+
+.usage-colloquial {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.usage-rude {
+  background: #fee2e2;
+  color: #b91c1c;
+}

@@ -4,7 +4,7 @@ window.LESSONS['0-00'] = {
   id: '0-00',
   title: 'Урок 0. Что такое хангыль',
   description: 'История, 40 символов алфавита, устройство слога и первые штрихи',
-  transcription: true,
+  transcription: false,
   steps: [
     {
       type: 'explain',

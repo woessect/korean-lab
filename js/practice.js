@@ -753,17 +753,33 @@ function renderVocabStudyWizard(packId) {
 
   const grid = document.getElementById('cards-grid');
 
+    const usageLabels = {
+    polite: 'Вежливое',
+    informal: 'Неформальное',
+    colloquial: 'Разговорное',
+    rude: 'Грубое'
+  };
+
   words.forEach(w => {
     const fc = document.createElement('div');
     fc.className = 'flip-card';
+
+    const usageBadge = usageLabels[w.usage]
+      ? `<div class="usage-badge usage-${w.usage}">
+          ${usageLabels[w.usage]}
+        </div>`
+      : '';
 
     fc.innerHTML = `
       <div class="flip-card-inner">
         <div class="flip-card-front">
           <div class="korean">${w.ko}</div>
+
           ${window.showRomaja() && w.rom
             ? `<div class="transcription-hint">${w.rom}</div>`
             : ''}
+
+          ${usageBadge}
         </div>
 
         <div class="flip-card-back">

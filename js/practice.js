@@ -67,40 +67,262 @@ function pickDistractors(target, field, count = 3) {
 function makeQuestion(word, type) {
   if (type === 'mcq_ru') {
     const opts = shuffleArr([word.ru, ...pickDistractors(word, 'ru', 3)]);
-    return { type:'mcq', word, prompt:`Что означает «${word.ko}»?`, options:opts, correctIndex:opts.indexOf(word.ru), answerText:word.ru };
+    return {
+      type: 'mcq',
+      word,
+      prompt: `Что означает «${word.ko}»?`,
+      options: opts,
+      correctIndex: opts.indexOf(word.ru),
+      answerText: word.ru
+    };
   }
+
   if (type === 'mcq_ko') {
     const opts = shuffleArr([word.ko, ...pickDistractors(word, 'ko', 3)]);
-    return { type:'mcq', word, prompt:`Как будет по-корейски «${word.ru}»?`, options:opts, correctIndex:opts.indexOf(word.ko), answerText:word.ko };
+    return {
+      type: 'mcq',
+      word,
+      prompt: `Как будет по-корейски «${word.ru}»?`,
+      options: opts,
+      correctIndex: opts.indexOf(word.ko),
+      answerText: word.ko
+    };
   }
+
   if (type === 'listening') {
     const opts = shuffleArr([word.ru, ...pickDistractors(word, 'ru', 3)]);
-    return { type:'listening', word, prompt:'🎧 Послушай слово и выбери перевод', options:opts, correctIndex:opts.indexOf(word.ru), answerText:word.ru };
+    return {
+      type: 'listening',
+      word,
+      prompt: '🎧 Послушай слово и выбери перевод',
+      options: opts,
+      correctIndex: opts.indexOf(word.ru),
+      answerText: word.ru
+    };
   }
-  if (type === 'writing') return { type:'writing', word, prompt:`Напиши по-корейски: «${word.ru}»`, answer:word.ko };
-  return { type:'speech', word, prompt:`Произнеси слово «${word.ko}»`, answer:word.ko };
+
+  if (type === 'writing') {
+    return {
+      type: 'writing',
+      word,
+      prompt: `Напиши по-корейски: «${word.ru}»`,
+      answer: word.ko
+    };
+  }
+
+  return {
+    type: 'speech',
+    word,
+    prompt: `Произнеси слово «${word.ko}»`,
+    answer: word.ko
+  };
 }
 
 function buildQuestionQueue(words, forcedMode = null) {
   if (!words.length) return [];
+
   const queue = [];
-  if (forcedMode === 'quiz') words.forEach(w => queue.push(makeQuestion(w, Math.random() > 0.5 ? 'mcq_ru' : 'mcq_ko')));
-  else if (forcedMode === 'writing') words.forEach(w => queue.push(makeQuestion(w, 'writing')));
-  else if (forcedMode === 'listening') words.forEach(w => queue.push(makeQuestion(w, 'listening')));
-  else {
-    const types = ['mcq_ru','listening','writing','mcq_ko','speech'];
-    let tIdx = 0;
-    words.forEach(w => { queue.push(makeQuestion(w, types[tIdx % types.length])); tIdx++; });
-    if (words.length <= 8) words.forEach(w => { queue.push(makeQuestion(w, types[tIdx % types.length])); tIdx++; });
+
+  if (forcedMode === 'quiz') {
+    words.forEach(w => {
+      queue.push(
+        makeQuestion(w, Math.random() > 0.5 ? 'mcq_ru' : 'mcq_ko')
+      );
+    });
+
+  } else if (forcedMode === 'writing') {
+    words.forEach(w => queue.push(makeQuestion(w, 'writing')));
+
+  } else if (forcedMode === 'listening') {
+    words.forEach(w => queue.push(makeQuestion(w, 'listening')));
+
+  } else {
+    // Для изучения слов используем только 4 проверяемых типа заданий
+    const types = ['mcq_ru', 'listening', 'writing', 'mcq_ko'];
+
+    words.forEach((w, index) => {
+      queue.push(makeQuestion(w, types[index % types.length]));
+    });
   }
-  let shuffled = shuffleArr(queue);
-  for (let i = 1; i < shuffled.length; i++) {
-    if (shuffled[i].word?.id && shuffled[i].word.id === shuffled[i-1].word?.id && i + 1 < shuffled.length) {
-      [shuffled[i], shuffled[i+1]] = [shuffled[i+1], shuffled[i]];
-    }
-  }
-  return shuffled;
+
+  return shuffleArr(queue);
 }
+
+// ============ КОРЕЙСКАЯ ЭКРАННАЯ КЛАВИАТУРА ============
+
+function composeHangul(raw) {
+  const initials = [
+    'ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ',
+    'ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'
+  ];
+
+  const vowels = [
+    'ㅏ','ㅐ','ㅑ','ㅒ','ㅓ','ㅔ','ㅕ','ㅖ','ㅗ',
+    'ㅘ','ㅙ','ㅚ','ㅛ','ㅜ','ㅝ','ㅞ','ㅟ','ㅠ','ㅡ','ㅢ','ㅣ'
+  ];
+
+  const finals = [
+    '', 'ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ',
+    'ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ',
+    'ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'
+  ];
+
+  const initialDouble = {
+    'ㄱㄱ':'ㄲ',
+    'ㄷㄷ':'ㄸ',
+    'ㅂㅂ':'ㅃ',
+    'ㅅㅅ':'ㅆ',
+    'ㅈㅈ':'ㅉ'
+  };
+
+  const vowelDouble = {
+    'ㅗㅏ':'ㅘ',
+    'ㅗㅐ':'ㅙ',
+    'ㅗㅣ':'ㅚ',
+    'ㅜㅓ':'ㅝ',
+    'ㅜㅔ':'ㅞ',
+    'ㅜㅣ':'ㅟ',
+    'ㅡㅣ':'ㅢ',
+    'ㅏㅣ':'ㅐ',
+    'ㅓㅣ':'ㅔ',
+    'ㅑㅣ':'ㅒ',
+    'ㅕㅣ':'ㅖ'
+  };
+
+  const finalDouble = {
+    'ㄱㅅ':'ㄳ',
+    'ㄴㅈ':'ㄵ',
+    'ㄴㅎ':'ㄶ',
+    'ㄹㄱ':'ㄺ',
+    'ㄹㅁ':'ㄻ',
+    'ㄹㅂ':'ㄼ',
+    'ㄹㅅ':'ㄽ',
+    'ㄹㅌ':'ㄾ',
+    'ㄹㅍ':'ㄿ',
+    'ㄹㅎ':'ㅀ',
+    'ㅂㅅ':'ㅄ'
+  };
+
+  const chars = Array.from(raw);
+  let result = '';
+  let i = 0;
+
+  while (i < chars.length) {
+    let first = chars[i];
+
+    // Если символ — не начальная согласная, оставляем его отдельно
+    if (!initials.includes(first)) {
+      result += first;
+      i++;
+      continue;
+    }
+
+    // Проверяем двойную начальную согласную
+    if (
+      i + 2 < chars.length &&
+      initialDouble[first + chars[i + 1]] &&
+      vowels.includes(chars[i + 2])
+    ) {
+      first = initialDouble[first + chars[i + 1]];
+      i++;
+    }
+
+    const initialIndex = initials.indexOf(first);
+
+    if (i + 1 >= chars.length || !vowels.includes(chars[i + 1])) {
+      result += first;
+      i++;
+      continue;
+    }
+
+    // Собираем гласную
+    let vowel = chars[i + 1];
+    i += 2;
+
+    if (
+      i < chars.length &&
+      vowelDouble[vowel + chars[i]]
+    ) {
+      vowel = vowelDouble[vowel + chars[i]];
+      i++;
+    }
+
+    const vowelIndex = vowels.indexOf(vowel);
+
+    // Проверяем конечную согласную (받침)
+    let final = '';
+
+    if (
+      i < chars.length &&
+      finals.includes(chars[i]) &&
+      chars[i] !== ''
+    ) {
+      const current = chars[i];
+
+      // Если после согласной идёт гласная,
+      // согласная становится началом следующего слога
+      if (!(i + 1 < chars.length && vowels.includes(chars[i + 1]))) {
+        final = current;
+        i++;
+
+        // Проверяем двойной патчим
+        if (
+          i < chars.length &&
+          finalDouble[final + chars[i]] &&
+          !(i + 1 < chars.length && vowels.includes(chars[i + 1]))
+        ) {
+          final = finalDouble[final + chars[i]];
+          i++;
+        }
+      }
+    }
+
+    const finalIndex = finals.indexOf(final);
+
+    result += String.fromCharCode(
+      0xAC00 + (initialIndex * 21 + vowelIndex) * 28 + finalIndex
+    );
+  }
+
+  return result;
+}
+
+
+// Стандартная корейская раскладка 두벌식
+const KOREAN_KEYBOARD = [
+  [
+    { key:'q', normal:'ㅂ', shift:'ㅃ' },
+    { key:'w', normal:'ㅈ', shift:'ㅉ' },
+    { key:'e', normal:'ㄷ', shift:'ㄸ' },
+    { key:'r', normal:'ㄱ', shift:'ㄲ' },
+    { key:'t', normal:'ㅅ', shift:'ㅆ' },
+    { key:'y', normal:'ㅛ', shift:'ㅛ' },
+    { key:'u', normal:'ㅕ', shift:'ㅕ' },
+    { key:'i', normal:'ㅑ', shift:'ㅑ' },
+    { key:'o', normal:'ㅐ', shift:'ㅒ' },
+    { key:'p', normal:'ㅔ', shift:'ㅖ' }
+  ],
+  [
+    { key:'a', normal:'ㅁ' },
+    { key:'s', normal:'ㄴ' },
+    { key:'d', normal:'ㅇ' },
+    { key:'f', normal:'ㄹ' },
+    { key:'g', normal:'ㅎ' },
+    { key:'h', normal:'ㅗ' },
+    { key:'j', normal:'ㅓ' },
+    { key:'k', normal:'ㅏ' },
+    { key:'l', normal:'ㅣ' }
+  ],
+  [
+    { key:'z', normal:'ㅋ' },
+    { key:'x', normal:'ㅌ' },
+    { key:'c', normal:'ㅊ' },
+    { key:'v', normal:'ㅍ' },
+    { key:'b', normal:'ㅠ' },
+    { key:'n', normal:'ㅜ' },
+    { key:'m', normal:'ㅡ' }
+  ]
+];
 
 // ============ ПОШАГОВЫЙ КВИЗ ============
 function runQuizWizard(opts) {
@@ -112,7 +334,7 @@ function runQuizWizard(opts) {
     const q = questions[idx]; answered = false;
     container.innerHTML = `
       ${hideBack ? '' : `<div style="margin-bottom:12px;"><a href="${opts.backHref || '#/course'}" style="color:var(--text-muted); font-size:0.9rem;">← Назад</a></div>`}
-      <h1>${title}</h1>
+      ${opts.hideTitle ? '' : `<h1>${title}</h1>`}
       ${subtitle ? `<p style="color:var(--text-muted); margin-bottom:12px;">${subtitle}</p>` : ''}
       <div class="quiz-top"><span>Вопрос ${idx + 1} из ${questions.length}</span><span class="quiz-score">Правильно: ${correct}</span></div>
       <div class="dash-bar" style="margin-bottom:16px;"><div class="dash-bar-fill" style="width:${Math.round((idx / questions.length) * 100)}%"></div></div>
@@ -140,26 +362,178 @@ function runQuizWizard(opts) {
       }
     }
     else if (q.type === 'writing') {
-      const accepted = q.word ? [q.word.ko] : (q.accept || [q.answer]);
-      const hintText = q.word ? (window.showRomaja() && q.word.rom ? `Подсказка: ${q.word.rom}` : '') : (q.hint || '');
-      card.innerHTML = `
-        <div class="quiz-prompt">${q.prompt}</div>
-        ${hintText ? `<div class="transcription-hint" style="margin-bottom:10px;">${hintText}</div>` : ''}
-        <input class="exercise-input" id="q-input" placeholder="Введите по-корейски..." autocomplete="off">
-        <div class="quiz-actions"><button class="btn" id="q-check">Проверить</button></div>`;
-      const input = card.querySelector('#q-input'), checkBtn = card.querySelector('#q-check');
-      function check() {
-        if (answered) return; answered = true;
-        const v = normKo(input.value);
-        const ok = accepted.some(a => normKo(a) === v);
-        if (ok) correct++;
-        input.disabled = true; checkBtn.disabled = true;
-        showFeedback(card, ok, { ...q, answerText: q.word ? q.word.ko : q.answer });
-      }
-      checkBtn.onclick = check;
-      input.addEventListener('keydown', e => { if (e.key === 'Enter') check(); });
-      setTimeout(() => input.focus(), 100);
-    }
+  const accepted = q.word ? [q.word.ko] : (q.accept || [q.answer]);
+  const hintText = q.word
+    ? (window.showRomaja() && q.word.rom ? `Подсказка: ${q.word.rom}` : '')
+    : (q.hint || '');
+
+  card.innerHTML = `
+    <div class="quiz-prompt">${q.prompt}</div>
+
+    ${hintText
+      ? `<div class="transcription-hint" style="margin-bottom:10px;">${hintText}</div>`
+      : ''}
+
+    <input
+      class="exercise-input"
+      id="q-input"
+      placeholder="Введите по-корейски..."
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+    >
+
+    <div class="korean-keyboard" id="korean-keyboard"
+      style="margin-top:14px; padding:12px; background:var(--panel-soft); border-radius:12px;">
+
+      <div style="font-size:0.85rem; color:var(--text-muted); margin-bottom:10px;">
+        Корейская клавиатура · 두벌식
+      </div>
+
+      <div id="keyboard-keys"></div>
+
+      <div style="display:flex; gap:8px; margin-top:10px;">
+        <button type="button" class="btn ghost" id="keyboard-backspace"
+          style="flex:1;">⌫ Удалить</button>
+
+        <button type="button" class="btn ghost" id="keyboard-space"
+          style="flex:1;">Пробел</button>
+
+        <button type="button" class="btn ghost" id="keyboard-clear"
+          style="flex:1;">Очистить</button>
+      </div>
+
+      <p style="font-size:0.78rem; color:var(--text-muted); margin:10px 0 0;">
+        Можно нажимать кнопки или использовать физическую корейскую раскладку.
+      </p>
+    </div>
+
+    <div class="quiz-actions">
+      <button class="btn" id="q-check">Проверить</button>
+    </div>
+  `;
+
+  const input = card.querySelector('#q-input');
+  const checkBtn = card.querySelector('#q-check');
+  const keyboard = card.querySelector('#keyboard-keys');
+
+  // Храним отдельные буквы, из которых собираются слоги
+  let rawInput = '';
+  let shiftActive = false;
+
+  function updateInput() {
+    input.value = composeHangul(rawInput);
+    input.focus();
+  }
+
+  function addJamo(jamo) {
+    if (answered) return;
+    rawInput += jamo;
+    updateInput();
+  }
+
+  // Создаём кнопки корейской клавиатуры
+  KOREAN_KEYBOARD.forEach(row => {
+    const rowEl = document.createElement('div');
+
+    rowEl.style.cssText = `
+      display:flex;
+      justify-content:center;
+      gap:5px;
+      margin-bottom:6px;
+    `;
+
+    row.forEach(item => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = item.normal;
+
+      btn.style.cssText = `
+        flex:1;
+        min-width:0;
+        min-height:42px;
+        border:1px solid var(--border);
+        border-radius:7px;
+        background:var(--panel);
+        color:var(--text);
+        font-size:1.15rem;
+        font-weight:600;
+        cursor:pointer;
+      `;
+
+      btn.title = item.key.toUpperCase();
+
+      btn.onclick = () => {
+        const jamo = shiftActive && item.shift
+          ? item.shift
+          : item.normal;
+
+        addJamo(jamo);
+      };
+
+      rowEl.appendChild(btn);
+    });
+
+    keyboard.appendChild(rowEl);
+  });
+
+  // Удаление последнего символа
+  card.querySelector('#keyboard-backspace').onclick = () => {
+    if (answered) return;
+    rawInput = Array.from(rawInput).slice(0, -1).join('');
+    updateInput();
+  };
+
+  // Пробел
+  card.querySelector('#keyboard-space').onclick = () => {
+    if (answered) return;
+    rawInput += ' ';
+    updateInput();
+  };
+
+  // Очистка
+  card.querySelector('#keyboard-clear').onclick = () => {
+    if (answered) return;
+    rawInput = '';
+    updateInput();
+  };
+
+  // Если ученик использует физическую корейскую раскладку,
+  // синхронизируем её с полем ввода
+  input.addEventListener('input', () => {
+    rawInput = input.value;
+  });
+
+  function check() {
+    if (answered) return;
+
+    answered = true;
+
+    const v = normKo(input.value);
+    const ok = accepted.some(a => normKo(a) === v);
+
+    if (ok) correct++;
+
+    input.disabled = true;
+    checkBtn.disabled = true;
+
+    card.querySelectorAll('#keyboard-keys button, #korean-keyboard button')
+      .forEach(btn => btn.disabled = true);
+
+    showFeedback(card, ok, {
+      ...q,
+      answerText: q.word ? q.word.ko : q.answer
+    });
+  }
+
+  checkBtn.onclick = check;
+
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') check();
+  });
+
+  setTimeout(() => input.focus(), 100);
+}
     else if (q.type === 'speech') {
       card.innerHTML = `
         <div class="quiz-prompt">${q.prompt}</div>
@@ -270,59 +644,179 @@ function runQuizWizard(opts) {
 // ============ ТРЕНАЖЁР ПЕРЕД УРОКОМ ============
 function renderVocabStudyWizard(packId) {
   const app = document.getElementById('app');
-  const words = getPracticeWords(packId);
-  if (!words.length) { app.innerHTML = '<div class="card"><p>В этом наборе пока нет слов.</p><a class="btn" href="#/dictionary">К словарю</a></div>'; return; }
+  const forceVocabReview = window.forceVocabReview === true;
+  window.forceVocabReview = false;
+
+  // Приводим ID урока к единому формату
+  if (packId.startsWith('lesson/')) {
+    packId = 'lesson:' + packId.slice('lesson/'.length);
+  }
+
   const isLessonPack = packId.startsWith('lesson:');
-  const lessonId = isLessonPack ? packId.slice('lesson:'.length) : null;
-  const lessonObj = lessonId ? window.LESSONS?.[lessonId] : null;
+
+  const lessonId = isLessonPack
+    ? packId.slice('lesson:'.length)
+    : null;
+
+  const lessonObj = lessonId
+    ? window.LESSONS?.[lessonId]
+    : null;
+
+  // Определяем уровень урока
+  const levelIndex = isLessonPack
+    ? window.CURRICULUM.levels.findIndex(l =>
+        l.blocks.some(b => b.lessons.includes(lessonId))
+      )
+    : -1;
+
+  const words = getPracticeWords(packId);
+
+  // Уровень 0: сразу открываем урок
+  if (isLessonPack && levelIndex === 0 && !forceVocabReview) {
+  window.location.hash = `#/lesson/${lessonId}`;
+  return;
+  }
+
+  // Если у урока нет слов — сразу открываем урок
+  if (isLessonPack && !words.length) {
+    window.location.hash = `#/lesson/${lessonId}`;
+    return;
+  }
+
+  // Пустые пользовательские наборы
+  if (!words.length) {
+    app.innerHTML = `
+      <div class="card">
+        <p>В этом наборе пока нет слов.</p>
+        <a class="btn" href="#/dictionary">К словарю</a>
+      </div>
+    `;
+    return;
+  }
+
   const st = Progress.get();
+
   let packTitle = 'Изучение слов';
+
   if (isLessonPack) {
-    const lIdx = window.CURRICULUM.levels.findIndex(l => l.blocks.some(b => b.lessons.includes(lessonId)));
-    packTitle = lessonObj ? `Слова к уроку: ${lIdx >= 0 ? lIdx + '급 · ' : ''}${lessonObj.title}` : 'Изучение слов';
-  } else if (packId === 'custom') packTitle = 'Мои слова';
-  else if (packId === 'custom_unassigned') packTitle = 'Мои слова (без набора)';
-  else if (packId.startsWith('custompack:')) {
+    packTitle = lessonObj
+      ? `Слова к уроку: ${levelIndex >= 0 ? levelIndex + '급 · ' : ''}${lessonObj.title}`
+      : 'Изучение слов';
+
+  } else if (packId === 'custom') {
+    packTitle = 'Мои слова';
+
+  } else if (packId === 'custom_unassigned') {
+    packTitle = 'Мои слова (без набора)';
+
+  } else if (packId.startsWith('custompack:')) {
     const pid = packId.slice('custompack:'.length);
     const cp = (st.customPacks || []).find(p => p.id === pid);
     packTitle = cp ? `Набор слов: ${cp.title}` : 'Набор слов';
-  } else if (packId === 'all') packTitle = 'Все слова курса';
+
+  } else if (packId === 'all') {
+    packTitle = 'Все слова курса';
+  }
 
   const backHref = isLessonPack ? '#/course' : '#/dictionary';
-  app.innerHTML = `<div style="margin-bottom:10px;"><a href="${backHref}" style="color:var(--text-muted); font-size:0.9rem;">← Назад</a></div>
+
+  app.innerHTML = `
+    <div style="margin-bottom:10px;">
+      <a href="${backHref}" style="color:var(--text-muted); font-size:0.9rem;">
+        ← Назад
+      </a>
+    </div>
+
     <h1>${packTitle}</h1>
-    <div class="study-step-bar"><span class="study-step active" id="st-1">1. Карточки</span><span>→</span><span class="study-step" id="st-2">2. Проверка</span></div>
-    <div id="study-stage"></div>`;
+
+    <div class="study-step-bar">
+      <span class="study-step active" id="st-1">1. Карточки</span>
+      <span>→</span>
+      <span class="study-step" id="st-2">2. Проверка</span>
+    </div>
+
+    <div id="study-stage"></div>
+  `;
+
   const stage = document.getElementById('study-stage');
-  stage.innerHTML = `<div class="card"><p style="color:var(--text-muted); margin-bottom:14px;">Нажимай на карточку, чтобы перевернуть перевод. Когда запомнишь — переходи к проверке.</p>
-    <div class="vocab-grid" id="cards-grid"></div>
-    <div style="margin-top:18px; display:flex; gap:10px; flex-wrap:wrap;">
-      <button class="btn" id="to-test-btn">Я запомнил(а) → К проверке</button>
-      ${isLessonPack ? `<a class="btn ghost" href="#/lesson/${lessonId}">Пропустить и перейти к уроку</a>` : ''}
-    </div></div>`;
+
+  stage.innerHTML = `
+    <div class="card">
+      <p style="color:var(--text-muted); margin-bottom:14px;">
+        Нажимай на карточку, чтобы перевернуть перевод.
+        Когда запомнишь — переходи к проверке.
+      </p>
+
+      <div class="vocab-grid" id="cards-grid"></div>
+
+      <div style="margin-top:18px; display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn" id="to-test-btn">
+          Я запомнил(а) → К проверке
+        </button>
+      </div>
+    </div>
+  `;
+
   const grid = document.getElementById('cards-grid');
+
   words.forEach(w => {
-    const fc = document.createElement('div'); fc.className = 'flip-card';
-    fc.innerHTML = `<div class="flip-card-inner"><div class="flip-card-front"><div class="korean">${w.ko}</div>
-      ${window.showRomaja() && w.rom ? `<div class="transcription-hint">${w.rom}</div>` : ''}</div>
-      <div class="flip-card-back"><div>${w.ru}</div></div></div>`;
+    const fc = document.createElement('div');
+    fc.className = 'flip-card';
+
+    fc.innerHTML = `
+      <div class="flip-card-inner">
+        <div class="flip-card-front">
+          <div class="korean">${w.ko}</div>
+          ${window.showRomaja() && w.rom
+            ? `<div class="transcription-hint">${w.rom}</div>`
+            : ''}
+        </div>
+
+        <div class="flip-card-back">
+          <div>${w.ru}</div>
+        </div>
+      </div>
+    `;
+
     fc.onclick = () => fc.classList.toggle('flipped');
     grid.appendChild(fc);
   });
+
   document.getElementById('to-test-btn').onclick = () => {
     document.getElementById('st-1').classList.remove('active');
     document.getElementById('st-2').classList.add('active');
+
     const questions = buildQuestionQueue(words, null);
+
     runQuizWizard({
-      container: stage, questions, title: `${packTitle} — проверка`, backHref, lessonId, mode:'vocab',
+     container: stage,
+     questions,
+     title: `${packTitle} — проверка`,
+     backHref,
+     lessonId,
+     mode: 'vocab',
+     hideBack: true,
+     hideTitle: true,
+
       onFinish: (correct, total) => {
-        words.forEach(w => { if (w.id) Progress.markWordLearned(w.id); });
-        Progress.markPackStudied(packId);
+        const passed = total > 0 && (correct / total) >= 0.8;
+
+        if (passed) {
+          words.forEach(w => {
+            if (w.id) Progress.markWordLearned(w.id);
+          });
+
+          Progress.markPackStudied(packId);
+        }
+
         window.recordSessionStats('vocab', correct, total);
       }
     });
   };
-  if (typeof window.renderRightRail === 'function') window.renderRightRail();
+
+  if (typeof window.renderRightRail === 'function') {
+    window.renderRightRail();
+  }
 }
 
 // ============ ПРАКТИКА СЛОВ ============

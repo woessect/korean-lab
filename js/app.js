@@ -133,24 +133,59 @@ function clearSpeechTimers() {
   }
 }
 
+function localAudioUrl(text) {
+  return 'audio/' + encodeURIComponent(String(text).trim()) + '.mp3';
+}
+
 async function fetchAudioUrl(text, voiceId) {
   const key = `${voiceId}|${text}`;
   if (ttsCache.has(key)) return ttsCache.get(key);
 
-  const base = TTS_PROXY_URL.replace(/\/$/, '');
-  const res = await fetch(`${base}/tts`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, voice: voiceId })
-  });
+  const preferLocal = !voiceId || voiceId === 'ko-KR-SunHiNeural';
 
-  if (!res.ok) throw new Error('TTS proxy error: ' + res.status);
+  async function fromFile() {
+    const local = localAudioUrl(text);
+    const res = await fetch(local);
+    if (!res.ok) return null;
+    const type = res.headers.get('content-type') || '';
+    if (type.includes('text/html')) return null;
+    const blob = await res.blob();
+    if (blob.size < 100) return null;
+    const url = URL.createObjectURL(blob);
+    ttsCache.set(key, url);
+    return url;
+  }
 
-  const blob = await res.blob();
-  if (blob.size < 100) throw new Error('Empty audio');
-  const url = URL.createObjectURL(blob);
-  ttsCache.set(key, url);
-  return url;
+  async function fromWorker() {
+    const base = TTS_PROXY_URL.replace(/\/$/, '');
+    const res = await fetch(`${base}/tts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, voice: voiceId })
+    });
+    if (!res.ok) throw new Error('TTS proxy error: ' + res.status);
+    const blob = await res.blob();
+    if (blob.size < 100) throw new Error('Empty audio');
+    const url = URL.createObjectURL(blob);
+    ttsCache.set(key, url);
+    return url;
+  }
+
+  if (preferLocal) {
+    try {
+      const url = await fromFile();
+      if (url) return url;
+    } catch {}
+    return fromWorker();
+  }
+
+  try {
+    return await fromWorker();
+  } catch (err) {
+    const url = await fromFile();
+    if (url) return url;
+    throw err;
+  }
 }
 
 function playUrl(url, runId, playbackRate = 1) {
@@ -501,7 +536,14 @@ function viewLesson(lessonId) {
   app.innerHTML = `
     <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
       <a href="#/course" style="color:var(--text-muted); text-decoration:none;">← Все уроки</a>
-      ${hasWords ? `<a class="btn ghost" href="#/vocab-study/lesson/${lessonId}" style="padding:6px 12px; font-size:0.85rem;">🗂 Повторить слова урока</a>` : ''}
+      ${hasWords ? `
+  <a class="btn ghost"
+     href="#/vocab-study/lesson/${lessonId}"
+     onclick="window.forceVocabReview = true;"
+     style="padding:6px 12px; font-size:0.85rem;">
+     🗂 ${Progress.isPackStudied('lesson:' + lessonId) ? 'Повторить слова урока' : 'Изучить слова урока'}
+  </a>
+` : ''}
     </div>
     <div style="display:flex; align-items:center; gap:10px; margin-top:8px; flex-wrap:wrap;">
       <h1 style="margin:0;">${lesson.title}</h1>

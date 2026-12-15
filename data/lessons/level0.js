@@ -106,6 +106,13 @@ window.LESSONS['0-03'] = {
     <p>Слоги с гласной в начале записываются с нечитаемой <b>ㅇ</b>:</p>
     <p>아 (а), 어 (о/эо), 오 (о), 우 (у), 으 (ы), 이 (и), 야 (я), 여 (ё), 요 (ё), 유 (ю) <button class="speak-btn" data-speak="아 어 오 우 으 이 야 여 요 유">🔊</button></p>` },
     { type:'vocab', words:['v_yo','v_yu'] },
+    { type:'vocab', words:[
+  'w_child',
+  'w_cucumber',
+  'w_milk',
+  'w_fox',
+  'w_reason'
+] },
     { type:'trace', question:'Обведи гласные ㅛ и ㅠ', letters:['ㅛ','ㅠ'] },
     { type:'practice', exercises:[
       { type:'mcq', question:'Сколько простых гласных в корейском?', options:['10','11','14','24'], correct:0 },
@@ -172,6 +179,10 @@ window.LESSONS['0-06'] = {
     <p><b>ㄱ</b> киёк (к/г), <b>ㄴ</b> ниын (н), <b>ㄷ</b> тигыт (т/д), <b>ㄹ</b> риыль (р/ль), <b>ㅁ</b> миым (м), <b>ㅂ</b> пиып (п/б).</p>
     <p>В начале и конце слова ㄱ, ㄷ, ㅂ читаются глухо: к, т, п. Между гласными или после звонкого — звонко: г, д, б. Буква ㄹ в начале и между гласными — «р», в конце или перед согласным — «ль».</p>` },
     { type:'vocab', words:['c_g','c_n','c_d','c_r','c_m','c_b'] },
+    {
+  type:'vocab',
+  words:['w_i','w_you','w_tree','w_sea','w_head']
+},
     { type:'trace', question:'Обведи согласные ㄱ ㄴ ㄷ ㄹ ㅁ ㅂ', letters:['ㄱ','ㄴ','ㄷ','ㄹ','ㅁ','ㅂ'] },
     { type:'practice', exercises:[
       { type:'mcq', question:'Как читается ㄱ между двумя гласными?', options:['г','к','н','м'], correct:0 },
@@ -190,6 +201,10 @@ window.LESSONS['0-07'] = {
     <p><b>ㅈ</b> чиыт — в начале мягкое «ч», между гласными мягкое «дж». <b>ㅎ</b> хиыт — слабый «х».</p>
     <p>Теперь выучены все 10 базовых согласных: ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅎ.</p>` },
     { type:'vocab', words:['c_s','c_ng','c_j','c_h'] },
+    {
+  type:'vocab',
+  words:['w_cow','w_lion','w_map','w_hat','w_sleep']
+},
     { type:'trace', question:'Обведи согласные ㅅ ㅇ ㅈ ㅎ', letters:['ㅅ','ㅇ','ㅈ','ㅎ'] },
     { type:'practice', exercises:[
       { type:'mcq', question:'Что означает ㅇ в начале слога?', options:['Не читается','Носовое нг','Звук н','Звук х'], correct:0 },
@@ -207,6 +222,10 @@ window.LESSONS['0-08'] = {
     { type:'explain', title:'Придыхательные согласные', content:`<p>Всего 4 придыхательных согласных: <b>ㅋ</b> кхиёк (кх), <b>ㅌ</b> тхиыт (тх), <b>ㅍ</b> пхиып (пх), <b>ㅊ</b> чхиыт (чх).</p>
     <p>Они произносятся с лёгким выдохом. В русской транскрипции пишут кх/тх/пх/чх, но это не отдельный звук «х», а просто обозначение придыхания.</p>` },
     { type:'vocab', words:['c_k','c_t','c_p','c_ch'] },
+    {
+  type:'vocab',
+  words:['w_nose','w_car_tea','w_grapes','w_tomato','w_coffee']
+},
     { type:'trace', question:'Обведи придыхательные ㅋ ㅌ ㅍ ㅊ', letters:['ㅋ','ㅌ','ㅍ','ㅊ'] },
     { type:'practice', exercises:[
       { type:'mcq', question:'Какая буква читается как «кх»?', options:['ㅋ','ㄱ','ㄲ','ㅎ'], correct:0 },
@@ -224,6 +243,10 @@ window.LESSONS['0-09'] = {
     { type:'explain', title:'Удвоенные согласные', content:`<p>Пять напряжённых (глоттализованных) согласных: <b>ㄲ</b> кк (ссан-киёк), <b>ㄸ</b> тт (ссан-тигыт), <b>ㅃ</b> пп (ссан-пиып), <b>ㅆ</b> сс (ссан-сиот), <b>ㅉ</b> чч (ссан-чиыт).</p>
     <p>Это не долгий звук, а более напряжённое произношение. Теперь вы знаете все 40 символов хангыля!</p>` },
     { type:'vocab', words:['c_kk','c_tt','c_pp','c_ss','c_jj'] },
+    {
+  type:'vocab',
+  words:['w_dad','w_oppa','w_strawberry','w_tail','w_write']
+},
     { type:'trace', question:'Обведи удвоенные согласные ㄲ ㄸ ㅃ ㅆ ㅉ', letters:['ㄲ','ㄸ','ㅃ','ㅆ','ㅉ'] },
     { type:'practice', exercises:[
       { type:'mcq', question:'Как читается ㄲ?', options:['кк (напряжённо)','кх','г','к'], correct:0 },
@@ -244,6 +267,10 @@ window.LESSONS['0-10'] = {
     <p>각 냔 덛 몀 빕 <button class="speak-btn" data-speak="각 냔 덛 몀 빕">🔊</button><br>곡 뇬 둗 뮴 븝 <button class="speak-btn" data-speak="곡 뇬 둗 뮴 븝">🔊</button></p>
     <p><b>3. Гласный + согласный.</b> Перед гласной в начале слога ставится нечитаемая ㅇ.</p>
     <p>아 어 여 우 유 <button class="speak-btn" data-speak="아 어 여 우 유">🔊</button><br>안 엄 열 욱 입 <button class="speak-btn" data-speak="안 엄 열 욱 입">🔊</button></p>` },
+    {
+  type:'vocab',
+  words:['w_house','w_rice','water','w_door','w_hand']
+},
     { type:'practice', exercises:[
       { type:'mcq', question:'Где пишется согласная, если гласная имеет длинную вертикальную черту (ㅏ, ㅓ, ㅣ)?', options:['Слева от гласной','Над гласной','Под гласной','Справа от гласной'], correct:0 },
       { type:'mcq', question:'Где пишется согласная, если гласная имеет длинную горизонтальную черту (ㅗ, ㅜ, ㅡ)?', options:['Над гласной','Слева от гласной','Под гласной','Справа от гласной'], correct:0 },
@@ -260,7 +287,10 @@ window.LESSONS['0-11'] = {
     { type:'explain', title:'Читаем первые слова', content:`<p>Попробуй прочитать слова, используя выученные буквы. Нажимай 🔊, чтобы услышать произношение и сравнить.</p>
     <p>가방 — сумка <button class="speak-btn" data-speak="가방">🔊</button> · 사람 — человек <button class="speak-btn" data-speak="사람">🔊</button> · 물 — вода <button class="speak-btn" data-speak="물">🔊</button> · 하다 — делать <button class="speak-btn" data-speak="하다">🔊</button></p>
     <p>Обрати внимание: в слове 물 начальный ㅁ иногда в современной речи звучит ближе к «б» (муль/буль), но в словарях и учебниках — «муль».</p>` },
-    { type:'vocab', words:['rw_bag','rw_person','rw_between','rw_inside','rw_father','rw_mother','rw_sleep','water','rw_do','rw_crane','rw_puppy','rw_cat','rw_friend','rw_bread','rw_why','rw_park','rw_wine','rw_kingdom'] },
+    {
+  type:'vocab',
+  words:['rw_bag','rw_person','rw_father','rw_mother','rw_friend']
+},
     { type:'practice', exercises:[
       { type:'mcq', question:'Что означает 가방?', options:['сумка','человек','вода','дом'], correct:0 },
       { type:'mcq', question:'Как переводится 사람?', options:['человек','сон','друг','книга'], correct:0 },
@@ -284,6 +314,10 @@ window.LESSONS['0-12'] = {
       <li><b>ㄺ, ㄻ</b> — читается вторая.</li>
     </ul>
     <p>값 [갑] «цена» <button class="speak-btn" data-speak="값">🔊</button> · 넓다 [널따] «широкий» <button class="speak-btn" data-speak="넓다">🔊</button> · 닭 [닥] «курица» <button class="speak-btn" data-speak="닭">🔊</button> · 읽 [익] <button class="speak-btn" data-speak="읽">🔊</button></p>` },
+    {
+  type:'vocab',
+  words:['w_read','w_not_exist','w_sit','w_many','w_chicken']
+},
     { type:'practice', exercises:[
       { type:'mcq', question:'Как читается 꽃?', options:['꼳','꼿','꼬치','꽃'], correct:0 },
       { type:'mcq', question:'Как читаются буквы ㅅ, ㅈ, ㅊ, ㅌ в позиции патчима?', options:['Как ㄷ','Как ㄱ','Как ㅂ','Как ㄴ'], correct:0 },
@@ -310,6 +344,10 @@ window.LESSONS['0-13'] = {
     <p><b>ㄷ (и ㅅ, ㅈ, ㅌ, ㅎ, ㅊ, ㅆ как ㄷ) перед ㄹ, ㅁ, ㄴ</b> → ㄴ: 다섯 명 [다선 명], 여섯 명 [여선 명], 몇명 [면명], 넣는 [넌는], 끝내다 [끈내다].</p>
     <p><b>ㅂ перед ㄴ или ㅁ</b> → ㅁ: 감사합니다 [감사함니다], 십만 [심만].</p>
     <p><b>Любой смычный на ㄱ (ㄱ, ㄲ, ㅋ, ㄳ, ㄺ) перед ㄴ или ㅁ</b> → ㅇ: 한국말 [한궁말], 감사합니다 [감사함니다].</p>` },
+    {
+  type:'vocab',
+  words:['w_together','w_good','w_speak','w_work','w_korean_speech']
+},
     { type:'practice', exercises:[
       { type:'mcq', question:'Как читается 근로자?', options:['글로자','근로자','글노자','근노자'], correct:0 },
       { type:'mcq', question:'Как читается 감사합니다?', options:['감사함니다','감사합니다','감사합니다','감사하브니다'], correct:0 },

@@ -1,8 +1,35 @@
 window.ALPHABET_GROUPS = [
-  { title: 'Простые гласные (10)', ids: ['v_i','v_eu','v_a','v_eo','v_ya','v_yeo','v_o','v_yo','v_u','v_yu'] },
-  { title: 'Простые согласные (14)', ids: ['c_g','c_n','c_d','c_r','c_m','c_b','c_s','c_ng','c_j','c_h','c_k','c_t','c_p','c_ch'] },
-  { title: 'Дифтонги (11)', ids: ['d_ae','d_e','d_yae','d_ye','d_wa','d_wae','d_oe','d_wo','d_we','d_wi','d_ui'] },
-  { title: 'Удвоенные согласные (5)', ids: ['c_kk','c_tt','c_pp','c_ss','c_jj'] }
+  {
+    title: 'Простые гласные (10)',
+    ids: [
+      'v_i', 'v_eu', 'v_a', 'v_eo', 'v_ya',
+      'v_yeo', 'v_o', 'v_yo', 'v_u', 'v_yu'
+    ]
+  },
+  {
+    title: 'Дифтонги (11)',
+    ids: [
+      'd_ae', 'd_e', 'd_yae', 'd_ye', 'd_wa',
+      'd_wae', 'd_oe', 'd_wo', 'd_we', 'd_wi', 'd_ui'
+    ]
+  },
+  {
+    title: 'Простые согласные (10)',
+    ids: [
+      'c_g', 'c_n', 'c_d', 'c_r', 'c_m',
+      'c_b', 'c_s', 'c_ng', 'c_j', 'c_h'
+    ]
+  },
+  {
+    title: 'Придыхательные согласные (4)',
+    description: 'Эти звуки произносятся на выдохе.',
+    ids: ['c_k', 'c_t', 'c_p', 'c_ch']
+  },
+  {
+    title: 'Сильные согласные (5)',
+    description: 'Эти звуки произносятся с большим нажимом.',
+    ids: ['c_kk', 'c_tt', 'c_pp', 'c_ss', 'c_jj']
+  }
 ];
 
 window.VOCABULARY = {

@@ -1,7 +1,7 @@
 // ============ PROGRESS ============
 const STORAGE_KEY = 'korean-progress-v1';
 const DEFAULT = {
-  wordsLearned: [], lessonsCompleted: [], exercisesCompleted: [], customWords: [], customPacks: [], packsStudied: [],
+  wordsLearned: [], lessonsCompleted: [], exercisesCompleted: [], customWords: [], customPacks: [], packsStudied: [], alphabetProgress: {},
   settings: { showRomaja: true, speechVoice: 'ko-KR-SunHiNeural', speechRate: 0.8, syllablePause: 150 },
   stats: { sessions:0, scoreSum:0, bestScore:0, bestStreak:0, streak:0, lastDate:null, lastWeekStart:null, week:[false,false,false,false,false,false,false], modes:{} }
 };
@@ -21,6 +21,7 @@ function loadState() {
     st.customWords = Array.isArray(parsed.customWords) ? parsed.customWords : [];
     st.customPacks = Array.isArray(parsed.customPacks) ? parsed.customPacks : [];
     st.packsStudied = Array.isArray(parsed.packsStudied) ? parsed.packsStudied : [];
+    st.alphabetProgress = parsed.alphabetProgress && typeof parsed.alphabetProgress === 'object' ? parsed.alphabetProgress : {};
     st.wordsLearned = Array.isArray(parsed.wordsLearned) ? parsed.wordsLearned : [];
     st.lessonsCompleted = Array.isArray(parsed.lessonsCompleted) ? parsed.lessonsCompleted : [];
     st.exercisesCompleted = Array.isArray(parsed.exercisesCompleted) ? parsed.exercisesCompleted : [];
@@ -38,6 +39,13 @@ const Progress = {
   isLessonComplete: (id) => state.lessonsCompleted.includes(id),
   isWordLearned: (id) => state.wordsLearned.includes(id),
   isPackStudied: (id) => state.packsStudied.includes(id),
+  getAlphabetProgress: (id) => state.alphabetProgress[id] || 0,
+
+  setAlphabetProgress(id, value) {
+  if (!id) return;
+  state.alphabetProgress[id] = Math.max(0, Math.min(100, Number(value) || 0));
+  saveState();
+  },
   markLessonComplete(id) { if (!state.lessonsCompleted.includes(id)) { state.lessonsCompleted.push(id); saveState(); } },
   markWordLearned(id) { if (id && !state.wordsLearned.includes(id)) { state.wordsLearned.push(id); saveState(); } },
   markPackStudied(id) { if (id && !state.packsStudied.includes(id)) { state.packsStudied.push(id); saveState(); } },

@@ -16,6 +16,7 @@ function route() {
   const app = document.getElementById('app'); app.innerHTML = '';
   if (!view) viewHome();
   else if (view === 'course') viewCourse();
+  else if (view === 'alphabet') viewAlphabetPage();
   else if (view === 'lesson') viewLesson(a1);
   else if (view === 'lesson-quiz') viewLessonQuiz(a1);
   else if (view === 'vocab-study') {

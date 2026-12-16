@@ -29,6 +29,7 @@ function loadState() {
     return JSON.parse(JSON.stringify(DEFAULT));
   }
 }
+
 let state = loadState();
 function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
 
@@ -67,6 +68,7 @@ const Progress = {
   },
   reset() { state = JSON.parse(JSON.stringify(DEFAULT)); saveState(); }
 };
+
 function markExerciseDone(id) { Progress.markExerciseComplete(id); }
 function showRomaja() { return Progress.get().settings.showRomaja !== false; }
 

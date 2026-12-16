@@ -539,3 +539,256 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
   background: #fee2e2;
   color: #b91c1c;
 }
+
+/* ============ МОБИЛЬНАЯ ВЕРСИЯ В СТИЛЕ KOREAN SIMPLE ============ */
+
+.mobile-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  /* Светлый пастельный фон как в Korean Simple */
+  :root {
+    --bg: #f4f6ff;
+    --shell-bg: #f4f6ff;
+    --panel: #ffffff;
+    --panel-soft: #eef1ff;
+    --text: #1b1f3b;
+    --text-muted: #6f7699;
+    --accent: #4353ff;
+    --accent-2: #22c55e;
+    --accent-soft: rgba(67, 83, 255, 0.12);
+    --border: #e3e7fb;
+    --radius: 22px;
+    --shadow: 0 8px 24px rgba(67, 83, 255, 0.08);
+  }
+  [data-theme="dark"] {
+    --bg: #0f1324;
+    --shell-bg: #0f1324;
+    --panel: #181e36;
+    --panel-soft: #212949;
+    --text: #f1f4ff;
+    --text-muted: #9aa3c7;
+    --accent: #6c7bff;
+    --accent-soft: rgba(108, 123, 255, 0.18);
+    --border: #2a3356;
+  }
+
+  body {
+    padding-bottom: 84px; /* место под нижнюю панель */
+    background: var(--shell-bg);
+  }
+
+  /* Прячем десктопный сайдбар и правую колонку */
+  .sidebar,
+  .right-rail {
+    display: none !important;
+  }
+
+  .app-shell {
+    display: block;
+    padding: 14px 14px 0;
+    max-width: 100%;
+  }
+
+  .main-content {
+    width: 100%;
+  }
+
+  /* Крупные скруглённые карточки */
+  .card {
+    border-radius: 24px;
+    padding: 18px;
+    margin-bottom: 14px;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+  }
+
+  h1 {
+    font-size: 1.55rem;
+    margin-bottom: 6px;
+  }
+
+  /* Hero-баннер делаем более «мобильным» */
+  .hero-banner,
+  .practice-hero {
+    border-radius: 24px;
+    padding: 20px;
+    grid-template-columns: 1fr;
+    gap: 14px;
+    background: linear-gradient(135deg, #4353ff, #7c3aed);
+  }
+
+  .hero-banner h2,
+  .practice-hero h1 {
+    font-size: 1.45rem;
+  }
+
+  .hero-stat {
+    font-size: 1.8rem;
+  }
+
+  /* Карточки уроков/курсов — одна под другой, как в приложении */
+  .lesson-grid,
+  .pack-list,
+  .mode-grid,
+  .quick-grid,
+  .dash-grid {
+    grid-template-columns: 1fr !important;
+    gap: 12px;
+  }
+
+  .lesson-card,
+  .pack-card,
+  .mode-card,
+  .quick-card {
+    border-radius: 22px;
+    padding: 18px;
+    min-height: 96px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Пастельные подложки для карточек по очереди */
+  .lesson-card:nth-child(4n+1),
+  .quick-card:nth-child(4n+1) {
+    background: linear-gradient(135deg, #e3e8ff, #d6defc);
+    border-color: transparent;
+  }
+  .lesson-card:nth-child(4n+2),
+  .quick-card:nth-child(4n+2) {
+    background: linear-gradient(135deg, #fff3c4, #ffe99a);
+    border-color: transparent;
+  }
+  .lesson-card:nth-child(4n+3),
+  .quick-card:nth-child(4n+3) {
+    background: linear-gradient(135deg, #d9f7e8, #c3f0d9);
+    border-color: transparent;
+  }
+  .lesson-card:nth-child(4n+4),
+  .quick-card:nth-child(4n+4) {
+    background: linear-gradient(135deg, #ffe4d6, #ffd2bd);
+    border-color: transparent;
+  }
+
+  [data-theme="dark"] .lesson-card:nth-child(4n+1),
+  [data-theme="dark"] .quick-card:nth-child(4n+1) { background: #20284d; }
+  [data-theme="dark"] .lesson-card:nth-child(4n+2),
+  [data-theme="dark"] .quick-card:nth-child(4n+2) { background: #3a321a; }
+  [data-theme="dark"] .lesson-card:nth-child(4n+3),
+  [data-theme="dark"] .quick-card:nth-child(4n+3) { background: #173b2c; }
+  [data-theme="dark"] .lesson-card:nth-child(4n+4),
+  [data-theme="dark"] .quick-card:nth-child(4n+4) { background: #3d2219; }
+
+  .lesson-card .l-title {
+    font-size: 1.1rem;
+    line-height: 1.3;
+    max-width: 75%;
+  }
+
+  .lesson-card .l-desc {
+    font-size: 0.86rem;
+    max-width: 78%;
+  }
+
+  .lesson-card .badge {
+    background: #ffffffcc;
+    color: #1b1f3b;
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 0.72rem;
+  }
+
+  /* Кнопки */
+  .btn {
+    border-radius: 999px;
+    padding: 11px 18px;
+  }
+
+  /* Словарь: две большие кнопки */
+  .dict-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .dict-tab {
+    border-radius: 22px;
+    padding: 18px 14px;
+    font-size: 0.95rem;
+    text-align: left;
+    border: none;
+    color: #fff;
+    background: #4353ff;
+  }
+  .dict-tab:nth-child(2) {
+    background: #4cd09a;
+  }
+  .dict-tab.active {
+    outline: 3px solid #ffffff;
+    outline-offset: -4px;
+  }
+
+  /* Статистика в профиле/кабинете */
+  .stat-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .stat {
+    border-radius: 20px;
+    padding: 18px 12px;
+    border: 2px solid var(--border);
+    background: var(--panel);
+  }
+  .stat .value {
+    font-size: 2rem;
+  }
+
+  /* Нижняя навигация */
+  .mobile-bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 900;
+    background: #ffffff;
+    border-top: 1px solid var(--border);
+    padding: 8px 6px calc(8px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -6px 20px rgba(27, 31, 59, 0.08);
+  }
+  [data-theme="dark"] .mobile-bottom-nav {
+    background: #141930;
+  }
+  .mobile-bottom-nav a {
+    text-decoration: none;
+    color: #8a91b3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 6px 2px;
+    border-radius: 12px;
+    transition: color 0.2s ease, background 0.2s ease;
+  }
+  .mobile-bottom-nav .mb-icon {
+    font-size: 1.25rem;
+    line-height: 1;
+  }
+  .mobile-bottom-nav a.active {
+    color: #4353ff;
+  }
+  [data-theme="dark"] .mobile-bottom-nav a.active {
+    color: #8b97ff;
+  }
+
+  /* Внутренние отступы, чтобы контент не прилипал к краям */
+  .welcome-row,
+  .level-head,
+  .dash-top-row {
+    padding: 0 2px;
+  }
+}

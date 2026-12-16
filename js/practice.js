@@ -50,6 +50,27 @@ function getPracticeWords(packId) {
   return [];
 }
 
+// ============ ТОЛЬКО ИЗУЧЕННЫЕ СЛОВА ДЛЯ ПРАКТИКИ ============
+function getLearnedPracticeWords(packId) {
+  const st = Progress.get();
+  const learnedIds = new Set(st.wordsLearned || []);
+
+  return getPracticeWords(packId).filter(w => {
+    // Пользовательские слова доступны для практики
+    if (st.customWords?.some(cw => cw.id === w.id)) {
+      return true;
+    }
+
+    // Буквы не включаем в практику слов
+    if (window.isLetterWord(w.id)) {
+      return false;
+    }
+
+    // Остальные слова должны быть изучены
+    return learnedIds.has(w.id);
+  });
+}
+
 function hasAnyLearnedWords() {
   const st = Progress.get();
   const learned = (st.wordsLearned || []).filter(id => !window.isLetterWord(id) && (window.VOCABULARY?.[id] || (st.customWords || []).some(w => w.id === id)));
@@ -392,30 +413,76 @@ function runQuizWizard(opts) {
 
       <div id="keyboard-keys"></div>
 
-      <div style="display:flex; gap:8px; margin-top:10px;">
-        <button type="button" class="btn ghost" id="keyboard-backspace"
-          style="flex:1;">⌫ Удалить</button>
+<div style="
+  display:grid;
+  grid-template-columns: 82px minmax(100px, 1fr) 52px 52px;
+  gap:8px;
+  margin-top:10px;
+  align-items:stretch;
+">
 
-        <button type="button" class="btn ghost" id="keyboard-space"
-          style="flex:1;">Пробел</button>
+  <button type="button" class="btn ghost" id="keyboard-shift"
+    style="padding:8px 4px; min-height:42px; font-size:0.9rem;"
+    title="Переключить Shift">
+    ⇧ Shift
+  </button>
 
-        <button type="button" class="btn ghost" id="keyboard-clear"
-          style="flex:1;">Очистить</button>
-      </div>
+  <button type="button" class="btn ghost" id="keyboard-space"
+    style="padding:8px; min-height:42px;">
+    Пробел
+  </button>
+
+  <button type="button" class="btn ghost" id="keyboard-backspace"
+    style="padding:8px; min-height:42px; font-size:1.15rem;"
+    title="Удалить последний символ">
+    ⌫
+  </button>
+
+  <button type="button" class="btn ghost" id="keyboard-clear"
+    style="padding:8px; min-height:42px; font-size:1.15rem;"
+    title="Очистить поле">
+    ✕
+  </button>
+
+</div>
 
       <p style="font-size:0.78rem; color:var(--text-muted); margin:10px 0 0;">
         Можно нажимать кнопки или использовать физическую корейскую раскладку.
       </p>
     </div>
 
-    <div class="quiz-actions">
-      <button class="btn" id="q-check">Проверить</button>
-    </div>
+     <div class="quiz-actions" style="display:flex; justify-content:flex-end; width:100%;">
+     <button class="btn" id="q-check">Проверить</button>
+     </div>
   `;
 
   const input = card.querySelector('#q-input');
   const checkBtn = card.querySelector('#q-check');
   const keyboard = card.querySelector('#keyboard-keys');
+
+  const shiftBtn = card.querySelector('#keyboard-shift');
+
+shiftBtn.onclick = () => {
+  if (answered) return;
+
+  shiftActive = !shiftActive;
+
+  shiftBtn.style.background = shiftActive
+    ? 'var(--accent-soft)'
+    : 'var(--panel-soft)';
+
+  shiftBtn.style.borderColor = shiftActive
+    ? 'var(--accent)'
+    : 'var(--border)';
+
+  shiftBtn.setAttribute('aria-pressed', shiftActive);
+
+  keyboard.querySelectorAll('button[data-normal]').forEach(btn => {
+    btn.textContent = shiftActive && btn.dataset.shift
+      ? btn.dataset.shift
+      : btn.dataset.normal;
+  });
+};
 
   // Храним отдельные буквы, из которых собираются слоги
   let rawInput = '';
@@ -447,6 +514,9 @@ function runQuizWizard(opts) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.textContent = item.normal;
+
+      btn.dataset.normal = item.normal;
+      btn.dataset.shift = item.shift || '';
 
       btn.style.cssText = `
         flex:1;
@@ -842,25 +912,73 @@ const PRACTICE_MODES = [
 
 function buildPracticePacks() {
   const st = Progress.get();
-  const packs = [{ id:'all', title:'Все слова курса', meta:'Все слова уроков и свои слова' }];
-  window.CURRICULUM.levels.forEach((lvl, lIdx) => lvl.blocks.forEach(blk => blk.lessons.forEach(lid => {
-    const ids = window.lessonRealWordIds(lid);
-    if (ids.length) {
-      const lesson = window.LESSONS?.[lid];
-      packs.push({ id:'lesson:' + lid, title: `${lIdx}급 · ${lesson ? lesson.title : lid}`, meta:`${lvl.title} · ${ids.length} слов` });
-    }
-  })));
+
+  const packs = [];
+
+  // Все изученные слова курса и пользовательские слова
+  const allWords = getLearnedPracticeWords('all');
+
+  if (allWords.length) {
+    packs.push({
+      id: 'all',
+      title: 'Все слова курса',
+      meta: `${allWords.length} изученных слов`
+    });
+  }
+
+  // Уроки — только если в них есть изученные слова
+  window.CURRICULUM.levels.forEach((lvl, lIdx) => {
+    lvl.blocks.forEach(blk => {
+      blk.lessons.forEach(lid => {
+        const words = getLearnedPracticeWords('lesson:' + lid);
+
+        if (words.length) {
+          const lesson = window.LESSONS?.[lid];
+
+          packs.push({
+            id: 'lesson:' + lid,
+            title: `${lIdx}급 · ${lesson ? lesson.title : lid}`,
+            meta: `${lvl.title} · ${words.length} изученных слов`
+          });
+        }
+      });
+    });
+  });
+
+  // Пользовательские наборы
   const customWords = st.customWords || [];
   const customPacks = st.customPacks || [];
+
   customPacks.forEach(pack => {
     const count = customWords.filter(w => w.packId === pack.id).length;
+
     if (count > 0) {
-      packs.push({ id:'custompack:' + pack.id, title:'📦 ' + pack.title, meta:`Набор слов · ${count} слов` });
+      packs.push({
+        id: 'custompack:' + pack.id,
+        title: '📦 ' + pack.title,
+        meta: `${count} слов`
+      });
     }
   });
+
   const unassigned = customWords.filter(w => !w.packId).length;
-  if (unassigned > 0) packs.push({ id:'custom_unassigned', title:'Мои слова (без набора)', meta:`${unassigned} слов` });
-  if (customWords.length > 0) packs.push({ id:'custom', title:'Все мои слова', meta:`${customWords.length} слов` });
+
+  if (unassigned > 0) {
+    packs.push({
+      id: 'custom_unassigned',
+      title: 'Мои слова (без набора)',
+      meta: `${unassigned} слов`
+    });
+  }
+
+  if (customWords.length > 0) {
+    packs.push({
+      id: 'custom',
+      title: 'Все мои слова',
+      meta: `${customWords.length} слов`
+    });
+  }
+
   return packs;
 }
 
@@ -907,7 +1025,7 @@ function renderPracticeRoot() {
     document.getElementById('back-to-modes').onclick = () => { practiceMode = null; practicePack = null; renderPracticeRoot(); window.scrollTo(0,0); };
     const list = document.getElementById('practice-packs');
     packs.forEach(p => {
-      const words = getPracticeWords(p.id);
+      const words = getLearnedPracticeWords(p.id);
       if (!words.length) return;
       const div = document.createElement('div'); div.className = 'pack-card'; div.style.cursor = 'pointer';
       div.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:start; gap:10px;">
@@ -920,7 +1038,7 @@ function renderPracticeRoot() {
     if (typeof window.renderRightRail === 'function') window.renderRightRail();
     return;
   }
-  const words = getPracticeWords(practicePack);
+  const words = getLearnedPracticeWords(practicePack);
   const packObj = buildPracticePacks().find(p => p.id === practicePack);
   const packTitle = packObj ? packObj.title : 'Набор слов';
   if (!words.length) {

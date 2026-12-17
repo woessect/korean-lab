@@ -64,14 +64,14 @@ for (let i = 0; i < 5; i++) {
 }
 
     alphabetLesson = {
-    lives: 5,
-    current: 0,
-    total: 2,
-    selected: null,
-    questions: letters.filter(letter =>
-    ['c_g', 'v_a'].includes(letter.id)
-    ),
-    taskTypes: ['trace']
+  lives: 5,
+  current: 0,
+  total: 20,
+  selected: null,
+  questions: letters.filter(letter =>
+    letter.id.startsWith('v_')
+  ),
+  taskTypes: ['trace', 'sound']
 };
 
   renderAlphabetLesson();
@@ -185,26 +185,28 @@ function renderAlphabetTraceTask() {
     alphabetLesson.current % letters.length
   ];
 
-  alphabetLesson.target = target;
+  console.log('Текущий номер:', alphabetLesson.current);
+console.log('Тип задания:', getAlphabetTaskType());
+console.log('Буквы урока:', alphabetLesson.questions);
+console.log('Выбранная буква:', target);
 
+  alphabetLesson.target = target;
   alphabetLesson.selected = null;
   alphabetLesson.answered = false;
   alphabetLesson.isCorrect = false;
 
-  // Пока обводим только ㄱ и ㅏ
-  const supportedLetters = ['c_g', 'v_a'];
+  // Проверяем, есть ли траектория для этой буквы
+const letterData = window.ALPHABET_STROKES?.[target.id];
 
-  if (!supportedLetters.includes(target.id)) {
-    renderAlphabetQuestion();
-    return;
-  }
-
-  const letterData = window.ALPHABET_STROKES[target.id];
+if (!letterData) {
+  renderAlphabetQuestion();
+  return;
+}
 
   question.innerHTML = `
     <h2>Обведите символ</h2>
 
-    <p>Повторите написание корейской буквы.</p>
+   <p>Напишите букву: <strong>${target.rom}</strong></p>
 
     <div class="trace-layout">
       <div class="trace-work">

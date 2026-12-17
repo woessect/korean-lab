@@ -235,13 +235,39 @@ function initAlphabetTracing(letterData) {
 
   const tolerance = 0.075;
 
-  // Перевод координат буквы в координаты canvas
-  function getCanvasPoint(point) {
-    return {
-      x: padding + point[0] * (size - padding * 2),
-      y: padding + point[1] * (size - padding * 2)
-    };
-  }
+  // Режим ведения кружка для новых букв
+const guidedMode =
+  (Number(alphabetLesson.target.progress) || 0) <= 30;
+
+// Определяем границы буквы
+const allPoints = letterData.strokes.flatMap(stroke => stroke.points);
+
+const minX = Math.min(...allPoints.map(point => point[0]));
+const maxX = Math.max(...allPoints.map(point => point[0]));
+const minY = Math.min(...allPoints.map(point => point[1]));
+const maxY = Math.max(...allPoints.map(point => point[1]));
+
+const letterWidth = maxX - minX;
+const letterHeight = maxY - minY;
+
+// Центр буквы
+const centerX = (minX + maxX) / 2;
+const centerY = (minY + maxY) / 2;
+
+// Единый размер для всех букв
+const targetSize = 0.82;
+const scale = targetSize / Math.max(letterWidth, letterHeight, 0.0001);
+
+// Перевод координат буквы в координаты canvas
+function getCanvasPoint(point) {
+  const normalizedX = 0.5 + (point[0] - centerX) * scale;
+  const normalizedY = 0.5 + (point[1] - centerY) * scale;
+
+  return {
+    x: padding + normalizedX * (size - padding * 2),
+    y: padding + normalizedY * (size - padding * 2)
+  };
+}
 
   // Координаты мыши
   function getPoint(event) {
@@ -258,6 +284,24 @@ function initAlphabetTracing(letterData) {
     return Math.hypot(a.x - b.x, a.y - b.y);
   }
 
+  // Отображение линии, которую рисует ученик
+function drawUserLine() {
+  if (userPoints.length < 2) return;
+
+  ctx.beginPath();
+  ctx.moveTo(userPoints[0].x, userPoints[0].y);
+
+  userPoints.slice(1).forEach(point => {
+    ctx.lineTo(point.x, point.y);
+  });
+
+  ctx.strokeStyle = '#4385d7';
+  ctx.lineWidth = 9;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+}
+
 // Отрисовка буквы и выполненных штрихов
 function drawGuide() {
   ctx.clearRect(0, 0, size, size);
@@ -268,18 +312,22 @@ function drawGuide() {
   const showArrows = progress <= 70;
 
   letterData.strokes.forEach((stroke, index) => {
-    // Уже выполненные штрихи всегда остаются зелёными
-    if (index < currentStroke) {
-      ctx.strokeStyle = '#269b55';
+
+if (index < currentStroke) {
+  ctx.strokeStyle = '#ffffff';
+}
+
+    // Контур текущего штриха
+    else if (index === currentStroke && showContour) {
+      ctx.strokeStyle = 'rgba(128, 128, 128, 0.35)';
     }
-    // Серый контур показываем только при прогрессе до 30%
-    else if (showContour && index === currentStroke) {
-      ctx.strokeStyle = '#c5cad7';
-    }
+
+    // Контуры следующих штрихов — бледные
     else if (showContour) {
-      ctx.strokeStyle = '#e8eaf0';
+      ctx.strokeStyle = 'rgba(128, 128, 128, 0.18)';
     }
-    // Невыполненные штрихи при скрытом контуре не рисуем
+
+    // При скрытом контуре показываем только выполненные штрихи
     else {
       return;
     }
@@ -302,187 +350,219 @@ function drawGuide() {
     ctx.stroke();
   });
 
-  // Стрелки показываем до 70%
+  // Стрелка только для текущего штриха
   if (showArrows) {
     drawStrokeArrows();
   }
-
-  // Сохраняем текущую линию ученика при перерисовке
+  
   drawUserLine();
+
 }
 
+// Пунктир и стрелка направления текущего штриха
 function drawStrokeArrows() {
-  letterData.strokes.forEach((stroke, index) => {
-    // Не показываем стрелки и номера уже выполненных штрихов
-    if (index < currentStroke) return;
+  const stroke = letterData.strokes[currentStroke];
 
-    const points = stroke.points.map(getCanvasPoint);
-    if (points.length < 2) return;
+  if (!stroke || !stroke.points || stroke.points.length < 2) return;
 
-    const start = points[0];
-    const next = points[1];
+  const points = stroke.points.map(getCanvasPoint);
 
-    const dx = next.x - start.x;
-    const dy = next.y - start.y;
-    const angle = Math.atan2(dy, dx);
+  // Рассчитываем длину всего пути
+  const lengths = [];
+  let totalLength = 0;
 
-    const offset = 32;
-    const arrowX = start.x - Math.cos(angle) * offset;
-    const arrowY = start.y - Math.sin(angle) * offset;
+  for (let i = 0; i < points.length - 1; i++) {
+    const length = distance(points[i], points[i + 1]);
+    lengths.push(length);
+    totalLength += length;
+  }
 
-    const length = 18;
-    const head = 5;
+  if (totalLength === 0) return;
 
-    const endX = arrowX + Math.cos(angle) * length;
-    const endY = arrowY + Math.sin(angle) * length;
+  ctx.save();
 
-    ctx.save();
+  // Положение стрелки — ближе к концу штриха
+  const arrowPosition = totalLength * 0.95;
 
-    // Стрелка
-    ctx.strokeStyle = '#8993a8';
-    ctx.lineWidth = 2.5;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-
-    ctx.beginPath();
-    ctx.moveTo(arrowX, arrowY);
-    ctx.lineTo(endX, endY);
-
-    ctx.moveTo(
-      endX - head * Math.cos(angle - Math.PI / 5),
-      endY - head * Math.sin(angle - Math.PI / 5)
-    );
-    ctx.lineTo(endX, endY);
-    ctx.lineTo(
-      endX - head * Math.cos(angle + Math.PI / 5),
-      endY - head * Math.sin(angle + Math.PI / 5)
-    );
-
-    ctx.stroke();
-
-    // Номер шага рядом со стрелкой
-    const numberX = arrowX + Math.sin(angle) * 15;
-    const numberY = arrowY - Math.cos(angle) * 15;
-
-    ctx.fillStyle = '#8993a8';
-    ctx.font = 'bold 13px Arial';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(index + 1, numberX, numberY);
-
-    ctx.restore();
-  });
-}
-
-// Отображение линии, которую рисует ученик
-function drawUserLine() {
-  if (userPoints.length < 2) return;
+  // Пунктир заканчивается перед стрелкой
+  const dashEnd = arrowPosition - 10;
 
   ctx.beginPath();
-  ctx.moveTo(userPoints[0].x, userPoints[0].y);
+  ctx.moveTo(points[0].x, points[0].y);
 
-  userPoints.slice(1).forEach(point => {
-    ctx.lineTo(point.x, point.y);
-  });
+  let passed = 0;
+
+  for (let i = 0; i < lengths.length; i++) {
+    if (passed >= dashEnd) break;
+
+    const start = points[i];
+    const end = points[i + 1];
+    const segmentLength = lengths[i];
+
+    const remaining = dashEnd - passed;
+    const t = Math.min(remaining / segmentLength, 1);
+
+    ctx.lineTo(
+      start.x + (end.x - start.x) * t,
+      start.y + (end.y - start.y) * t
+    );
+
+    passed += segmentLength;
+  }
 
   ctx.strokeStyle = '#4385d7';
-  ctx.lineWidth = 9;
+  ctx.lineWidth = 3.5;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.setLineDash([7, 7]);
+  ctx.stroke();
+
+  ctx.setLineDash([]);
+
+  // Находим положение и направление стрелки
+  let passedLength = 0;
+  let arrowPoint = null;
+  let angle = 0;
+
+  for (let i = 0; i < lengths.length; i++) {
+    const segmentLength = lengths[i];
+
+    if (passedLength + segmentLength >= arrowPosition) {
+      const t = (arrowPosition - passedLength) / segmentLength;
+
+      const start = points[i];
+      const end = points[i + 1];
+
+      arrowPoint = {
+        x: start.x + (end.x - start.x) * t,
+        y: start.y + (end.y - start.y) * t
+      };
+
+      angle = Math.atan2(
+        end.y - start.y,
+        end.x - start.x
+      );
+
+      break;
+    }
+
+    passedLength += segmentLength;
+  }
+
+// Зелёная стрелка, направленная вдоль линии
+if (arrowPoint) {
+  const arrowLength = 16;
+  const headLength = 7;
+
+  const startX = arrowPoint.x - Math.cos(angle) * arrowLength;
+  const startY = arrowPoint.y - Math.sin(angle) * arrowLength;
+
+  const endX = arrowPoint.x;
+  const endY = arrowPoint.y;
+
+  ctx.beginPath();
+
+  ctx.moveTo(startX, startY);
+  ctx.lineTo(endX, endY);
+
+  ctx.moveTo(
+    endX - headLength * Math.cos(angle - Math.PI / 5),
+    endY - headLength * Math.sin(angle - Math.PI / 5)
+  );
+
+  ctx.lineTo(endX, endY);
+
+  ctx.lineTo(
+    endX - headLength * Math.cos(angle + Math.PI / 5),
+    endY - headLength * Math.sin(angle + Math.PI / 5)
+  );
+
+  ctx.strokeStyle = '#4385d7';
+  ctx.lineWidth = 3.5;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   ctx.stroke();
 }
 
-// Демонстрация написания буквы
-function animateLetterWriting() {
-  demonstrating = true;
+// Управляемый круглый маркер начала штриха
+if (guidedMode) {
+  const start = points[0];
+  const next = points[1];
 
-  let strokeIndex = 0;
+  const startAngle = Math.atan2(
+    next.y - start.y,
+    next.x - start.x
+  );
 
-  function animateStroke() {
-    if (strokeIndex >= letterData.strokes.length) {
-      drawGuide();
-      demonstrating = false;
-      return;
+  let circleX = start.x;
+  let circleY = start.y;
+
+  let markerAngle = startAngle;
+
+  // Перемещаем кружок вслед за учеником
+  if (drawing && userPoints.length > 0) {
+    const marker = userPoints[userPoints.length - 1];
+
+    circleX = marker.x;
+    circleY = marker.y;
+
+    if (userPoints.length > 1) {
+      const previous = userPoints[userPoints.length - 2];
+
+      markerAngle = Math.atan2(
+        marker.y - previous.y,
+        marker.x - previous.x
+      );
     }
-
-    const stroke = letterData.strokes[strokeIndex];
-    const points = stroke.points.map(getCanvasPoint);
-
-    let progress = 0;
-
-    function drawFrame() {
-      drawGuide();
-
-      // Сохраняем предыдущие штрихи зелёными
-      for (let i = 0; i < strokeIndex; i++) {
-        const previousPoints = letterData.strokes[i].points
-          .map(getCanvasPoint);
-
-        ctx.beginPath();
-        ctx.moveTo(previousPoints[0].x, previousPoints[0].y);
-
-        previousPoints.slice(1).forEach(point => {
-          ctx.lineTo(point.x, point.y);
-        });
-
-        ctx.strokeStyle = '#269b55';
-        ctx.lineWidth = 9;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        ctx.stroke();
-      }
-
-      // Плавно прорисовываем текущий штрих
-      const totalSegments = points.length - 1;
-      const currentPosition = progress * totalSegments;
-      const completedSegments = Math.floor(currentPosition);
-      const segmentProgress = currentPosition - completedSegments;
-
-      ctx.beginPath();
-      ctx.moveTo(points[0].x, points[0].y);
-
-      for (let i = 1; i <= completedSegments && i < points.length; i++) {
-        ctx.lineTo(points[i].x, points[i].y);
-      }
-
-      if (completedSegments < totalSegments) {
-        const start = points[completedSegments];
-        const end = points[completedSegments + 1];
-
-        ctx.lineTo(
-          start.x + (end.x - start.x) * segmentProgress,
-          start.y + (end.y - start.y) * segmentProgress
-        );
-      }
-
-      ctx.strokeStyle = '#269b55';
-      ctx.lineWidth = 9;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.stroke();
-
-      progress += 0.02;
-
-      if (progress < 1) {
-        requestAnimationFrame(drawFrame);
-      } else {
-        strokeIndex++;
-        setTimeout(animateStroke, 250);
-      }
-    }
-
-    drawFrame();
   }
 
-  animateStroke();
+  // Голубой круг
+  ctx.beginPath();
+  ctx.arc(circleX, circleY, 17, 0, Math.PI * 2);
+
+  ctx.fillStyle = '#65b5f5';
+  ctx.fill();
+
+  // Лёгкий контур
+  ctx.strokeStyle = '#4385d7';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Объёмная чёрная стрелка
+  ctx.save();
+
+  ctx.translate(circleX, circleY);
+  ctx.rotate(markerAngle);
+
+  ctx.beginPath();
+
+  // Основа стрелки
+  ctx.moveTo(-7, 0);
+  ctx.lineTo(7, 0);
+
+  // Наконечник
+  ctx.lineTo(2, -5);
+  ctx.moveTo(7, 0);
+  ctx.lineTo(2, 5);
+
+  ctx.strokeStyle = '#20242b';
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+
+  ctx.restore();
 }
 
-  // Проверка положения точки на траектории
+}
+
+// Проверка положения точки на траектории
 function getPathProgress(point, stroke) {
   const points = stroke.points.map(getCanvasPoint);
 
   let bestDistance = Infinity;
   let bestProgress = 0;
+  let bestPoint = null;
   let totalLength = 0;
 
   const lengths = [];
@@ -522,91 +602,96 @@ function getPathProgress(point, stroke) {
       passedLength + t * lengths[i]
     ) / totalLength;
 
-// Последний участок круга доступен только
-// когда ученик прошёл не менее 85% окружности
-const progressDifference = progress - lastProgress;
+    const progressDifference = progress - lastProgress;
 
-// Не разрешаем перескакивать через большую часть круга
-if (
-  d < bestDistance &&
-  progressDifference >= -0.02 &&
-  progressDifference <= 0.08
-) {
-  bestDistance = d;
-  bestProgress = progress;
-}
+    if (
+      d < bestDistance &&
+      progressDifference >= -0.02 &&
+      progressDifference <= 0.20
+    ) {
+      bestDistance = d;
+      bestProgress = progress;
+      bestPoint = projection;
+    }
 
     passedLength += lengths[i];
   }
 
   return {
     distance: bestDistance,
-    progress: bestProgress
+    progress: bestProgress,
+    point: bestPoint
   };
 }
 
   // Начальная отрисовка
   drawGuide();
 
-  // Демонстрация только при первом знакомстве с буквой
-  if (alphabetLesson.target.progress === 0) {
-    animateLetterWriting();
-  }
+canvas.onpointerdown = event => {
+  console.log('Нажатие зарегистрировано', getPoint(event));
+console.log('Режим ведения:', guidedMode);
+  if (completed || drawing || demonstrating) return;
 
-  canvas.onpointerdown = event => {
-    if (completed || drawing || demonstrating) return;
+  const stroke = letterData.strokes[currentStroke];
+  const point = getPoint(event);
+  const start = getCanvasPoint(stroke.points[0]);
 
-    const stroke = letterData.strokes[currentStroke];
-    const point = getPoint(event);
-    const start = getCanvasPoint(stroke.points[0]);
-
-    // Проверяем начало штриха
+  // В режиме обучения нажимаем на кружок в начале линии
+  if (guidedMode) {
+    if (distance(point, start) > 40) return;
+  } else {
     if (distance(point, start) > size * tolerance) {
       return;
     }
+  }
 
-    drawing = true;
-    lastProgress = 0;
-    maxProgress = 0;
-    userPoints = [point];
+  drawing = true;
+  lastProgress = 0;
+  maxProgress = 0;
 
-    canvas.setPointerCapture(event.pointerId);
+  userPoints = [start];
 
+  canvas.setPointerCapture(event.pointerId);
+
+  drawGuide();
+};
+
+canvas.onpointermove = event => {
+  if (!drawing || completed) return;
+
+  const point = getPoint(event);
+  const stroke = letterData.strokes[currentStroke];
+
+  const result = getPathProgress(point, stroke);
+
+  // Проверяем отклонение от линии
+  if (result.distance > size * tolerance) {
+    drawing = false;
+    userPoints = [];
     drawGuide();
-  };
+    return;
+  }
 
-  canvas.onpointermove = event => {
-    if (!drawing || completed) return;
-
-    const point = getPoint(event);
-    const stroke = letterData.strokes[currentStroke];
-
-    const result = getPathProgress(point, stroke);
-
-    // Проверяем, не отклонился ли ученик от линии
-    if (result.distance > size * tolerance) {
-      drawing = false;
-      userPoints = [];
-      drawGuide();
-      return;
-    }
-
-    // Проверяем направление движения
-    if (result.progress < maxProgress - 0.04) {
-      drawing = false;
-      userPoints = [];
-      drawGuide();
-      return;
-    }
-
-    lastProgress = result.progress;
-    maxProgress = Math.max(maxProgress, result.progress);
-
-    userPoints.push(point);
-
+  // Проверяем направление движения
+  if (result.progress < maxProgress - 0.04) {
+    drawing = false;
+    userPoints = [];
     drawGuide();
-    drawUserLine();
-  };
+    return;
+  }
+
+  lastProgress = result.progress;
+  maxProgress = Math.max(maxProgress, result.progress);
+
+  // В режиме обучения кружок удерживается на линии
+  const tracePoint = guidedMode && result.point
+    ? result.point
+    : point;
+
+  userPoints.push(tracePoint);
+
+  drawGuide();
+};
 
   canvas.onpointerup = () => {
     if (!drawing) return;

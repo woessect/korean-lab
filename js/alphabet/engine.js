@@ -134,6 +134,25 @@ for (let i = 0; i < selectedLetters.length; i++) {
         }
       });
     }
+
+    // Выбор правильного символа
+const knownSyllables = generateKnownSyllables();
+
+const targetSyllable = composeHangulSyllable(
+  consonant.id,
+  vowel.id
+);
+
+if (targetSyllable && knownSyllables.length >= 4) {
+  tasks.push({
+    type: 'choose',
+    target: {
+      text: targetSyllable,
+      rom: consonant.rom + vowel.rom
+    }
+  });
+}
+
   }
 }
 
@@ -243,6 +262,10 @@ function renderAlphabetTask() {
       renderAlphabetChooseTask();
       break;
 
+    case 'choose':
+      renderAlphabetChooseTask();
+      break;
+
     case 'pairs':
       renderAlphabetPairsTask();
       break;
@@ -307,6 +330,119 @@ function composeHangulSyllable(consonantId, vowelId) {
   return String.fromCharCode(
     0xAC00 + (initial * 21 + medial) * 28
   );
+}
+
+// Получаем все знакомые буквы для заданий
+function getKnownAlphabetLetters() {
+  const allIds = (window.ALPHABET_GROUPS || [])
+    .flatMap(group => group.ids);
+
+  return allIds
+    .filter(id => Progress.hasKnownAlphabetLetter(id))
+    .map(id => {
+      const word = window.VOCABULARY[id];
+      if (!word) return null;
+
+      return {
+        id,
+        ko: word.ko,
+        rom: word.rom || ''
+      };
+    })
+    .filter(Boolean);
+}
+
+// Формируем варианты корейских слогов
+function generateKnownSyllables() {
+  const letters = getKnownAlphabetLetters();
+
+  const consonants = letters.filter(letter =>
+    letter.id.startsWith('c_')
+  );
+
+  const vowels = letters.filter(letter =>
+    letter.id.startsWith('v_') || letter.id.startsWith('d_')
+  );
+
+  const syllables = [];
+
+  consonants.forEach(consonant => {
+    vowels.forEach(vowel => {
+      const syllable = composeHangulSyllable(
+        consonant.id,
+        vowel.id
+      );
+
+      if (syllable) {
+        syllables.push({
+          text: syllable,
+          rom: consonant.rom + vowel.rom
+        });
+      }
+    });
+  });
+
+  return syllables;
+}
+
+// Задание: выбрать правильный символ
+function renderAlphabetChooseTask() {
+  const question = document.querySelector('.alphabet-question');
+  const target = alphabetLesson.tasks[alphabetLesson.current].target;
+
+  alphabetLesson.target = target;
+  alphabetLesson.selected = null;
+  alphabetLesson.answered = false;
+  alphabetLesson.isCorrect = false;
+
+  // Получаем знакомые слоги
+  const syllables = generateKnownSyllables();
+
+  // Три неправильных варианта
+  const wrongOptions = syllables
+    .filter(item => item.text !== target.text)
+    .sort(() => Math.random() - 0.5)
+    .slice(0, 3);
+
+  // Четыре варианта ответа
+  const options = [target, ...wrongOptions]
+    .sort(() => Math.random() - 0.5);
+
+  question.innerHTML = `
+<h2>Выберите правильный символ для «${target.rom}»</h2>
+
+    <div class="alphabet-choose-options">
+      ${options.map((item, index) => `
+        <button
+          class="alphabet-choose-option"
+          data-id="${item.text}">
+          <span>${item.text}</span>
+          <span class="alphabet-answer-number">
+            ${index + 1}
+          </span>
+        </button>
+      `).join('')}
+    </div>
+  `;
+
+  // Выбор ответа
+  question.querySelectorAll('.alphabet-choose-option')
+    .forEach(button => {
+      button.onclick = () => {
+        if (alphabetLesson.answered) return;
+
+        alphabetLesson.selected = button.dataset.id;
+
+        question.querySelectorAll('.alphabet-choose-option')
+          .forEach(item => item.classList.remove('selected'));
+
+        button.classList.add('selected');
+
+        document.getElementById('alphabet-check').disabled = false;
+      };
+    });
+
+  document.getElementById('alphabet-check').disabled = true;
 }
 
 function vowelPositionForBuild(target) {
@@ -1122,13 +1258,18 @@ function checkAlphabetAnswer() {
   const type = getAlphabetTaskType();
   const target = alphabetLesson.target;
 
-  if (type === 'build') {
-    const correctAnswer =
-      `${target.consonant.id}|${target.vowel.id}`;
+if (type === 'build') {
+  const correctAnswer =
+    `${target.consonant.id}|${target.vowel.id}`;
 
-    alphabetLesson.isCorrect =
-      alphabetLesson.selected === correctAnswer;
-  } else {
+  alphabetLesson.isCorrect =
+    alphabetLesson.selected === correctAnswer;
+
+} else if (type === 'choose') {
+  alphabetLesson.isCorrect =
+    alphabetLesson.selected === target.text;
+
+} else {
     alphabetLesson.isCorrect =
       alphabetLesson.selected === target.id;
   }
@@ -1146,32 +1287,62 @@ function renderAlphabetFeedback() {
   const target = alphabetLesson.target;
   const type = getAlphabetTaskType();
 
+if (type === 'build') {
   if (correct) {
-    if (type === 'build') {
-      ['consonant', 'vowel'].forEach(part => {
-        const button = document.querySelector(
-          `.alphabet-build-option[data-id="${
-            target[part].id
-          }"]`
-        );
-
-        if (button) {
-          button.classList.add('correct');
-        }
-      });
-    } else {
-      const selectedButton = document.querySelector(
-        `.alphabet-answer[data-id="${target.id}"]`
+    ['consonant', 'vowel'].forEach(part => {
+      const button = document.querySelector(
+        `.alphabet-build-option[data-id="${target[part].id}"]`
       );
 
-      if (selectedButton) {
-        selectedButton.classList.add('correct');
-      }
-    }
+      if (button) button.classList.add('correct');
+    });
   }
 
-  const correctAnswer = type === 'build'
-    ? `${target.syllable} (${target.consonant.rom}${target.vowel.rom})`
+} else if (type === 'choose') {
+  const options = document.querySelectorAll('.alphabet-choose-option');
+
+  // Запрещаем менять ответ после проверки
+  options.forEach(button => {
+    button.disabled = true;
+  });
+
+  // Находим выбранную и правильную карточки
+  const selectedButton = document.querySelector(
+    `.alphabet-choose-option[data-id="${alphabetLesson.selected}"]`
+  );
+
+  const correctButton = document.querySelector(
+    `.alphabet-choose-option[data-id="${target.text}"]`
+  );
+
+  if (correct) {
+    selectedButton?.classList.add('correct');
+} else {
+  selectedButton?.classList.add('wrong');
+}
+
+} else {
+  const options = document.querySelectorAll('.alphabet-answer');
+
+  options.forEach(button => {
+    button.disabled = true;
+  });
+
+  const selectedButton = document.querySelector(
+    `.alphabet-answer[data-id="${alphabetLesson.selected}"]`
+  );
+
+  if (correct) {
+    selectedButton?.classList.add('correct');
+  } else {
+    selectedButton?.classList.add('wrong');
+  }
+}
+
+const correctAnswer = type === 'build'
+  ? `${target.syllable} (${target.consonant.rom}${target.vowel.rom})`
+  : type === 'choose'
+    ? target.text
     : target.rom;
 
     // Показываем результат сборки

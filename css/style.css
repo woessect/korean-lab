@@ -1108,3 +1108,107 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
   background: rgba(255, 255, 255, 0.18);
   color: rgba(255, 255, 255, 0.75);
 }
+
+/* Обратная связь после ответа */
+.alphabet-feedback {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 20px;
+}
+
+.alphabet-feedback-message {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.feedback-icon {
+  font-size: 30px;
+  font-weight: 700;
+}
+
+.feedback-text {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.feedback-correct {
+  color: #269b55;
+}
+
+.feedback-wrong {
+  color: #e05252;
+}
+
+/* Правильный вариант */
+.alphabet-answer.correct {
+  border-color: #269b55;
+  background: #269b55;
+  color: white;
+}
+
+/* Кнопка Далее */
+.alphabet-next {
+  min-width: 180px;
+  height: 54px;
+  padding: 0 25px;
+  border: none;
+  border-radius: 12px;
+  color: white;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.feedback-correct .alphabet-next {
+  background: #269b55;
+}
+
+.feedback-wrong .alphabet-next {
+  background: #e05252;
+}
+
+.alphabet-next:hover {
+  filter: brightness(1.05);
+}
+
+/* ============ ALPHABET TRACE TASK ============ */
+
+.trace-layout {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  margin: 35px auto;
+}
+
+.trace-work {
+  width: 460px;
+  height: 460px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 25px;
+
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.04);
+}
+
+#trace-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+
+  background: var(--panel-soft);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+
+  cursor: crosshair;
+  touch-action: none;
+}

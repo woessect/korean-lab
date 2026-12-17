@@ -5,8 +5,15 @@ let alphabetLesson = {
   current: 0,
   total: 10,
   selected: null,
-  questions: []
+  questions: [],
+  taskTypes: ['sound']
 };
+
+// Определение типа задания
+function getAlphabetTaskType() {
+  const types = alphabetLesson.taskTypes;
+  return types[alphabetLesson.current % types.length];
+}
 
 // Запуск урока
 function startAlphabetLesson() {
@@ -27,20 +34,45 @@ function startAlphabetLesson() {
     })
     .filter(Boolean);
 
-  letters.sort((a, b) => a.progress - b.progress);
+// Разделяем простые согласные и простые гласные
+const consonants = letters
+  .filter(letter => [
+    'c_g', 'c_n', 'c_d', 'c_r', 'c_m',
+    'c_b', 'c_s', 'c_ng', 'c_j', 'c_h'
+  ].includes(letter.id))
+  .sort((a, b) => a.progress - b.progress);
 
-  if (letters.length < 4) return;
+const vowels = letters
+  .filter(letter => letter.id.startsWith('v_'))
+  .sort((a, b) => a.progress - b.progress);
 
-  // Выбираем буквы для урока
-  const selectedLetters = letters.slice(0, 5);
+// Перемешиваем буквы внутри групп
+consonants.sort(() => Math.random() - 0.5);
+vowels.sort(() => Math.random() - 0.5);
 
-  alphabetLesson = {
+// Чередуем согласные и гласные
+const selectedLetters = [];
+
+for (let i = 0; i < 5; i++) {
+  if (i % 2 === 0 && consonants.length) {
+    selectedLetters.push(consonants.shift());
+  } else if (vowels.length) {
+    selectedLetters.push(vowels.shift());
+  } else if (consonants.length) {
+    selectedLetters.push(consonants.shift());
+  }
+}
+
+    alphabetLesson = {
     lives: 5,
     current: 0,
-    total: 10,
+    total: 2,
     selected: null,
-    questions: selectedLetters
-  };
+    questions: letters.filter(letter =>
+    ['c_g', 'v_a'].includes(letter.id)
+    ),
+    taskTypes: ['trace']
+};
 
   renderAlphabetLesson();
 }
@@ -112,10 +144,508 @@ function renderAlphabetLesson() {
     </div>
   `;
 
-  renderAlphabetQuestion();
+  renderAlphabetTask();
   bindAlphabetLessonButtons();
 }
 
+// Отрисовка задания нужного типа
+function renderAlphabetTask() {
+  const type = getAlphabetTaskType();
+
+  switch (type) {
+    case 'sound':
+      renderAlphabetQuestion();
+      break;
+
+    case 'trace':
+      renderAlphabetTraceTask();
+      break;
+
+    case 'build':
+      renderAlphabetBuildTask();
+      break;
+
+    case 'choose':
+      renderAlphabetChooseTask();
+      break;
+
+    case 'pairs':
+      renderAlphabetPairsTask();
+      break;
+  }
+}
+
+// ============ TRACE TASK ============
+
+function renderAlphabetTraceTask() {
+  const question = document.querySelector('.alphabet-question');
+
+  const letters = alphabetLesson.questions;
+  const target = letters[
+    alphabetLesson.current % letters.length
+  ];
+
+  alphabetLesson.target = target;
+  // ВРЕМЕННО: тестирование адаптивных подсказок
+target.progress = 50;
+  alphabetLesson.selected = null;
+  alphabetLesson.answered = false;
+  alphabetLesson.isCorrect = false;
+
+  // Пока обводим только ㄱ и ㅏ
+  const supportedLetters = ['c_g', 'v_a'];
+
+  if (!supportedLetters.includes(target.id)) {
+    renderAlphabetQuestion();
+    return;
+  }
+
+  const letterData = window.ALPHABET_STROKES[target.id];
+
+  question.innerHTML = `
+    <h2>Обведите символ</h2>
+
+    <p>Повторите написание корейской буквы.</p>
+
+    <div class="trace-layout">
+      <div class="trace-work">
+        <canvas
+          id="trace-canvas"
+          width="400"
+          height="400">
+        </canvas>
+      </div>
+    </div>
+  `;
+
+  initAlphabetTracing(letterData);
+}
+
+// Инициализация области обведения
+function initAlphabetTracing(letterData) {
+  const canvas = document.getElementById('trace-canvas');
+  const ctx = canvas.getContext('2d');
+
+  const size = 400;
+  const padding = 40;
+
+  let currentStroke = 0;
+  let drawing = false;
+  let demonstrating = false;
+  let completed = false;
+  let lastProgress = 0;
+  let maxProgress = 0;
+  let userPoints = [];
+
+  const tolerance = 0.075;
+
+  // Перевод координат буквы в координаты canvas
+  function getCanvasPoint(point) {
+    return {
+      x: padding + point[0] * (size - padding * 2),
+      y: padding + point[1] * (size - padding * 2)
+    };
+  }
+
+  // Координаты мыши
+  function getPoint(event) {
+    const rect = canvas.getBoundingClientRect();
+
+    return {
+      x: (event.clientX - rect.left) * size / rect.width,
+      y: (event.clientY - rect.top) * size / rect.height
+    };
+  }
+
+  // Расстояние между двумя точками
+  function distance(a, b) {
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  }
+
+// Отрисовка буквы и выполненных штрихов
+function drawGuide() {
+  ctx.clearRect(0, 0, size, size);
+
+  const progress = Number(alphabetLesson.target.progress) || 0;
+
+  const showContour = progress <= 30;
+  const showArrows = progress <= 70;
+
+  letterData.strokes.forEach((stroke, index) => {
+    // Уже выполненные штрихи всегда остаются зелёными
+    if (index < currentStroke) {
+      ctx.strokeStyle = '#269b55';
+    }
+    // Серый контур показываем только при прогрессе до 30%
+    else if (showContour && index === currentStroke) {
+      ctx.strokeStyle = '#c5cad7';
+    }
+    else if (showContour) {
+      ctx.strokeStyle = '#e8eaf0';
+    }
+    // Невыполненные штрихи при скрытом контуре не рисуем
+    else {
+      return;
+    }
+
+    const points = stroke.points.map(getCanvasPoint);
+
+    ctx.beginPath();
+
+    points.forEach((point, i) => {
+      if (i === 0) {
+        ctx.moveTo(point.x, point.y);
+      } else {
+        ctx.lineTo(point.x, point.y);
+      }
+    });
+
+    ctx.lineWidth = 12;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+  });
+
+  // Стрелки показываем до 70%
+  if (showArrows) {
+    drawStrokeArrows();
+  }
+
+  // Сохраняем текущую линию ученика при перерисовке
+  drawUserLine();
+}
+
+// Маленькие стрелки направления штрихов
+function drawStrokeArrows() {
+  letterData.strokes.forEach(stroke => {
+    const points = stroke.points.map(getCanvasPoint);
+
+    if (points.length < 2) return;
+
+    const start = points[0];
+    const next = points[1];
+
+    const dx = next.x - start.x;
+    const dy = next.y - start.y;
+
+    const angle = Math.atan2(dy, dx);
+
+    // Смещаем стрелку рядом с началом линии
+    const offset = 32;
+
+    const arrowX = start.x - Math.cos(angle) * offset;
+    const arrowY = start.y - Math.sin(angle) * offset;
+
+    const length = 18;
+    const head = 5;
+
+    const endX = arrowX + Math.cos(angle) * length;
+    const endY = arrowY + Math.sin(angle) * length;
+
+    ctx.save();
+
+    ctx.strokeStyle = '#8993a8';
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // Основная линия стрелки
+    ctx.beginPath();
+    ctx.moveTo(arrowX, arrowY);
+    ctx.lineTo(endX, endY);
+
+    // Наконечник
+    ctx.moveTo(
+      endX - head * Math.cos(angle - Math.PI / 5),
+      endY - head * Math.sin(angle - Math.PI / 5)
+    );
+
+    ctx.lineTo(endX, endY);
+
+    ctx.lineTo(
+      endX - head * Math.cos(angle + Math.PI / 5),
+      endY - head * Math.sin(angle + Math.PI / 5)
+    );
+
+    ctx.stroke();
+
+    ctx.restore();
+  });
+}
+
+// Отображение линии, которую рисует ученик
+function drawUserLine() {
+  if (userPoints.length < 2) return;
+
+  ctx.beginPath();
+  ctx.moveTo(userPoints[0].x, userPoints[0].y);
+
+  userPoints.slice(1).forEach(point => {
+    ctx.lineTo(point.x, point.y);
+  });
+
+  ctx.strokeStyle = '#4385d7';
+  ctx.lineWidth = 9;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+}
+
+  // Демонстрация написания буквы
+function animateLetterWriting() {
+  demonstrating = true;
+
+  let strokeIndex = 0;
+
+  function animateStroke() {
+    if (strokeIndex >= letterData.strokes.length) {
+      drawGuide();
+      demonstrating = false;
+      return;
+    }
+
+    const stroke = letterData.strokes[strokeIndex];
+    const points = stroke.points.map(getCanvasPoint);
+
+    let progress = 0;
+
+    function drawFrame() {
+      drawGuide();
+
+      // Сохраняем уже продемонстрированные штрихи зелёными
+      for (let i = 0; i < strokeIndex; i++) {
+        const previousPoints = letterData.strokes[i].points
+          .map(getCanvasPoint);
+
+        ctx.beginPath();
+        ctx.moveTo(previousPoints[0].x, previousPoints[0].y);
+
+        previousPoints.slice(1).forEach(point => {
+          ctx.lineTo(point.x, point.y);
+        });
+
+        ctx.strokeStyle = '#269b55';
+        ctx.lineWidth = 9;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+      }
+
+      // Постепенно рисуем текущий штрих по всей траектории
+const totalSegments = points.length - 1;
+const currentPosition = progress * totalSegments;
+
+const completedSegments = Math.floor(currentPosition);
+const segmentProgress = currentPosition - completedSegments;
+
+ctx.beginPath();
+ctx.moveTo(points[0].x, points[0].y);
+
+for (let i = 1; i <= completedSegments; i++) {
+  ctx.lineTo(points[i].x, points[i].y);
+}
+
+if (completedSegments < totalSegments) {
+  const start = points[completedSegments];
+  const end = points[completedSegments + 1];
+
+  ctx.lineTo(
+    start.x + (end.x - start.x) * segmentProgress,
+    start.y + (end.y - start.y) * segmentProgress
+  );
+}
+
+      ctx.strokeStyle = '#269b55';
+      ctx.lineWidth = 9;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      progress += 0.025;
+
+      if (progress < 1) {
+        requestAnimationFrame(drawFrame);
+      } else {
+        strokeIndex++;
+        setTimeout(animateStroke, 450);
+      }
+    }
+
+    drawFrame();
+  }
+
+  animateStroke();
+}
+
+  // Проверка положения точки на траектории
+  function getPathProgress(point, stroke) {
+    const points = stroke.points.map(getCanvasPoint);
+
+    let bestDistance = Infinity;
+    let bestProgress = 0;
+    let totalLength = 0;
+
+    const lengths = [];
+
+    for (let i = 0; i < points.length - 1; i++) {
+      const length = distance(points[i], points[i + 1]);
+      lengths.push(length);
+      totalLength += length;
+    }
+
+    let passedLength = 0;
+
+    for (let i = 0; i < points.length - 1; i++) {
+      const a = points[i];
+      const b = points[i + 1];
+
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+
+      const lengthSquared = dx * dx + dy * dy;
+
+      let t = (
+        (point.x - a.x) * dx +
+        (point.y - a.y) * dy
+      ) / lengthSquared;
+
+      t = Math.max(0, Math.min(1, t));
+
+      const projection = {
+        x: a.x + t * dx,
+        y: a.y + t * dy
+      };
+
+      const d = distance(point, projection);
+
+      if (d < bestDistance) {
+        bestDistance = d;
+
+        bestProgress = (
+          passedLength + t * lengths[i]
+        ) / totalLength;
+      }
+
+      passedLength += lengths[i];
+    }
+
+    return {
+      distance: bestDistance,
+      progress: bestProgress
+    };
+  }
+
+  // Начальная отрисовка
+  drawGuide();
+
+  // Демонстрация только при первом знакомстве с буквой
+  if (alphabetLesson.target.progress === 0) {
+    animateLetterWriting();
+  }
+
+  canvas.onpointerdown = event => {
+    if (completed || drawing || demonstrating) return;
+
+    const stroke = letterData.strokes[currentStroke];
+    const point = getPoint(event);
+    const start = getCanvasPoint(stroke.points[0]);
+
+    // Проверяем начало штриха
+    if (distance(point, start) > size * tolerance) {
+      return;
+    }
+
+    drawing = true;
+    lastProgress = 0;
+    maxProgress = 0;
+    userPoints = [point];
+
+    canvas.setPointerCapture(event.pointerId);
+
+    drawGuide();
+  };
+
+  canvas.onpointermove = event => {
+    if (!drawing || completed) return;
+
+    const point = getPoint(event);
+    const stroke = letterData.strokes[currentStroke];
+
+    const result = getPathProgress(point, stroke);
+
+    // Проверяем, не отклонился ли ученик от линии
+    if (result.distance > size * tolerance) {
+      drawing = false;
+      userPoints = [];
+      drawGuide();
+      return;
+    }
+
+    // Проверяем направление движения
+    if (result.progress < maxProgress - 0.04) {
+      drawing = false;
+      userPoints = [];
+      drawGuide();
+      return;
+    }
+
+    lastProgress = result.progress;
+    maxProgress = Math.max(maxProgress, result.progress);
+
+    userPoints.push(point);
+
+    drawGuide();
+    drawUserLine();
+  };
+
+  canvas.onpointerup = () => {
+    if (!drawing) return;
+
+    drawing = false;
+
+    const stroke = letterData.strokes[currentStroke];
+
+    const end = getCanvasPoint(
+      stroke.points[stroke.points.length - 1]
+    );
+
+    const lastPoint = userPoints[userPoints.length - 1];
+
+    // Проверяем завершение штриха
+    const successful =
+      maxProgress >= 0.90 &&
+      lastPoint &&
+      distance(lastPoint, end) <= size * tolerance;
+
+    if (!successful) {
+      userPoints = [];
+      drawGuide();
+      return;
+    }
+
+    // Штрих выполнен
+    currentStroke++;
+    userPoints = [];
+
+    if (currentStroke >= letterData.strokes.length) {
+      completed = true;
+
+      alphabetLesson.selected = alphabetLesson.target.id;
+
+      const checkButton = document.getElementById('alphabet-check');
+
+      if (checkButton) {
+        checkButton.disabled = false;
+      }
+    }
+
+    drawGuide();
+  };
+
+  canvas.onpointercancel = () => {
+    drawing = false;
+    userPoints = [];
+    drawGuide();
+  };
+}
 
 // Отрисовка задания
 function renderAlphabetQuestion() {
@@ -128,6 +658,8 @@ function renderAlphabetQuestion() {
 
   alphabetLesson.target = target;
   alphabetLesson.selected = null;
+  alphabetLesson.answered = false;
+  alphabetLesson.isCorrect = false;
 
   // Один правильный и два случайных неправильных варианта
   const wrongOptions = letters
@@ -170,6 +702,8 @@ function renderAlphabetQuestion() {
   // Выбор ответа
   question.querySelectorAll('.alphabet-answer').forEach(button => {
     button.onclick = () => {
+        if (alphabetLesson.answered) return;
+
       alphabetLesson.selected = button.dataset.id;
 
       question.querySelectorAll('.alphabet-answer')
@@ -197,9 +731,13 @@ function bindAlphabetLessonButtons() {
     closeAlphabetLesson();
   };
 
-  document.getElementById('alphabet-audio').onclick = () => {
-    speak(alphabetLesson.target.ko);
-  };
+  const audioButton = document.getElementById('alphabet-audio');
+
+  if (audioButton) {
+    audioButton.onclick = () => {
+      speak(alphabetLesson.target.ko);
+    };
+  }
 
   document.getElementById('alphabet-skip').onclick = () => {
     nextAlphabetQuestion();
@@ -213,27 +751,74 @@ function bindAlphabetLessonButtons() {
 
 // Проверка ответа
 function checkAlphabetAnswer() {
-  if (!alphabetLesson.selected) return;
+  if (!alphabetLesson.selected || alphabetLesson.answered) return;
 
-  if (alphabetLesson.selected === alphabetLesson.target.id) {
-    alphabetLesson.current++;
-  } else {
+  alphabetLesson.answered = true;
+
+  alphabetLesson.isCorrect =
+    alphabetLesson.selected === alphabetLesson.target.id;
+
+  if (!alphabetLesson.isCorrect) {
     alphabetLesson.lives--;
   }
 
-  if (alphabetLesson.lives <= 0) {
-    closeAlphabetLesson();
-    return;
-  }
-
-  if (alphabetLesson.current >= alphabetLesson.total) {
-    closeAlphabetLesson();
-    return;
-  }
-
-  renderAlphabetLesson();
+  renderAlphabetFeedback();
 }
 
+// Обратная связь после ответа
+function renderAlphabetFeedback() {
+  const footer = document.querySelector('.alphabet-lesson-footer');
+
+  const correct = alphabetLesson.isCorrect;
+  const target = alphabetLesson.target;
+
+  // Подсветка правильного ответа
+  if (correct) {
+    const selectedButton = document.querySelector(
+      `.alphabet-answer[data-id="${target.id}"]`
+    );
+
+    if (selectedButton) {
+      selectedButton.classList.add('correct');
+    }
+  }
+
+  footer.innerHTML = `
+    <div class="alphabet-feedback ${correct ? 'feedback-correct' : 'feedback-wrong'}">
+
+      <div class="alphabet-feedback-message">
+        ${
+          correct
+            ? `
+              <span class="feedback-icon">✓</span>
+              <div class="feedback-text">Прекрасно!</div>
+            `
+            : `
+              <span class="feedback-icon">✕</span>
+              <div class="feedback-text">
+                <strong>Правильный ответ:</strong>
+                ${target.rom}
+              </div>
+            `
+        }
+      </div>
+
+      <button class="alphabet-next" id="alphabet-next">
+        Далее
+      </button>
+
+    </div>
+  `;
+
+  document.getElementById('alphabet-next').onclick = () => {
+    if (alphabetLesson.lives <= 0) {
+      closeAlphabetLesson();
+      return;
+    }
+
+    nextAlphabetQuestion();
+  };
+}
 
 // Следующее задание
 function nextAlphabetQuestion() {

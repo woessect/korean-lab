@@ -186,8 +186,7 @@ function renderAlphabetTraceTask() {
   ];
 
   alphabetLesson.target = target;
-  // ВРЕМЕННО: тестирование адаптивных подсказок
-target.progress = 50;
+
   alphabetLesson.selected = null;
   alphabetLesson.answered = false;
   alphabetLesson.isCorrect = false;

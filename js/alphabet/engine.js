@@ -344,7 +344,7 @@ function renderAlphabetBuildTask() {
     <h2>Соберите символ</h2>
 
     <div class="alphabet-build-prompt">
-      <button class="alphabet-symbol-audio" id="alphabet-build-audio">
+      <button class="alphabet-build-audio" id="alphabet-build-audio">
         🔊
       </button>
       <span>${target.consonant.rom}${target.vowel.rom}</span>
@@ -1161,6 +1161,29 @@ function renderAlphabetFeedback() {
   const correctAnswer = type === 'build'
     ? `${target.syllable} (${target.consonant.rom}${target.vowel.rom})`
     : target.rom;
+
+    // Показываем собранный слог после проверки
+if (type === 'build') {
+  const question = document.querySelector('.alphabet-question');
+
+  question.querySelector('.alphabet-build-area').innerHTML = `
+    <div class="alphabet-build-result-card">
+      <div class="alphabet-build-result-syllable">
+        ${target.syllable}
+      </div>
+
+      <div class="alphabet-build-result-parts">
+        ${target.consonant.ko}
+        <span>+</span>
+        ${target.vowel.ko}
+      </div>
+    </div>
+  `;
+
+  question.querySelectorAll('.alphabet-build-option').forEach(button => {
+    button.disabled = true;
+  });
+}
 
   footer.innerHTML = `
     <div class="alphabet-feedback ${

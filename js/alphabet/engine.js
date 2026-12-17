@@ -6,13 +6,12 @@ let alphabetLesson = {
   total: 10,
   selected: null,
   questions: [],
-  taskTypes: ['sound']
+  taskTypes: ['sound', 'trace', 'build']
 };
 
 // Определение типа задания
 function getAlphabetTaskType() {
-  const types = alphabetLesson.taskTypes;
-  return types[alphabetLesson.current % types.length];
+  return alphabetLesson.tasks[alphabetLesson.current].type;
 }
 
 // Запуск урока
@@ -34,42 +33,100 @@ function startAlphabetLesson() {
     })
     .filter(Boolean);
 
-// Выбираем только буквы, для которых подготовлены траектории
-const supportedLetters = letters.filter(letter =>
-  window.ALPHABET_STROKES?.[letter.id]
-);
+  // Только буквы с подготовленными траекториями
+  const supportedLetters = letters.filter(letter =>
+    window.ALPHABET_STROKES?.[letter.id]
+  );
 
-// Разделяем согласные и гласные
-const consonants = supportedLetters
-  .filter(letter => letter.id.startsWith('c_'));
+  // Разделяем согласные и гласные
+  const consonants = supportedLetters.filter(letter =>
+    letter.id.startsWith('c_')
+  );
 
-const vowels = supportedLetters
-  .filter(letter => letter.id.startsWith('v_'));
+  const vowels = supportedLetters.filter(letter =>
+    letter.id.startsWith('v_') ||
+    letter.id.startsWith('d_')
+  );
 
-// Перемешиваем буквы
-consonants.sort(() => Math.random() - 0.5);
-vowels.sort(() => Math.random() - 0.5);
+  // Перемешиваем буквы
+  consonants.sort(() => Math.random() - 0.5);
+  vowels.sort(() => Math.random() - 0.5);
 
-// Выбираем 3 согласные и 2 гласные
-const selectedLetters = [
-  ...consonants.slice(0, 3),
-  ...vowels.slice(0, 2)
-];
+  // Отбираем ещё не знакомые буквы
+  const newConsonants = consonants.filter(letter =>
+    !Progress.hasKnownAlphabetLetter(letter.id)
+  );
 
-// Перемешиваем выбранные буквы
-selectedLetters.sort(() => Math.random() - 0.5);
+  const newVowels = vowels.filter(letter =>
+    !Progress.hasKnownAlphabetLetter(letter.id)
+  );
 
-// Настраиваем урок
-alphabetLesson = {
-  lives: 5,
-  current: 0,
-  total: selectedLetters.length * 2,
-  selected: null,
-  questions: selectedLetters,
-  taskTypes: ['trace', 'sound']
-};
+  // Выбираем 4–5 новых букв
+  const selectedLetters = [];
 
-renderAlphabetLesson();
+  const newCount = Math.min(
+    5,
+    newConsonants.length + newVowels.length
+  );
+
+  // Стараемся чередовать согласные и гласные
+  while (selectedLetters.length < newCount) {
+    if (
+      newConsonants.length &&
+      selectedLetters.length < newCount
+    ) {
+      selectedLetters.push(newConsonants.shift());
+    }
+
+    if (
+      newVowels.length &&
+      selectedLetters.length < newCount
+    ) {
+      selectedLetters.push(newVowels.shift());
+    }
+
+    if (!newConsonants.length && !newVowels.length) break;
+  }
+
+  // Если новых букв осталось мало, пока используем знакомые
+  // (позже добавим отдельный режим повторения)
+  if (selectedLetters.length === 0) {
+    selectedLetters.push(
+      ...consonants.slice(0, 3),
+      ...vowels.slice(0, 2)
+    );
+  }
+
+  // Формируем последовательность заданий
+  const tasks = [];
+
+  selectedLetters.forEach(letter => {
+    tasks.push({
+      type: 'sound',
+      target: letter
+    });
+
+    tasks.push({
+      type: 'trace',
+      target: letter
+    });
+
+    // Сохраняем знакомство с буквой
+    Progress.markAlphabetLetterKnown(letter.id);
+  });
+
+  // Настраиваем урок
+  alphabetLesson = {
+    lives: 5,
+    current: 0,
+    total: tasks.length,
+    selected: null,
+    questions: selectedLetters,
+    tasks: tasks,
+    taskTypes: ['sound', 'trace']
+  };
+
+  renderAlphabetLesson();
 }
 
 
@@ -175,15 +232,12 @@ function renderAlphabetTask() {
 function renderAlphabetTraceTask() {
   const question = document.querySelector('.alphabet-question');
 
-  const letters = alphabetLesson.questions;
-  const target = letters[
-    alphabetLesson.current % letters.length
-  ];
+  const target = alphabetLesson.tasks[alphabetLesson.current].target;
 
   console.log('Текущий номер:', alphabetLesson.current);
-console.log('Тип задания:', getAlphabetTaskType());
-console.log('Буквы урока:', alphabetLesson.questions);
-console.log('Выбранная буква:', target);
+  console.log('Тип задания:', getAlphabetTaskType());
+  console.log('Буквы урока:', alphabetLesson.questions);
+  console.log('Выбранная буква:', target);
 
   alphabetLesson.target = target;
   alphabetLesson.selected = null;
@@ -191,17 +245,17 @@ console.log('Выбранная буква:', target);
   alphabetLesson.isCorrect = false;
 
   // Проверяем, есть ли траектория для этой буквы
-const letterData = window.ALPHABET_STROKES?.[target.id];
+  const letterData = window.ALPHABET_STROKES?.[target.id];
 
-if (!letterData) {
-  renderAlphabetQuestion();
-  return;
-}
+  if (!letterData) {
+    renderAlphabetQuestion();
+    return;
+  }
 
   question.innerHTML = `
     <h2>Обведите символ</h2>
 
-   <p>Напишите букву: <strong>${target.rom}</strong></p>
+    <p>Напишите букву: <strong>${target.rom}</strong></p>
 
     <div class="trace-layout">
       <div class="trace-work">
@@ -748,18 +802,15 @@ canvas.onpointermove = event => {
 function renderAlphabetQuestion() {
   const question = document.querySelector('.alphabet-question');
 
-  const letters = alphabetLesson.questions;
-  const target = letters[
-    alphabetLesson.current % letters.length
-  ];
+  const target = alphabetLesson.tasks[alphabetLesson.current].target;
 
   alphabetLesson.target = target;
   alphabetLesson.selected = null;
   alphabetLesson.answered = false;
   alphabetLesson.isCorrect = false;
 
-  // Один правильный и два случайных неправильных варианта
-  const wrongOptions = letters
+   // Один правильный и два случайных неправильных варианта
+   const wrongOptions = alphabetLesson.questions
     .filter(letter => letter.id !== target.id)
     .sort(() => Math.random() - 0.5)
     .slice(0, 2);

@@ -369,29 +369,31 @@ function renderAlphabetBuildTask() {
 
     <div class="alphabet-build-choices">
 
-      <div class="alphabet-build-options">
-        ${consonants.map(letter => `
-          <button
-            class="alphabet-build-option"
-            data-id="${letter.id}"
-            data-type="consonant">
-            ${letter.ko}
-          </button>
-        `).join('')}
-      </div>
+  <div class="alphabet-build-options">
+    ${consonants.map((letter, index) => `
+      <button
+        class="alphabet-build-option alphabet-answer"
+        data-id="${letter.id}"
+        data-type="consonant">
+        <span class="alphabet-answer-number">${index + 1}</span>
+        <span>${letter.ko}</span>
+      </button>
+    `).join('')}
+  </div>
 
-      <div class="alphabet-build-options">
-        ${vowels.map(letter => `
-          <button
-            class="alphabet-build-option"
-            data-id="${letter.id}"
-            data-type="vowel">
-            ${letter.ko}
-          </button>
-        `).join('')}
-      </div>
+  <div class="alphabet-build-options">
+    ${vowels.map((letter, index) => `
+      <button
+        class="alphabet-build-option alphabet-answer"
+        data-id="${letter.id}"
+        data-type="vowel">
+        <span class="alphabet-answer-number">${index + 1}</span>
+        <span>${letter.ko}</span>
+      </button>
+    `).join('')}
+  </div>
 
-    </div>
+</div>
   `;
 
   // Озвучивание слога

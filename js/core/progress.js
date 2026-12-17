@@ -1,7 +1,7 @@
 // ============ PROGRESS ============
 const STORAGE_KEY = 'korean-progress-v1';
 const DEFAULT = {
-  wordsLearned: [], lessonsCompleted: [], exercisesCompleted: [], customWords: [], customPacks: [], packsStudied: [], alphabetProgress: {}, knownAlphabetLetters: [],
+  wordsLearned: [], lessonsCompleted: [], exercisesCompleted: [], customWords: [], customPacks: [], packsStudied: [], alphabetProgress: {}, knownAlphabetLetters: [], alphabetLessonNumber: 0,
   settings: { showRomaja: true, speechVoice: 'ko-KR-SunHiNeural', speechRate: 0.8, syllablePause: 150 },
   stats: { sessions:0, scoreSum:0, bestScore:0, bestStreak:0, streak:0, lastDate:null, lastWeekStart:null, week:[false,false,false,false,false,false,false], modes:{} }
 };
@@ -23,6 +23,7 @@ function loadState() {
     st.packsStudied = Array.isArray(parsed.packsStudied) ? parsed.packsStudied : [];
     st.alphabetProgress = parsed.alphabetProgress && typeof parsed.alphabetProgress === 'object' ? parsed.alphabetProgress : {};
     st.knownAlphabetLetters = Array.isArray(parsed.knownAlphabetLetters) ? parsed.knownAlphabetLetters : [];
+    st.alphabetLessonNumber = Number.isInteger(parsed.alphabetLessonNumber) && parsed.alphabetLessonNumber >= 0 ? parsed.alphabetLessonNumber : 0;
     st.wordsLearned = Array.isArray(parsed.wordsLearned) ? parsed.wordsLearned : [];
     st.lessonsCompleted = Array.isArray(parsed.lessonsCompleted) ? parsed.lessonsCompleted : [];
     st.exercisesCompleted = Array.isArray(parsed.exercisesCompleted) ? parsed.exercisesCompleted : [];
@@ -42,6 +43,12 @@ const Progress = {
   isPackStudied: (id) => state.packsStudied.includes(id),
   getAlphabetProgress: (id) => state.alphabetProgress[id] || 0,
   hasKnownAlphabetLetter: (id) => state.knownAlphabetLetters.includes(id),
+  getAlphabetLessonNumber: () => state.alphabetLessonNumber,
+
+completeAlphabetLesson() {
+  state.alphabetLessonNumber++;
+  saveState();
+},
 
 markAlphabetLetterKnown(id) {
   if (!id || state.knownAlphabetLetters.includes(id)) return;
@@ -134,6 +141,9 @@ function loadStateFrom(data) {
   st.stats = { ...DEFAULT.stats, ...(data.stats || {}) };
   st.stats.week = Array.isArray(data.stats?.week) && data.stats.week.length === 7 ? data.stats.week : [false,false,false,false,false,false,false];
   st.stats.modes = data.stats?.modes || {};
+  st.alphabetProgress = data.alphabetProgress && typeof data.alphabetProgress === 'object' ? data.alphabetProgress : {};
+  st.knownAlphabetLetters = Array.isArray(data.knownAlphabetLetters) ? data.knownAlphabetLetters : [];
+  st.alphabetLessonNumber = Number.isInteger(data.alphabetLessonNumber) && data.alphabetLessonNumber >= 0 ? data.alphabetLessonNumber : 0;
   st.customWords = Array.isArray(data.customWords) ? data.customWords : [];
   st.customPacks = Array.isArray(data.customPacks) ? data.customPacks : [];
   return st;

@@ -50,7 +50,14 @@ const simpleVowels = supportedLetters.filter(letter =>
   letter.id.startsWith('v_')
 );
 
-// Сначала берём незнакомые буквы
+// Определяем номер и тип урока
+const lessonNumber = Progress.getAlphabetLessonNumber();
+const isReviewLesson = lessonNumber % 2 === 1;
+
+console.log('Номер урока:', lessonNumber);
+console.log('Это урок повторения:', isReviewLesson);
+
+// Получаем незнакомые буквы
 const newConsonants = simpleConsonants.filter(letter =>
   !Progress.hasKnownAlphabetLetter(letter.id)
 );
@@ -59,113 +66,186 @@ const newVowels = simpleVowels.filter(letter =>
   !Progress.hasKnownAlphabetLetter(letter.id)
 );
 
-// Если новых букв не хватает, добавляем знакомые для повторения
-const selectedConsonants = [
-  ...newConsonants,
-  ...simpleConsonants.filter(letter =>
-    Progress.hasKnownAlphabetLetter(letter.id)
-  )
-].slice(0, 2);
+// Получаем все знакомые буквы
+const knownConsonants = simpleConsonants.filter(letter =>
+  Progress.hasKnownAlphabetLetter(letter.id)
+);
 
-const selectedVowels = [
-  ...newVowels,
-  ...simpleVowels.filter(letter =>
-    Progress.hasKnownAlphabetLetter(letter.id)
-  )
-].slice(0, 2);
+const knownVowels = simpleVowels.filter(letter =>
+  Progress.hasKnownAlphabetLetter(letter.id)
+);
 
-// Чередуем: согласная, гласная, согласная, гласная
-const selectedLetters = [];
+// Формируем список букв урока
+let selectedLetters = [];
 
-for (let i = 0; i < 2; i++) {
-  if (selectedConsonants[i]) {
-    selectedLetters.push(selectedConsonants[i]);
+if (isReviewLesson) {
+
+  // Урок повторения: все знакомые буквы
+  const consonants = [...knownConsonants];
+  const vowels = [...knownVowels];
+
+  const max = Math.max(consonants.length, vowels.length);
+
+  for (let i = 0; i < max; i++) {
+    if (consonants[i]) selectedLetters.push(consonants[i]);
+    if (vowels[i]) selectedLetters.push(vowels[i]);
   }
 
-  if (selectedVowels[i]) {
-    selectedLetters.push(selectedVowels[i]);
+} else {
+
+  // Первый урок — 6 новых букв.
+  // Последующие уроки — по 4 новые буквы.
+  const newCount = lessonNumber === 0 ? 6 : 4;
+
+  const consonants = newConsonants.slice(
+    0,
+    Math.ceil(newCount / 2)
+  );
+
+  const vowels = newVowels.slice(
+    0,
+    Math.floor(newCount / 2)
+  );
+
+  const max = Math.max(consonants.length, vowels.length);
+
+  for (let i = 0; i < max; i++) {
+    if (consonants[i]) selectedLetters.push(consonants[i]);
+    if (vowels[i]) selectedLetters.push(vowels[i]);
   }
 }
+
+console.log(
+  'Все незнакомые буквы:',
+  allIds.filter(id => !Progress.hasKnownAlphabetLetter(id))
+);
 
 // Формируем последовательность заданий
 const tasks = [];
 
-for (let i = 0; i < selectedLetters.length; i++) {
-  const letter = selectedLetters[i];
+// Все доступные буквы: ранее знакомые + буквы текущего урока
+const availableLetters = [
+  ...getKnownAlphabetLetters(),
+  ...selectedLetters
+].filter((letter, index, array) =>
+  array.findIndex(item => item.id === letter.id) === index
+);
 
-  // Знакомство со звуком
-  tasks.push({
+// Для звука и обведения:
+// в новом уроке берём новые буквы,
+// в уроке повторения — случайные знакомые.
+const practiceLetters = isReviewLesson
+  ? [...selectedLetters]
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 6)
+  : selectedLetters;
+
+// Обязательные задания для новых букв
+const mandatoryTasks = [];
+
+practiceLetters.forEach(letter => {
+  mandatoryTasks.push({
     type: 'sound',
     target: letter
   });
 
-  // Обведение буквы
-  tasks.push({
+  mandatoryTasks.push({
     type: 'trace',
     target: letter
   });
+});
 
-  // Сохраняем знакомство с буквой
-  Progress.markAlphabetLetterKnown(letter.id);
+tasks.push(...mandatoryTasks);
 
-  // После каждой пары букв пробуем собрать слог
-  if (i % 2 === 1) {
-    const pair = selectedLetters.slice(i - 1, i + 1);
+// Формируем случайные дополнительные задания
+const extraTasks = [];
 
-    const consonant = pair.find(letter =>
-      letter.id.startsWith('c_')
-    );
-
-    const vowel = pair.find(letter =>
-      letter.id.startsWith('v_') ||
-      letter.id.startsWith('d_')
-    );
-
-    if (consonant && vowel) {
-      tasks.push({
-        type: 'build',
-        target: {
-          consonant,
-          vowel,
-          syllable: composeHangulSyllable(
-            consonant.id,
-            vowel.id
-          )
-        }
-      });
-    }
-
-    // Выбор правильного символа
-const knownSyllables = generateKnownSyllables();
-
-const targetSyllable = composeHangulSyllable(
-  consonant.id,
-  vowel.id
+const consonants = availableLetters.filter(letter =>
+  letter.id.startsWith('c_')
 );
 
-if (targetSyllable && knownSyllables.length >= 4) {
-  tasks.push({
-    type: 'choose',
-    target: {
-      text: targetSyllable,
-      rom: consonant.rom + vowel.rom
+const vowels = availableLetters.filter(letter =>
+  letter.id.startsWith('v_') || letter.id.startsWith('d_')
+);
+
+const syllables = [];
+
+consonants.forEach(consonant => {
+  vowels.forEach(vowel => {
+    const text = composeHangulSyllable(
+      consonant.id,
+      vowel.id
+    );
+
+    if (text) {
+      syllables.push({
+        consonant,
+        vowel,
+        text,
+        rom: consonant.rom + vowel.rom
+      });
     }
   });
-}
+});
 
-  }
-}
+// Сохраняем слоги для вариантов ответа
+alphabetLesson.syllables = syllables;
+
+// Добавляем разные задания со слогами
+syllables.forEach(item => {
+  extraTasks.push({
+    type: 'build',
+    target: {
+      consonant: item.consonant,
+      vowel: item.vowel,
+      syllable: item.text
+    }
+  });
+
+  extraTasks.push({
+    type: 'choose',
+    target: {
+      text: item.text,
+      rom: item.rom
+    }
+  });
+});
+
+// Добавляем повторение звуков и обведения
+availableLetters.forEach(letter => {
+  extraTasks.push({
+    type: 'sound',
+    target: letter
+  });
+
+  extraTasks.push({
+    type: 'trace',
+    target: letter
+  });
+});
+
+// Перемешиваем дополнительные задания
+extraTasks.sort(() => Math.random() - 0.5);
+
+// Заполняем урок до 20 заданий
+const remaining = Math.max(0, 20 - tasks.length);
+
+tasks.push(...extraTasks.slice(0, remaining));
 
   // Настраиваем урок
-  alphabetLesson = {
-    lives: 5,
-    current: 0,
-    total: tasks.length,
-    selected: null,
-    questions: selectedLetters,
-    tasks: tasks,
-    taskTypes: ['sound', 'trace']
-  };
+ alphabetLesson = {
+  lives: 5,
+  current: 0,
+  total: tasks.length,
+  selected: null,
+  questions: selectedLetters,
+  tasks: tasks,
+  syllables: syllables,
+  newLetters: isReviewLesson ? [] : selectedLetters.filter(letter =>
+    !Progress.hasKnownAlphabetLetter(letter.id)
+  ),
+  taskTypes: ['sound', 'trace']
+};
 
   renderAlphabetLesson();
 }
@@ -395,8 +475,8 @@ function renderAlphabetChooseTask() {
   alphabetLesson.answered = false;
   alphabetLesson.isCorrect = false;
 
-  // Получаем знакомые слоги
-  const syllables = generateKnownSyllables();
+  // Получаем слоги, подготовленные для текущего урока
+  const syllables = alphabetLesson.syllables || [];
 
   // Три неправильных варианта
   const wrongOptions = syllables
@@ -1287,6 +1367,36 @@ function renderAlphabetFeedback() {
   const target = alphabetLesson.target;
   const type = getAlphabetTaskType();
 
+  // Учитываем правильное знакомство с новой буквой
+if (
+  correct &&
+  (type === 'sound' || type === 'trace') &&
+  alphabetLesson.newLetters?.some(letter =>
+    letter.id === target.id
+  )
+) {
+  if (!alphabetLesson.completedLetterTasks) {
+    alphabetLesson.completedLetterTasks = {};
+  }
+
+  if (!alphabetLesson.completedLetterTasks[target.id]) {
+    alphabetLesson.completedLetterTasks[target.id] = [];
+  }
+
+  if (!alphabetLesson.completedLetterTasks[target.id].includes(type)) {
+    alphabetLesson.completedLetterTasks[target.id].push(type);
+  }
+
+  const completed = alphabetLesson.completedLetterTasks[target.id];
+
+  if (
+    completed.includes('sound') &&
+    completed.includes('trace')
+  ) {
+    Progress.markAlphabetLetterKnown(target.id);
+  }
+}
+
 if (type === 'build') {
   if (correct) {
     ['consonant', 'vowel'].forEach(part => {
@@ -1435,13 +1545,13 @@ function nextAlphabetQuestion() {
   alphabetLesson.current++;
 
   if (alphabetLesson.current >= alphabetLesson.total) {
+    Progress.completeAlphabetLesson();
     closeAlphabetLesson();
     return;
   }
 
   renderAlphabetLesson();
 }
-
 
 // Закрытие урока
 function closeAlphabetLesson() {

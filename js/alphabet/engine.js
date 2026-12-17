@@ -461,13 +461,13 @@ function animateLetterWriting() {
       ctx.lineJoin = 'round';
       ctx.stroke();
 
-      progress += 0.008;
+      progress += 0.02;
 
       if (progress < 1) {
         requestAnimationFrame(drawFrame);
       } else {
         strokeIndex++;
-        setTimeout(animateStroke, 450);
+        setTimeout(animateStroke, 250);
       }
     }
 

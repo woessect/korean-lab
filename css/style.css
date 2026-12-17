@@ -1377,3 +1377,88 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
   font-size: 30px;
   cursor: pointer;
 }
+
+/* Неудачная сборка слога */
+
+.alphabet-build-character.build-wrong {
+  background: var(--panel-soft);
+  border: 2px solid rgba(220, 80, 80, 0.45);
+}
+
+.alphabet-build-character.build-wrong .alphabet-build-slot {
+  border: none;
+}
+
+.build-bounce-left {
+  animation: buildPushLeft 0.55s ease-in-out 2;
+}
+
+.build-bounce-right {
+  animation: buildPushRight 0.55s ease-in-out 2;
+}
+
+@keyframes buildPushLeft {
+  0%, 100% {
+    transform: translateX(0);
+  }
+
+  35% {
+    transform: translateX(12px);
+  }
+
+  65% {
+    transform: translateX(-8px);
+  }
+}
+
+@keyframes buildPushRight {
+  0%, 100% {
+    transform: translateX(0);
+  }
+
+  35% {
+    transform: translateX(-12px);
+  }
+
+  65% {
+    transform: translateX(8px);
+  }
+}
+
+/* Отталкивание букв при горизонтальном расположении */
+
+.alphabet-build-character.bottom .build-bounce-left {
+  animation: buildPushTop 0.55s ease-in-out 2;
+}
+
+.alphabet-build-character.bottom .build-bounce-right {
+  animation: buildPushBottom 0.55s ease-in-out 2;
+}
+
+@keyframes buildPushTop {
+  0%, 100% {
+    transform: translateY(0);
+  }
+
+  35% {
+    transform: translateY(12px);
+  }
+
+  65% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes buildPushBottom {
+  0%, 100% {
+    transform: translateY(0);
+  }
+
+  35% {
+    transform: translateY(-12px);
+  }
+
+  65% {
+    transform: translateY(8px);
+  }
+}

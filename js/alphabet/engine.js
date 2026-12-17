@@ -309,6 +309,16 @@ function composeHangulSyllable(consonantId, vowelId) {
   );
 }
 
+function vowelPositionForBuild(target) {
+  const horizontalVowels = [
+    'v_eu', 'v_o', 'v_yo', 'v_u', 'v_yu'
+  ];
+
+  return horizontalVowels.includes(target.vowel.id)
+    ? 'bottom'
+    : 'right';
+}
+
 // Задание: собрать корейский слог
 function renderAlphabetBuildTask() {
   const question = document.querySelector('.alphabet-question');
@@ -1162,23 +1172,48 @@ function renderAlphabetFeedback() {
     ? `${target.syllable} (${target.consonant.rom}${target.vowel.rom})`
     : target.rom;
 
-    // Показываем собранный слог после проверки
+    // Показываем результат сборки
 if (type === 'build') {
   const question = document.querySelector('.alphabet-question');
+  const area = question.querySelector('.alphabet-build-area');
 
-  question.querySelector('.alphabet-build-area').innerHTML = `
-    <div class="alphabet-build-result-card">
-      <div class="alphabet-build-result-syllable">
-        ${target.syllable}
-      </div>
+  if (correct) {
+    area.innerHTML = `
+      <div class="alphabet-build-result-card">
+        <div class="alphabet-build-result-syllable">
+          ${target.syllable}
+        </div>
 
-      <div class="alphabet-build-result-parts">
-        ${target.consonant.ko}
-        <span>+</span>
-        ${target.vowel.ko}
+        <div class="alphabet-build-result-parts">
+          ${target.consonant.ko}
+          <span>+</span>
+          ${target.vowel.ko}
+        </div>
       </div>
-    </div>
-  `;
+    `;
+  } else {
+    const consonantId = alphabetLesson.buildSelection.consonant;
+    const vowelId = alphabetLesson.buildSelection.vowel;
+
+    const consonant = alphabetLesson.questions.find(
+      letter => letter.id === consonantId
+    );
+
+    const vowel = alphabetLesson.questions.find(
+      letter => letter.id === vowelId
+    );
+
+    area.innerHTML = `
+      <div class="alphabet-build-character ${vowelPositionForBuild(target)} build-wrong">
+        <div class="alphabet-build-slot build-bounce-left">
+          ${consonant ? consonant.ko : ''}
+        </div>
+        <div class="alphabet-build-slot build-bounce-right">
+          ${vowel ? vowel.ko : ''}
+        </div>
+      </div>
+    `;
+  }
 
   question.querySelectorAll('.alphabet-build-option').forEach(button => {
     button.disabled = true;

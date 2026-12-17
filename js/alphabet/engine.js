@@ -34,47 +34,42 @@ function startAlphabetLesson() {
     })
     .filter(Boolean);
 
-// Разделяем простые согласные и простые гласные
-const consonants = letters
-  .filter(letter => [
-    'c_g', 'c_n', 'c_d', 'c_r', 'c_m',
-    'c_b', 'c_s', 'c_ng', 'c_j', 'c_h'
-  ].includes(letter.id))
-  .sort((a, b) => a.progress - b.progress);
+// Выбираем только буквы, для которых подготовлены траектории
+const supportedLetters = letters.filter(letter =>
+  window.ALPHABET_STROKES?.[letter.id]
+);
 
-const vowels = letters
-  .filter(letter => letter.id.startsWith('v_'))
-  .sort((a, b) => a.progress - b.progress);
+// Разделяем согласные и гласные
+const consonants = supportedLetters
+  .filter(letter => letter.id.startsWith('c_'));
 
-// Перемешиваем буквы внутри групп
+const vowels = supportedLetters
+  .filter(letter => letter.id.startsWith('v_'));
+
+// Перемешиваем буквы
 consonants.sort(() => Math.random() - 0.5);
 vowels.sort(() => Math.random() - 0.5);
 
-// Чередуем согласные и гласные
-const selectedLetters = [];
+// Выбираем 3 согласные и 2 гласные
+const selectedLetters = [
+  ...consonants.slice(0, 3),
+  ...vowels.slice(0, 2)
+];
 
-for (let i = 0; i < 5; i++) {
-  if (i % 2 === 0 && consonants.length) {
-    selectedLetters.push(consonants.shift());
-  } else if (vowels.length) {
-    selectedLetters.push(vowels.shift());
-  } else if (consonants.length) {
-    selectedLetters.push(consonants.shift());
-  }
-}
+// Перемешиваем выбранные буквы
+selectedLetters.sort(() => Math.random() - 0.5);
 
-    alphabetLesson = {
+// Настраиваем урок
+alphabetLesson = {
   lives: 5,
   current: 0,
-  total: 20,
+  total: selectedLetters.length * 2,
   selected: null,
-  questions: letters.filter(letter =>
-    letter.id.startsWith('v_')
-  ),
+  questions: selectedLetters,
   taskTypes: ['trace', 'sound']
 };
 
-  renderAlphabetLesson();
+renderAlphabetLesson();
 }
 
 

@@ -38,82 +38,104 @@ function startAlphabetLesson() {
     window.ALPHABET_STROKES?.[letter.id]
   );
 
-  // Разделяем согласные и гласные
-  const consonants = supportedLetters.filter(letter =>
-    letter.id.startsWith('c_')
-  );
+  // Разделяем простые согласные и простые гласные
+// Сохраняем исходный порядок из ALPHABET_GROUPS
 
-  const vowels = supportedLetters.filter(letter =>
-    letter.id.startsWith('v_') ||
-    letter.id.startsWith('d_')
-  );
+const simpleConsonants = supportedLetters.filter(letter =>
+  ['c_g', 'c_n', 'c_d', 'c_r', 'c_m',
+   'c_b', 'c_s', 'c_ng', 'c_j', 'c_h'].includes(letter.id)
+);
 
-  // Перемешиваем буквы
-  consonants.sort(() => Math.random() - 0.5);
-  vowels.sort(() => Math.random() - 0.5);
+const simpleVowels = supportedLetters.filter(letter =>
+  letter.id.startsWith('v_')
+);
 
-  // Отбираем ещё не знакомые буквы
-  const newConsonants = consonants.filter(letter =>
-    !Progress.hasKnownAlphabetLetter(letter.id)
-  );
+// Сначала берём незнакомые буквы
+const newConsonants = simpleConsonants.filter(letter =>
+  !Progress.hasKnownAlphabetLetter(letter.id)
+);
 
-  const newVowels = vowels.filter(letter =>
-    !Progress.hasKnownAlphabetLetter(letter.id)
-  );
+const newVowels = simpleVowels.filter(letter =>
+  !Progress.hasKnownAlphabetLetter(letter.id)
+);
 
-  // Выбираем 4–5 новых букв
-  const selectedLetters = [];
+// Если новых букв не хватает, добавляем знакомые для повторения
+const selectedConsonants = [
+  ...newConsonants,
+  ...simpleConsonants.filter(letter =>
+    Progress.hasKnownAlphabetLetter(letter.id)
+  )
+].slice(0, 2);
 
-  const newCount = Math.min(
-    5,
-    newConsonants.length + newVowels.length
-  );
+const selectedVowels = [
+  ...newVowels,
+  ...simpleVowels.filter(letter =>
+    Progress.hasKnownAlphabetLetter(letter.id)
+  )
+].slice(0, 2);
 
-  // Стараемся чередовать согласные и гласные
-  while (selectedLetters.length < newCount) {
-    if (
-      newConsonants.length &&
-      selectedLetters.length < newCount
-    ) {
-      selectedLetters.push(newConsonants.shift());
-    }
+// Чередуем: согласная, гласная, согласная, гласная
+const selectedLetters = [];
 
-    if (
-      newVowels.length &&
-      selectedLetters.length < newCount
-    ) {
-      selectedLetters.push(newVowels.shift());
-    }
-
-    if (!newConsonants.length && !newVowels.length) break;
+for (let i = 0; i < 2; i++) {
+  if (selectedConsonants[i]) {
+    selectedLetters.push(selectedConsonants[i]);
   }
 
-  // Если новых букв осталось мало, пока используем знакомые
-  // (позже добавим отдельный режим повторения)
-  if (selectedLetters.length === 0) {
-    selectedLetters.push(
-      ...consonants.slice(0, 3),
-      ...vowels.slice(0, 2)
-    );
+  if (selectedVowels[i]) {
+    selectedLetters.push(selectedVowels[i]);
   }
+}
 
-  // Формируем последовательность заданий
-  const tasks = [];
+// Формируем последовательность заданий
+const tasks = [];
 
-  selectedLetters.forEach(letter => {
-    tasks.push({
-      type: 'sound',
-      target: letter
-    });
+for (let i = 0; i < selectedLetters.length; i++) {
+  const letter = selectedLetters[i];
 
-    tasks.push({
-      type: 'trace',
-      target: letter
-    });
-
-    // Сохраняем знакомство с буквой
-    Progress.markAlphabetLetterKnown(letter.id);
+  // Знакомство со звуком
+  tasks.push({
+    type: 'sound',
+    target: letter
   });
+
+  // Обведение буквы
+  tasks.push({
+    type: 'trace',
+    target: letter
+  });
+
+  // Сохраняем знакомство с буквой
+  Progress.markAlphabetLetterKnown(letter.id);
+
+  // После каждой пары букв пробуем собрать слог
+  if (i % 2 === 1) {
+    const pair = selectedLetters.slice(i - 1, i + 1);
+
+    const consonant = pair.find(letter =>
+      letter.id.startsWith('c_')
+    );
+
+    const vowel = pair.find(letter =>
+      letter.id.startsWith('v_') ||
+      letter.id.startsWith('d_')
+    );
+
+    if (consonant && vowel) {
+      tasks.push({
+        type: 'build',
+        target: {
+          consonant,
+          vowel,
+          syllable: composeHangulSyllable(
+            consonant.id,
+            vowel.id
+          )
+        }
+      });
+    }
+  }
+}
 
   // Настраиваем урок
   alphabetLesson = {
@@ -225,6 +247,189 @@ function renderAlphabetTask() {
       renderAlphabetPairsTask();
       break;
   }
+}
+
+// Формирование корейского слога из согласной и гласной
+function composeHangulSyllable(consonantId, vowelId) {
+  const consonants = {
+    c_g: 0,
+    c_kk: 1,
+    c_n: 2,
+    c_d: 3,
+    c_tt: 4,
+    c_r: 5,
+    c_m: 6,
+    c_b: 7,
+    c_pp: 8,
+    c_s: 9,
+    c_ss: 10,
+    c_ng: 11,
+    c_j: 12,
+    c_jj: 13,
+    c_ch: 14,
+    c_k: 15,
+    c_t: 16,
+    c_p: 17,
+    c_h: 18
+  };
+
+  const vowels = {
+    v_a: 0,
+    d_ae: 1,
+    v_ya: 2,
+    d_yae: 3,
+    v_eo: 4,
+    d_e: 5,
+    v_yeo: 6,
+    d_ye: 7,
+    v_o: 8,
+    d_wa: 9,
+    d_wae: 10,
+    d_oe: 11,
+    v_yo: 12,
+    v_u: 13,
+    d_wo: 14,
+    d_we: 15,
+    d_wi: 16,
+    v_yu: 17,
+    v_eu: 18,
+    d_ui: 19,
+    v_i: 20
+  };
+
+  const initial = consonants[consonantId];
+  const medial = vowels[vowelId];
+
+  if (initial === undefined || medial === undefined) {
+    return null;
+  }
+
+  return String.fromCharCode(
+    0xAC00 + (initial * 21 + medial) * 28
+  );
+}
+
+// Задание: собрать корейский слог
+function renderAlphabetBuildTask() {
+  const question = document.querySelector('.alphabet-question');
+  const target = alphabetLesson.tasks[alphabetLesson.current].target;
+
+  alphabetLesson.target = target;
+  alphabetLesson.buildSelection = {
+    consonant: null,
+    vowel: null
+  };
+  alphabetLesson.selected = null;
+  alphabetLesson.answered = false;
+  alphabetLesson.isCorrect = false;
+
+  const consonants = alphabetLesson.questions.filter(letter =>
+    letter.id.startsWith('c_')
+  );
+
+  const vowels = alphabetLesson.questions.filter(letter =>
+    letter.id.startsWith('v_')
+  );
+
+  // Определяем расположение гласной
+  const horizontalVowels = [
+    'v_eu', 'v_o', 'v_yo', 'v_u', 'v_yu'
+  ];
+
+  const vowelPosition = horizontalVowels.includes(target.vowel.id)
+    ? 'bottom'
+    : 'right';
+
+  question.innerHTML = `
+    <h2>Соберите символ</h2>
+
+    <div class="alphabet-build-prompt">
+      <button class="alphabet-symbol-audio" id="alphabet-build-audio">
+        🔊
+      </button>
+      <span>${target.consonant.rom}${target.vowel.rom}</span>
+    </div>
+
+    <div class="alphabet-build-area">
+      <div class="alphabet-build-character ${vowelPosition}">
+        <div class="alphabet-build-slot" id="build-consonant"> </div>
+        <div class="alphabet-build-slot" id="build-vowel"> </div>
+      </div>
+    </div>
+
+    <div class="alphabet-build-choices">
+
+      <div class="alphabet-build-options">
+        ${consonants.map(letter => `
+          <button
+            class="alphabet-build-option"
+            data-id="${letter.id}"
+            data-type="consonant">
+            ${letter.ko}
+          </button>
+        `).join('')}
+      </div>
+
+      <div class="alphabet-build-options">
+        ${vowels.map(letter => `
+          <button
+            class="alphabet-build-option"
+            data-id="${letter.id}"
+            data-type="vowel">
+            ${letter.ko}
+          </button>
+        `).join('')}
+      </div>
+
+    </div>
+  `;
+
+  // Озвучивание слога
+  document.getElementById('alphabet-build-audio').onclick = () => {
+    speak(target.syllable);
+  };
+
+  // Выбор букв
+  question.querySelectorAll('.alphabet-build-option').forEach(button => {
+    button.onclick = () => {
+      if (alphabetLesson.answered) return;
+
+      const id = button.dataset.id;
+      const type = button.dataset.type;
+
+      alphabetLesson.buildSelection[type] = id;
+
+      question.querySelectorAll(
+        `.alphabet-build-option[data-type="${type}"]`
+      ).forEach(item => {
+        item.classList.remove('selected');
+      });
+
+      button.classList.add('selected');
+
+      const letter = alphabetLesson.questions.find(item =>
+        item.id === id
+      );
+
+      document.getElementById(
+        type === 'consonant'
+          ? 'build-consonant'
+          : 'build-vowel'
+      ).textContent = letter.ko;
+
+      const { consonant, vowel } = alphabetLesson.buildSelection;
+
+      alphabetLesson.selected =
+        consonant && vowel
+          ? `${consonant}|${vowel}`
+          : null;
+
+      document.getElementById('alphabet-check').disabled =
+        !(consonant && vowel);
+    };
+  });
+
+  document.getElementById('alphabet-check').disabled = true;
 }
 
 // ============ TRACE TASK ============
@@ -897,14 +1102,24 @@ function bindAlphabetLessonButtons() {
 }
 
 
-// Проверка ответа
 function checkAlphabetAnswer() {
   if (!alphabetLesson.selected || alphabetLesson.answered) return;
 
   alphabetLesson.answered = true;
 
-  alphabetLesson.isCorrect =
-    alphabetLesson.selected === alphabetLesson.target.id;
+  const type = getAlphabetTaskType();
+  const target = alphabetLesson.target;
+
+  if (type === 'build') {
+    const correctAnswer =
+      `${target.consonant.id}|${target.vowel.id}`;
+
+    alphabetLesson.isCorrect =
+      alphabetLesson.selected === correctAnswer;
+  } else {
+    alphabetLesson.isCorrect =
+      alphabetLesson.selected === target.id;
+  }
 
   if (!alphabetLesson.isCorrect) {
     alphabetLesson.lives--;
@@ -913,27 +1128,44 @@ function checkAlphabetAnswer() {
   renderAlphabetFeedback();
 }
 
-// Обратная связь после ответа
 function renderAlphabetFeedback() {
   const footer = document.querySelector('.alphabet-lesson-footer');
-
   const correct = alphabetLesson.isCorrect;
   const target = alphabetLesson.target;
+  const type = getAlphabetTaskType();
 
-  // Подсветка правильного ответа
   if (correct) {
-    const selectedButton = document.querySelector(
-      `.alphabet-answer[data-id="${target.id}"]`
-    );
+    if (type === 'build') {
+      ['consonant', 'vowel'].forEach(part => {
+        const button = document.querySelector(
+          `.alphabet-build-option[data-id="${
+            target[part].id
+          }"]`
+        );
 
-    if (selectedButton) {
-      selectedButton.classList.add('correct');
+        if (button) {
+          button.classList.add('correct');
+        }
+      });
+    } else {
+      const selectedButton = document.querySelector(
+        `.alphabet-answer[data-id="${target.id}"]`
+      );
+
+      if (selectedButton) {
+        selectedButton.classList.add('correct');
+      }
     }
   }
 
-  footer.innerHTML = `
-    <div class="alphabet-feedback ${correct ? 'feedback-correct' : 'feedback-wrong'}">
+  const correctAnswer = type === 'build'
+    ? `${target.syllable} (${target.consonant.rom}${target.vowel.rom})`
+    : target.rom;
 
+  footer.innerHTML = `
+    <div class="alphabet-feedback ${
+      correct ? 'feedback-correct' : 'feedback-wrong'
+    }">
       <div class="alphabet-feedback-message">
         ${
           correct
@@ -945,7 +1177,7 @@ function renderAlphabetFeedback() {
               <span class="feedback-icon">✕</span>
               <div class="feedback-text">
                 <strong>Правильный ответ:</strong>
-                ${target.rom}
+                ${correctAnswer}
               </div>
             `
         }
@@ -954,7 +1186,6 @@ function renderAlphabetFeedback() {
       <button class="alphabet-next" id="alphabet-next">
         Далее
       </button>
-
     </div>
   `;
 

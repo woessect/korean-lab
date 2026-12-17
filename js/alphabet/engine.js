@@ -311,11 +311,12 @@ function drawGuide() {
   drawUserLine();
 }
 
-// Маленькие стрелки направления штрихов
 function drawStrokeArrows() {
-  letterData.strokes.forEach(stroke => {
-    const points = stroke.points.map(getCanvasPoint);
+  letterData.strokes.forEach((stroke, index) => {
+    // Не показываем стрелки и номера уже выполненных штрихов
+    if (index < currentStroke) return;
 
+    const points = stroke.points.map(getCanvasPoint);
     if (points.length < 2) return;
 
     const start = points[0];
@@ -323,12 +324,9 @@ function drawStrokeArrows() {
 
     const dx = next.x - start.x;
     const dy = next.y - start.y;
-
     const angle = Math.atan2(dy, dx);
 
-    // Смещаем стрелку рядом с началом линии
     const offset = 32;
-
     const arrowX = start.x - Math.cos(angle) * offset;
     const arrowY = start.y - Math.sin(angle) * offset;
 
@@ -340,30 +338,37 @@ function drawStrokeArrows() {
 
     ctx.save();
 
+    // Стрелка
     ctx.strokeStyle = '#8993a8';
     ctx.lineWidth = 2.5;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    // Основная линия стрелки
     ctx.beginPath();
     ctx.moveTo(arrowX, arrowY);
     ctx.lineTo(endX, endY);
 
-    // Наконечник
     ctx.moveTo(
       endX - head * Math.cos(angle - Math.PI / 5),
       endY - head * Math.sin(angle - Math.PI / 5)
     );
-
     ctx.lineTo(endX, endY);
-
     ctx.lineTo(
       endX - head * Math.cos(angle + Math.PI / 5),
       endY - head * Math.sin(angle + Math.PI / 5)
     );
 
     ctx.stroke();
+
+    // Номер шага рядом со стрелкой
+    const numberX = arrowX + Math.sin(angle) * 15;
+    const numberY = arrowY - Math.cos(angle) * 15;
+
+    ctx.fillStyle = '#8993a8';
+    ctx.font = 'bold 13px Arial';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(index + 1, numberX, numberY);
 
     ctx.restore();
   });
@@ -387,7 +392,7 @@ function drawUserLine() {
   ctx.stroke();
 }
 
-  // Демонстрация написания буквы
+// Демонстрация написания буквы
 function animateLetterWriting() {
   demonstrating = true;
 
@@ -408,7 +413,7 @@ function animateLetterWriting() {
     function drawFrame() {
       drawGuide();
 
-      // Сохраняем уже продемонстрированные штрихи зелёными
+      // Сохраняем предыдущие штрихи зелёными
       for (let i = 0; i < strokeIndex; i++) {
         const previousPoints = letterData.strokes[i].points
           .map(getCanvasPoint);
@@ -423,39 +428,40 @@ function animateLetterWriting() {
         ctx.strokeStyle = '#269b55';
         ctx.lineWidth = 9;
         ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
         ctx.stroke();
       }
 
-      // Постепенно рисуем текущий штрих по всей траектории
-const totalSegments = points.length - 1;
-const currentPosition = progress * totalSegments;
+      // Плавно прорисовываем текущий штрих
+      const totalSegments = points.length - 1;
+      const currentPosition = progress * totalSegments;
+      const completedSegments = Math.floor(currentPosition);
+      const segmentProgress = currentPosition - completedSegments;
 
-const completedSegments = Math.floor(currentPosition);
-const segmentProgress = currentPosition - completedSegments;
+      ctx.beginPath();
+      ctx.moveTo(points[0].x, points[0].y);
 
-ctx.beginPath();
-ctx.moveTo(points[0].x, points[0].y);
+      for (let i = 1; i <= completedSegments && i < points.length; i++) {
+        ctx.lineTo(points[i].x, points[i].y);
+      }
 
-for (let i = 1; i <= completedSegments; i++) {
-  ctx.lineTo(points[i].x, points[i].y);
-}
+      if (completedSegments < totalSegments) {
+        const start = points[completedSegments];
+        const end = points[completedSegments + 1];
 
-if (completedSegments < totalSegments) {
-  const start = points[completedSegments];
-  const end = points[completedSegments + 1];
-
-  ctx.lineTo(
-    start.x + (end.x - start.x) * segmentProgress,
-    start.y + (end.y - start.y) * segmentProgress
-  );
-}
+        ctx.lineTo(
+          start.x + (end.x - start.x) * segmentProgress,
+          start.y + (end.y - start.y) * segmentProgress
+        );
+      }
 
       ctx.strokeStyle = '#269b55';
       ctx.lineWidth = 9;
       ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
       ctx.stroke();
 
-      progress += 0.025;
+      progress += 0.008;
 
       if (progress < 1) {
         requestAnimationFrame(drawFrame);
@@ -472,62 +478,72 @@ if (completedSegments < totalSegments) {
 }
 
   // Проверка положения точки на траектории
-  function getPathProgress(point, stroke) {
-    const points = stroke.points.map(getCanvasPoint);
+function getPathProgress(point, stroke) {
+  const points = stroke.points.map(getCanvasPoint);
 
-    let bestDistance = Infinity;
-    let bestProgress = 0;
-    let totalLength = 0;
+  let bestDistance = Infinity;
+  let bestProgress = 0;
+  let totalLength = 0;
 
-    const lengths = [];
+  const lengths = [];
 
-    for (let i = 0; i < points.length - 1; i++) {
-      const length = distance(points[i], points[i + 1]);
-      lengths.push(length);
-      totalLength += length;
-    }
-
-    let passedLength = 0;
-
-    for (let i = 0; i < points.length - 1; i++) {
-      const a = points[i];
-      const b = points[i + 1];
-
-      const dx = b.x - a.x;
-      const dy = b.y - a.y;
-
-      const lengthSquared = dx * dx + dy * dy;
-
-      let t = (
-        (point.x - a.x) * dx +
-        (point.y - a.y) * dy
-      ) / lengthSquared;
-
-      t = Math.max(0, Math.min(1, t));
-
-      const projection = {
-        x: a.x + t * dx,
-        y: a.y + t * dy
-      };
-
-      const d = distance(point, projection);
-
-      if (d < bestDistance) {
-        bestDistance = d;
-
-        bestProgress = (
-          passedLength + t * lengths[i]
-        ) / totalLength;
-      }
-
-      passedLength += lengths[i];
-    }
-
-    return {
-      distance: bestDistance,
-      progress: bestProgress
-    };
+  for (let i = 0; i < points.length - 1; i++) {
+    const length = distance(points[i], points[i + 1]);
+    lengths.push(length);
+    totalLength += length;
   }
+
+  let passedLength = 0;
+
+  for (let i = 0; i < points.length - 1; i++) {
+    const a = points[i];
+    const b = points[i + 1];
+
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+
+    const lengthSquared = dx * dx + dy * dy;
+
+    let t = (
+      (point.x - a.x) * dx +
+      (point.y - a.y) * dy
+    ) / lengthSquared;
+
+    t = Math.max(0, Math.min(1, t));
+
+    const projection = {
+      x: a.x + t * dx,
+      y: a.y + t * dy
+    };
+
+    const d = distance(point, projection);
+
+    const progress = (
+      passedLength + t * lengths[i]
+    ) / totalLength;
+
+// Последний участок круга доступен только
+// когда ученик прошёл не менее 85% окружности
+const progressDifference = progress - lastProgress;
+
+// Не разрешаем перескакивать через большую часть круга
+if (
+  d < bestDistance &&
+  progressDifference >= -0.02 &&
+  progressDifference <= 0.08
+) {
+  bestDistance = d;
+  bestProgress = progress;
+}
+
+    passedLength += lengths[i];
+  }
+
+  return {
+    distance: bestDistance,
+    progress: bestProgress
+  };
+}
 
   // Начальная отрисовка
   drawGuide();

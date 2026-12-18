@@ -73,7 +73,7 @@ const simpleConsonants = supportedLetters.filter(letter =>
 );
 
 const simpleVowels = supportedLetters.filter(letter =>
-  letter.id.startsWith('v_')
+  letter.id.startsWith('v_') || letter.id.startsWith('d_')
 );
 
 // Определяем номер и тип урока
@@ -787,6 +787,9 @@ function renderAlphabetListenTask() {
   document.getElementById('alphabet-check').disabled = true;
 
   // Автоматическое воспроизведение
+  console.log('Слог для озвучки:', target.text);
+  console.log('Варианты ответа:', options.map(item => item.text));
+
   speak(target.text);
 }
 
@@ -880,7 +883,7 @@ function renderAlphabetBuildTask() {
   );
 
   const vowels = availableLetters.filter(letter =>
-    letter.id.startsWith('v_')
+  letter.id.startsWith('v_') || letter.id.startsWith('d_')
   );
 
   // Две случайные неправильные согласные
@@ -911,7 +914,15 @@ function renderAlphabetBuildTask() {
     'v_eu', 'v_o', 'v_yo', 'v_u', 'v_yu'
   ];
 
-  const vowelPosition = horizontalVowels.includes(target.vowel.id)
+  const isDiphthong = target.vowel.id.startsWith('d_');
+
+const rightDiphthongs = ['d_ye', 'd_yae', 'd_e', 'd_ae'];
+
+const vowelPosition = isDiphthong
+  ? rightDiphthongs.includes(target.vowel.id)
+    ? 'right'
+    : 'diphthong'
+  : horizontalVowels.includes(target.vowel.id)
     ? 'bottom'
     : 'right';
 

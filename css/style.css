@@ -1265,6 +1265,26 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
   grid-template-rows: 1fr 1fr;
 }
 
+.alphabet-build-character.diphthong {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+
+.alphabet-build-character.diphthong .alphabet-build-slot:first-child {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.alphabet-build-character.diphthong .alphabet-build-slot:last-child {
+  grid-column: 1 / 3;
+  grid-row: 2;
+  border: none;
+}
+
+.alphabet-build-character.diphthong .alphabet-build-slot:last-child {
+  border-bottom: none;
+}
+
 .alphabet-build-slot {
   display: flex;
   align-items: center;

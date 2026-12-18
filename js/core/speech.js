@@ -47,13 +47,22 @@ async function fetchAudioUrl(text, voiceId) {
 
   async function fromWorker() {
     const base = TTS_PROXY_URL.replace(/\/$/, '');
+
+    console.log('Озвучка через Cloudflare Worker:', text);
+
     const res = await fetch(`${base}/tts`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text, voice: voiceId })
     });
+    console.log('Ответ Worker:', res.status);
+
     if (!res.ok) throw new Error('TTS proxy error: ' + res.status);
     const blob = await res.blob();
+
+  console.log('Размер полученного аудио:', blob.size);
+  console.log('Тип аудио:', blob.type);
+
     if (blob.size < 100) throw new Error('Empty audio');
     const url = URL.createObjectURL(blob);
     ttsCache.set(key, url);

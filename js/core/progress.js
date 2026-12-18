@@ -1,7 +1,7 @@
 // ============ PROGRESS ============
 const STORAGE_KEY = 'korean-progress-v1';
 const DEFAULT = {
-  wordsLearned: [], lessonsCompleted: [], exercisesCompleted: [], customWords: [], customPacks: [], packsStudied: [], alphabetProgress: {}, knownAlphabetLetters: [], alphabetLessonNumber: 0,
+  wordsLearned: [], lessonsCompleted: [], exercisesCompleted: [], customWords: [], customPacks: [], packsStudied: [], alphabetProgress: {}, alphabetDrawingProgress: {}, knownAlphabetLetters: [], alphabetLessonNumber: 0,
   settings: { showRomaja: true, speechVoice: 'ko-KR-SunHiNeural', speechRate: 0.8, syllablePause: 150 },
   stats: { sessions:0, scoreSum:0, bestScore:0, bestStreak:0, streak:0, lastDate:null, lastWeekStart:null, week:[false,false,false,false,false,false,false], modes:{} }
 };
@@ -22,6 +22,7 @@ function loadState() {
     st.customPacks = Array.isArray(parsed.customPacks) ? parsed.customPacks : [];
     st.packsStudied = Array.isArray(parsed.packsStudied) ? parsed.packsStudied : [];
     st.alphabetProgress = parsed.alphabetProgress && typeof parsed.alphabetProgress === 'object' ? parsed.alphabetProgress : {};
+    st.alphabetDrawingProgress = parsed.alphabetDrawingProgress && typeof parsed.alphabetDrawingProgress === 'object' ? parsed.alphabetDrawingProgress : {};
     st.knownAlphabetLetters = Array.isArray(parsed.knownAlphabetLetters) ? parsed.knownAlphabetLetters : [];
     st.alphabetLessonNumber = Number.isInteger(parsed.alphabetLessonNumber) && parsed.alphabetLessonNumber >= 0 ? parsed.alphabetLessonNumber : 0;
     st.wordsLearned = Array.isArray(parsed.wordsLearned) ? parsed.wordsLearned : [];
@@ -42,6 +43,17 @@ const Progress = {
   isWordLearned: (id) => state.wordsLearned.includes(id),
   isPackStudied: (id) => state.packsStudied.includes(id),
   getAlphabetProgress: (id) => state.alphabetProgress[id] || 0,
+  getAlphabetDrawingProgress: (id) => state.alphabetDrawingProgress[id] || 0,
+  setAlphabetDrawingProgress(id, value) {
+  if (!id) return;
+
+  state.alphabetDrawingProgress[id] = Math.max(
+    0,
+    Math.min(100, Number(value) || 0)
+  );
+
+  saveState();
+},
   hasKnownAlphabetLetter: (id) => state.knownAlphabetLetters.includes(id),
   getAlphabetLessonNumber: () => state.alphabetLessonNumber,
 
@@ -142,6 +154,7 @@ function loadStateFrom(data) {
   st.stats.week = Array.isArray(data.stats?.week) && data.stats.week.length === 7 ? data.stats.week : [false,false,false,false,false,false,false];
   st.stats.modes = data.stats?.modes || {};
   st.alphabetProgress = data.alphabetProgress && typeof data.alphabetProgress === 'object' ? data.alphabetProgress : {};
+  st.alphabetDrawingProgress = data.alphabetDrawingProgress && typeof data.alphabetDrawingProgress === 'object' ? data.alphabetDrawingProgress : {};
   st.knownAlphabetLetters = Array.isArray(data.knownAlphabetLetters) ? data.knownAlphabetLetters : [];
   st.alphabetLessonNumber = Number.isInteger(data.alphabetLessonNumber) && data.alphabetLessonNumber >= 0 ? data.alphabetLessonNumber : 0;
   st.customWords = Array.isArray(data.customWords) ? data.customWords : [];

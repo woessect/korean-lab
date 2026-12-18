@@ -74,10 +74,20 @@ function viewStreak() {
     const [y, mo, d] = stats.lastDate.split('-').map(Number);
     lastText = new Date(y, mo - 1, d).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
   }
-  const nextId = typeof nextLessonId === 'function' ? nextLessonId('all') : '0-00';
-  const nextHref = (typeof lessonHasRealWords === 'function' && lessonHasRealWords(nextId) && !Progress.isPackStudied('lesson:' + nextId))
+  
+  const nextId = typeof nextLessonId === 'function'
+  ? nextLessonId('all')
+  : null;
+
+const nextHref = nextId
+  ? (typeof lessonHasRealWords === 'function' && lessonHasRealWords(nextId) && !Progress.isPackStudied('lesson:' + nextId))
     ? `#/vocab-study/lesson/${nextId}`
-    : `#/lesson/${nextId}`;
+    : `#/lesson/${nextId}`
+  : null;
+
+const continueButton = nextHref
+  ? `<a class="btn" href="${nextHref}">Продолжить урок</a>`
+  : `<span style="color:var(--text-muted);">Новые уроки скоро появятся</span>`;
 
   app.innerHTML = `
     <h1>Серия</h1>
@@ -111,9 +121,9 @@ function viewStreak() {
       <h3>Как держать серию</h3>
       <p style="color:var(--text-muted); margin:8px 0 14px;">Достаточно одного урока или одной тренировки в день. Рекорд не сбрасывается, даже если текущая серия прервётся.</p>
       <div style="display:flex; gap:10px; flex-wrap:wrap;">
-        <a class="btn" href="${nextHref}">Продолжить урок</a>
-        <a class="btn ghost" href="#/practice">Практика слов</a>
-      </div>
+  ${continueButton}
+  <a class="btn ghost" href="#/practice">Практика слов</a>
+</div>
     </div>`;
   renderRightRail();
 }

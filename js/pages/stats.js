@@ -43,9 +43,29 @@ function computeStats(levelId = 'all') {
   const overallPct = parts.length ? Math.round((parts.reduce((a,b)=>a+b,0)/parts.length)*100) : progressPct;
   return { totalGrammar, doneGrammar, totalWords, doneWords, totalTopics, doneTopics, totalExercises, doneExercises, totalLessons, doneLessons, progressPct, overallPct, totalRemMin };
 }
+
 function nextLessonId(levelId = 'all') {
-  const levels = window.CURRICULUM.levels.filter(l => levelId === 'all' || l.id === levelId);
-  for (const lvl of levels) for (const blk of lvl.blocks) for (const id of blk.lessons) if (!Progress.isLessonComplete(id) && window.LESSONS?.[id]) return id;
-  for (const lvl of window.CURRICULUM.levels) for (const blk of lvl.blocks) for (const id of blk.lessons) if (window.LESSONS?.[id]) return id;
-  return '0-00';
+  const levels = window.CURRICULUM.levels.filter(
+    level => levelId === 'all' || level.id === levelId
+  );
+
+  for (const level of levels) {
+    for (const block of level.blocks) {
+      for (const id of block.lessons) {
+        if (!Progress.isLessonComplete(id) && window.LESSONS?.[id]) {
+          return id;
+        }
+      }
+    }
+  }
+
+  for (const level of window.CURRICULUM.levels) {
+    for (const block of level.blocks) {
+      for (const id of block.lessons) {
+        if (window.LESSONS?.[id]) return id;
+      }
+    }
+  }
+
+  return null;
 }

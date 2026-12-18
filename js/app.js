@@ -54,5 +54,95 @@ function hideLoader() {
   setTimeout(() => { loader.classList.add('hidden'); setTimeout(() => loader.remove(), 500); }, 850);
 }
 
-window.addEventListener('hashchange', route);
+let previousHash = location.hash || '#/';
+let exitWarningOpen = false;
+
+function showLessonExitModal(lessonId, attemptedHash) {
+  const overlay = document.createElement('div');
+  overlay.className = 'lesson-exit-overlay';
+
+  overlay.innerHTML = `
+  <div class="lesson-exit-modal">
+    <h2>Постойте! Куда же вы?</h2>
+
+    <div class="lesson-exit-emoji">🥺</div>
+
+    <p>
+      Если вы закончите урок сейчас, результат этого занятия не сохранится.
+    </p>
+
+    <div class="lesson-exit-actions">
+      <button class="btn lesson-exit-continue">
+        Продолжить обучение
+      </button>
+
+      <button class="lesson-exit-confirm">
+        Выйти
+      </button>
+    </div>
+  </div>
+`;
+
+  document.body.appendChild(overlay);
+
+  // Продолжить обучение
+  overlay.querySelector('.lesson-exit-continue').onclick = () => {
+    overlay.remove();
+    exitWarningOpen = false;
+  };
+
+  // Подтвердить выход
+  overlay.querySelector('.lesson-exit-confirm').onclick = () => {
+    window.lessonExitState[lessonId] = false;
+
+    overlay.remove();
+    exitWarningOpen = false;
+
+    location.hash = attemptedHash;
+  };
+}
+
+window.addEventListener('hashchange', () => {
+  const currentHash = location.hash || '#/';
+
+  const previousMatch = previousHash.match(/^#\/lesson(?:-quiz)?\/([^/]+)/);
+  const currentMatch = currentHash.match(/^#\/lesson(?:-quiz)?\/([^/]+)/);
+
+  const sameLesson = previousMatch &&
+    currentMatch &&
+    previousMatch[1] === currentMatch[1];
+
+  const leavingLesson = previousMatch && !sameLesson;
+  const lessonId = previousMatch?.[1];
+
+  if (
+    leavingLesson &&
+    lessonId &&
+    window.lessonExitState?.[lessonId] &&
+    !Progress.isLessonComplete(lessonId) &&
+    !exitWarningOpen
+  ) {
+    exitWarningOpen = true;
+
+    const attemptedHash = currentHash;
+
+    location.hash = previousHash;
+
+    setTimeout(() => {
+      showLessonExitModal(lessonId, attemptedHash);
+    }, 0);
+
+    return;
+  }
+
+  previousHash = currentHash;
+  route();
+});
+
+window.addEventListener('DOMContentLoaded', () => {
+  initTheme();
+  route();
+  hideLoader();
+});
+
 window.addEventListener('DOMContentLoaded', () => { initTheme(); route(); hideLoader(); });

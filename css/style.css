@@ -15,6 +15,7 @@
   --shadow: 0 8px 24px rgba(23, 32, 56, 0.07);
   --transition: 0.2s ease;
 }
+
 [data-theme="dark"] {
   --bg: #0b1324;
   --shell-bg: #070e1b;
@@ -1930,4 +1931,70 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
   border-color: #df6262;
   color: #df6262;
   animation: alphabet-answer-shake 0.4s ease;
+}
+
+/* Предупреждение при выходе из урока */
+.lesson-exit-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.65);
+}
+
+.lesson-exit-modal {
+  width: 100%;
+  max-width: 420px;
+  padding: 28px;
+  border-radius: 16px;
+  background: var(--panel-soft);
+  color: var(--text);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+  text-align: center;
+  opacity: 1;
+}
+
+.lesson-exit-modal h2 {
+  margin: 0 0 18px;
+}
+
+.lesson-exit-emoji {
+  font-size: 64px;
+  margin: 10px 0 18px;
+}
+
+.lesson-exit-modal p {
+  color: var(--text-muted);
+  line-height: 1.6;
+  margin-bottom: 24px;
+}
+
+.lesson-exit-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.lesson-exit-actions button {
+  width: 100%;
+}
+
+.lesson-exit-actions .lesson-exit-confirm {
+  width: auto;
+  padding: 6px 16px;
+  border: none;
+  background: none;
+  color: #e05252;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lesson-exit-actions .lesson-exit-confirm:hover {
+  color: #c62828;
+  text-decoration: underline;
 }

@@ -314,7 +314,16 @@ shiftBtn.onclick = () => {
     fb.innerHTML = `<span>${ok ? '✓ Верно!' : '✗ Не совсем. Правильно: ' + right}</span>`;
     const nextBtn = document.createElement('button'); nextBtn.className = 'btn';
     nextBtn.textContent = idx + 1 >= questions.length ? 'К результату →' : 'Далее →';
-    nextBtn.onclick = () => { idx++; render(); };
+    nextBtn.onclick = () => {
+  // Учитываем только задания итоговой проверки урока
+  if (lessonQuiz && lessonId) {
+    window.lessonExitState = window.lessonExitState || {};
+    window.lessonExitState[lessonId] = true;
+  }
+
+  idx++;
+  render();
+};
     fb.appendChild(nextBtn); card.appendChild(fb);
   }
 

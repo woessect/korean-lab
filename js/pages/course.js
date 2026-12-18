@@ -5,6 +5,21 @@ function viewCourse() {
     <p style="color:var(--text-muted); margin-bottom:18px;">Выбирай уровень и урок. Перед уроками со словами сначала откроется тренажёр слов.</p>
     <div id="levels-wrap"></div>`;
   const wrap = document.getElementById('levels-wrap');
+  
+  if (!window.CURRICULUM.levels.length) {
+  wrap.innerHTML = `
+    <div class="card" style="text-align:center; padding:40px 20px;">
+      <div style="font-size:2.5rem; margin-bottom:12px;">📚</div>
+      <h2>Новые уроки скоро появятся</h2>
+      <p style="color:var(--text-muted); margin-top:10px;">
+        Здесь будут собраны уроки корейского языка: грамматика, чтение, слова и диалоги.
+      </p>
+    </div>
+  `;
+  renderRightRail();
+  return;
+}
+
   let counter = 1;
   window.CURRICULUM.levels.forEach(level => {
     const sec = document.createElement('div'); sec.className = 'level-section';

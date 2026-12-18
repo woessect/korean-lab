@@ -1,38 +1,5 @@
 window.CURRICULUM = {
-  levels: [
-    {
-      id: 'level-0',
-      title: '0급',
-      description: 'Хангыль: алфавит, принципы написания и первые слоги',
-      blocks: [
-        {
-          id: 'block-0a',
-          title: 'Блок 1. Введение',
-          lessons: ['0-00']
-        },
-        {
-          id: 'block-0b',
-          title: 'Блок 2. Простые гласные',
-          lessons: ['0-01', '0-02', '0-03']
-        },
-        {
-          id: 'block-0c',
-          title: 'Блок 3. Дифтонги',
-          lessons: ['0-04', '0-05']
-        },
-        {
-          id: 'block-0d',
-          title: 'Блок 4. Согласные',
-          lessons: ['0-06', '0-07', '0-08', '0-09']
-        },
-        {
-          id: 'block-0e',
-          title: 'Блок 5. Слоги, слова и правила чтения',
-          lessons: ['0-10', '0-11', '0-12', '0-13']
-        }
-      ]
-    }
-  ]
+  levels: []
 };
 
 window.GRAMMAR_INDEX = [

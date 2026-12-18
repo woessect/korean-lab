@@ -1,5 +1,11 @@
 // ============ УРОК И СОДЕРЖАНИЕ УРОКА СПРАВА ============
 function viewLesson(lessonId) {
+    window.activeLessonId = lessonId;
+    window.lessonExitState = window.lessonExitState || {};
+
+  if (window.lessonExitState[lessonId] === undefined) {
+    window.lessonExitState[lessonId] = false;
+  }
   const app = document.getElementById('app');
   const lesson = window.LESSONS?.[lessonId];
   if (!lesson) { app.innerHTML = '<p>Урок не найден. <a href="#/course">К списку уроков</a></p>'; renderRightRail(); return; }
@@ -89,9 +95,6 @@ function viewLesson(lessonId) {
         e.querySelector('[data-audio]').onclick = () => speak(ex.ko);
         card.appendChild(e);
       });
-    } else if (step.type === 'trace') {
-      step._exId = `${lessonId}:t:${sIdx}`;
-      renderTrace(step, card);
     }
 
     card.querySelectorAll('[data-speak]').forEach(b => b.onclick = () => speak(b.dataset.speak));
@@ -252,6 +255,7 @@ function renderLessonRightRail(lesson, lessonId) {
 }
 
 function viewLessonQuiz(lessonId) {
+    window.activeLessonId = lessonId;
   const app = document.getElementById('app');
   const lesson = window.LESSONS?.[lessonId];
   if (!lesson) { app.innerHTML = '<p>Урок не найден. <a href="#/course">К списку уроков</a></p>'; return; }

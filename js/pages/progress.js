@@ -8,7 +8,7 @@ function viewProgress(levelParam) {
   const s = computeStats(cabinetLevel);
   const headerTitle = selectedLevelObj ? `${selectedLevelObj.title} · ${s.totalLessons ? s.progressPct + '% завершён' : 'Нет данных'}` : `Общий прогресс · ${s.progressPct}% завершён`;
   const nextId = nextLessonId(cabinetLevel), nextLesson = window.LESSONS?.[nextId];
-  const nextHref = lessonHasRealWords(nextId) && !Progress.isPackStudied('lesson:' + nextId) ? `#/vocab-study/lesson/${nextId}` : `#/lesson/${nextId}`;
+  const nextHref = nextId ? (lessonHasRealWords(nextId) && !Progress.isPackStudied('lesson:' + nextId) ? `#/vocab-study/lesson/${nextId}` : `#/lesson/${nextId}`) : '#/course';
   const pct = (d,t) => t ? Math.round((d/t)*100) : 0;
   const cards = [
     { title:'Грамматика', done:s.doneGrammar, total:s.totalGrammar, mins:Math.max(0,(s.totalGrammar-s.doneGrammar)*6) },
@@ -41,7 +41,7 @@ function viewProgress(levelParam) {
     <div class="card" style="margin-top:18px;"><h3>Продолжить обучение</h3>
       <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-top:8px;">
         <p style="color:var(--text-muted); font-size:0.92rem; margin:0;">${nextLesson ? nextLesson.title : 'Все уроки этого уровня пройдены!'}</p>
-        <a class="btn" href="${nextHref}">Начать →</a>
+        <a class="btn" href="${nextHref}">${nextId ? 'Начать →' : 'Посмотреть курсы'}</a>
       </div></div>
     <div class="card"><h2>Статистика практики</h2>
       <div class="stat-grid" style="margin-bottom:14px;">

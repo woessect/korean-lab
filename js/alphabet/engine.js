@@ -1,5 +1,3 @@
-console.log('ЗАГРУЖЕН МОЙ ENGINE.JS');
-
 // ============ ALPHABET LESSON ENGINE ============
 
 let alphabetLesson = {
@@ -243,7 +241,7 @@ console.log('Буквы текущего урока:', selectedLetters);
 // Формируем последовательность заданий
 const tasks = [];
 
-// Все доступные буквы
+// Все доступные буквы без повторений
 const availableLetters = [
   ...getKnownAlphabetLetters(),
   ...selectedLetters
@@ -251,7 +249,7 @@ const availableLetters = [
   array.findIndex(item => item.id === letter.id) === index
 );
 
-// Получаем новые буквы
+// Новые буквы текущего урока
 const newLetters = isReviewLesson
   ? []
   : selectedLetters.filter(letter =>
@@ -1202,11 +1200,11 @@ function initAlphabetTracing(letterData) {
   let lastProgress = 0;
   let maxProgress = 0;
   let userPoints = [];
-  let completedStrokePoints = [];
 
   // Режим дорисовывания
   let isCompletionMode = false;
-  let missingStrokeIndex = -1;
+  let missingStrokeIndices = [];
+  let completedMissingStrokes = [];
 
   // Попытки написания буквы
   let attemptsLeft = 3;
@@ -1218,7 +1216,11 @@ function failTracingAttempt() {
   attemptsLeft--;
 
   // Сбрасываем всю букву, а не только текущий штрих
-  currentStroke = isCompletionMode ? missingStrokeIndex : 0;
+  // В обычном режиме начинаем букву заново.
+// В режиме дорисовывания остаёмся на текущем пропущенном штрихе.
+if (!isCompletionMode) {
+  currentStroke = 0;
+}
   drawing = false;
   userPoints = [];
   lastProgress = 0;
@@ -1239,15 +1241,59 @@ function failTracingAttempt() {
 
   const tolerance = 0.075;
 
-  // Скрытый прогресс освоения написания буквы
   const drawingProgress =
-    Number(Progress.getAlphabetDrawingProgress(alphabetLesson.target.id)) || 0;
-
-console.log('ДОШЛИ ДО НАСТРОЕК РИСОВАНИЯ');
+  Number(Progress.getAlphabetDrawingProgress(alphabetLesson.target.id)) || 0;
 
   // Режим ведения кружка
-  const guidedMode = drawingProgress <= 20;
-  const showStartMarker = drawingProgress <= 60;
+const guidedMode = drawingProgress <= 40;
+const showStartMarker = drawingProgress <= 60;
+
+// Случайное задание на дорисовывание
+if (letterData.strokes.length > 1) {
+
+  // Прогресс 41–60%: один пропущенный штрих
+  if (
+    drawingProgress >= 41 &&
+    drawingProgress <= 60 &&
+    Math.random() < 0.20
+  ) {
+    isCompletionMode = true;
+
+    const indices = letterData.strokes.map((_, index) => index);
+    const randomIndex = Math.floor(Math.random() * indices.length);
+
+    missingStrokeIndices = [indices[randomIndex]];
+  }
+
+  // Прогресс 61–80%: один или два пропущенных штриха
+  else if (
+    drawingProgress >= 61 &&
+    drawingProgress <= 80 &&
+    Math.random() < 0.25
+  ) {
+    isCompletionMode = true;
+
+    const indices = letterData.strokes.map((_, index) => index);
+    indices.sort(() => Math.random() - 0.5);
+
+    const maxMissingCount = Math.min(2, letterData.strokes.length - 1);
+
+    const missingCount = maxMissingCount === 1
+      ? 1
+      : (Math.random() < 0.5 ? 1 : 2);
+
+    missingStrokeIndices = indices
+      .slice(0, missingCount)
+      .sort((a, b) => a - b);
+  }
+
+  if (isCompletionMode) {
+    currentStroke = missingStrokeIndices[0];
+
+    console.log('Включён режим дорисовывания');
+    console.log('Пропущенные штрихи:', missingStrokeIndices);
+  }
+}
 
 // Определяем границы буквы
 const allPoints = letterData.strokes.flatMap(stroke => stroke.points);
@@ -1318,14 +1364,18 @@ function drawGuide() {
 
   const progress = drawingProgress;
 
-  // Режим дорисовывания одного штриха
+ // Режим дорисовывания нескольких штрихов
 if (isCompletionMode) {
-  console.log('РЕЖИМ ДОРИСОВЫВАНИЯ', missingStrokeIndex, letterData.strokes.length);
+  console.log(
+    'РЕЖИМ ДОРИСОВЫВАНИЯ',
+    missingStrokeIndices,
+    letterData.strokes.length
+  );
 
   letterData.strokes.forEach((stroke, index) => {
 
-    // Все штрихи, кроме пропущенного, уже нарисованы
-    if (index !== missingStrokeIndex) {
+    // Рисуем все штрихи, которые не нужно дорисовывать
+    if (!missingStrokeIndices.includes(index)) {
       const points = stroke.points.map(getCanvasPoint);
 
       ctx.beginPath();
@@ -1346,24 +1396,27 @@ if (isCompletionMode) {
     }
   });
 
-  // Показываем дорисованный учеником штрих
-if (completedStrokePoints.length >= 2) {
-  ctx.beginPath();
-  ctx.moveTo(
-    completedStrokePoints[0].x,
-    completedStrokePoints[0].y
-  );
+  // Показываем все дорисованные учеником штрихи
+completedMissingStrokes.forEach(strokePoints => {
+  if (strokePoints.length >= 2) {
+    ctx.beginPath();
 
-  completedStrokePoints.slice(1).forEach(point => {
-    ctx.lineTo(point.x, point.y);
-  });
+    ctx.moveTo(
+      strokePoints[0].x,
+      strokePoints[0].y
+    );
 
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 12;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.stroke();
-}
+    strokePoints.slice(1).forEach(point => {
+      ctx.lineTo(point.x, point.y);
+    });
+
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 12;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+  }
+});
 
   drawUserLine();
   return;
@@ -1376,8 +1429,83 @@ if (completedStrokePoints.length >= 2) {
   const showOutline = progress > 60 && progress <= 80;
   const showArrows = progress <= 60;
 
-  // Пятый уровень: полностью самостоятельное написание
+  // Четвёртый уровень: контур буквы без подсказок
+if (progress > 60 && progress <= 80) {
+
+  // Показываем серый контур всей буквы
+  letterData.strokes.forEach(stroke => {
+    const points = stroke.points.map(getCanvasPoint);
+
+    ctx.beginPath();
+
+    points.forEach((point, i) => {
+      if (i === 0) {
+        ctx.moveTo(point.x, point.y);
+      } else {
+        ctx.lineTo(point.x, point.y);
+      }
+    });
+
+    ctx.strokeStyle = 'rgba(128, 128, 128, 0.35)';
+    ctx.lineWidth = 12;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+  });
+
+  // Показываем самостоятельно нарисованные штрихи
+  letterData.strokes.forEach((stroke, index) => {
+    if (index >= currentStroke) return;
+
+    const points = stroke.points.map(getCanvasPoint);
+
+    ctx.beginPath();
+
+    points.forEach((point, i) => {
+      if (i === 0) {
+        ctx.moveTo(point.x, point.y);
+      } else {
+        ctx.lineTo(point.x, point.y);
+      }
+    });
+
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 12;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+  });
+
+  drawUserLine();
+  return;
+}
+
+// Пятый уровень: самостоятельное написание без подсказок
 if (progress > 80) {
+
+  // Показываем уже завершённые штрихи
+  letterData.strokes.forEach((stroke, index) => {
+    if (index >= currentStroke) return;
+
+    const points = stroke.points.map(getCanvasPoint);
+
+    ctx.beginPath();
+
+    points.forEach((point, i) => {
+      if (i === 0) {
+        ctx.moveTo(point.x, point.y);
+      } else {
+        ctx.lineTo(point.x, point.y);
+      }
+    });
+
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 12;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+  });
+
   drawUserLine();
   return;
 }
@@ -1405,6 +1533,12 @@ if (index < currentStroke) {
       ctx.strokeStyle = 'rgba(128, 128, 128, 0.35)';
     }
 
+    // Третий уровень: пунктирная траектория всей буквы
+    else if (showDashedGuide) {
+      ctx.strokeStyle = 'rgba(128, 128, 128, 0.45)';
+      ctx.setLineDash([6, 8]);
+    }
+
     // На остальных уровнях фоновые контуры скрыты
     else {
       return;
@@ -1426,6 +1560,7 @@ if (index < currentStroke) {
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.stroke();
+    ctx.setLineDash([]);
   });
 
   // Подсказки направления
@@ -1801,28 +1936,49 @@ canvas.onpointermove = event => {
 
   // Сохраняем дорисованный штрих
 if (isCompletionMode && userPoints.length >= 2) {
-  completedStrokePoints = userPoints.map(point => ({
-    x: point.x,
-    y: point.y
-  }));
-}
+  completedMissingStrokes.push(
+    userPoints.map(point => ({
+      x: point.x,
+      y: point.y
+    }))
+  );
 
-userPoints = [];
+  // Ищем следующий пропущенный штрих
+  const nextMissingStroke = missingStrokeIndices.find(
+    index => index > currentStroke
+  );
 
-if (
-  isCompletionMode ||
-  currentStroke >= letterData.strokes.length
-) {
-      completed = true;
+  if (nextMissingStroke !== undefined) {
+  currentStroke = nextMissingStroke;
 
-    // Сохраняем количество использованных попыток
+  // Подготавливаемся к следующему штриху
+  lastProgress = 0;
+  maxProgress = 0;
+  } else {
+    // Все пропущенные штрихи дорисованы
+    completed = true;
+
     alphabetLesson.tracingAttemptsUsed = failedAttempts + 1;
-
     alphabetLesson.selected = alphabetLesson.target.id;
 
     const checkButton = document.getElementById('alphabet-check');
     if (checkButton) checkButton.disabled = false;
-    }
+  }
+}
+
+userPoints = [];
+
+if (!isCompletionMode && currentStroke >= letterData.strokes.length) {
+  completed = true;
+
+  // Сохраняем количество использованных попыток
+  alphabetLesson.tracingAttemptsUsed = failedAttempts + 1;
+
+  alphabetLesson.selected = alphabetLesson.target.id;
+
+  const checkButton = document.getElementById('alphabet-check');
+  if (checkButton) checkButton.disabled = false;
+}
 
     drawGuide();
   };
@@ -2217,6 +2373,8 @@ if (type === 'build') {
 
 // Следующее задание
 function nextAlphabetQuestion() {
+    // Отмечаем, что ученик перешёл к следующему заданию
+  alphabetLesson.completedAtLeastOne = true;
   alphabetLesson.current++;
 
   if (alphabetLesson.current >= alphabetLesson.total) {
@@ -2258,7 +2416,80 @@ alphabetLesson.questions.forEach(letter => {
 }
 
 // Закрытие урока
-function closeAlphabetLesson() {
+function closeAlphabetLesson(force = false) {
+
+  // Если задание уже выполнено, но урок ещё не завершён
+  if (
+    !force &&
+    alphabetLesson.completedAtLeastOne &&
+    !alphabetLesson.passed
+  ) {
+    const overlay = document.createElement('div');
+    overlay.className = 'lesson-exit-overlay';
+
+    overlay.innerHTML = `
+  <div class="lesson-exit-modal">
+    <h2>Постойте! Куда же вы?</h2>
+
+    <div class="lesson-exit-emoji">🥺</div>
+
+    <p>
+      Если вы закончите урок сейчас, результат этого занятия не сохранится.
+    </p>
+        <div class="lesson-exit-actions">
+          <button class="btn lesson-exit-continue">
+            Продолжить обучение
+          </button>
+          <button class="btn lesson-exit-confirm">
+            Выйти
+          </button>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(overlay);
+
+    const screen = document.getElementById('alphabet-lesson-screen');
+
+console.log(
+  'Экран тренажёра:',
+  screen ? getComputedStyle(screen).zIndex : 'не найден'
+);
+
+console.log(
+  'Родитель экрана:',
+  screen?.parentElement,
+  screen ? getComputedStyle(screen.parentElement).zIndex : 'не найден'
+);
+
+console.log(
+  'Overlay выше экрана:',
+  overlay.compareDocumentPosition(screen) & Node.DOCUMENT_POSITION_FOLLOWING
+);
+
+    console.log('HTML окна:', overlay.innerHTML);
+console.log('Модальное окно найдено:', !!overlay.querySelector('.lesson-exit-modal'));
+console.log('Цвет фона:', getComputedStyle(overlay).backgroundColor);
+
+    console.log('Модальное окно добавлено:', overlay);
+    console.log('Overlay на странице:', document.querySelectorAll('.lesson-exit-overlay').length);
+    console.log('Z-index overlay:', getComputedStyle(overlay).zIndex);
+    console.log('Положение overlay:', getComputedStyle(overlay).position);
+    console.log('Видимость overlay:', getComputedStyle(overlay).display);
+    console.log('Размер overlay:', overlay.getBoundingClientRect());
+
+    overlay.querySelector('.lesson-exit-continue').onclick = () => {
+      overlay.remove();
+    };
+
+    overlay.querySelector('.lesson-exit-confirm').onclick = () => {
+      overlay.remove();
+      closeAlphabetLesson(true);
+    };
+
+    return;
+  }
+
   const screen = document.getElementById('alphabet-lesson-screen');
 
   if (screen) screen.remove();

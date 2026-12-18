@@ -39,6 +39,7 @@ function getLessonQuizExercises(lesson) {
   });
   return list;
 }
+
 function buildLessonQuizQuestions(lesson) {
   return getLessonQuizExercises(lesson).map(ex => {
     if (ex.type === 'mcq') return { type:'mcq', prompt:ex.question, options:ex.options, correctIndex:ex.correct, answerText:ex.options[ex.correct], _exId:ex._exId };

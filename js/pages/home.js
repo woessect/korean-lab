@@ -7,9 +7,11 @@ function viewHome() {
   const realEntries = getAllRealWordEntries();
   const dailyWord = realEntries[0] || { ko:'안녕하세요', ru:'здравствуйте' };
 
-  const nextHref = lessonHasRealWords(nextId) && !Progress.isPackStudied('lesson:' + nextId)
-    ? `#/vocab-study/lesson/${nextId}`
-    : `#/lesson/${nextId}`;
+  const nextHref = nextId
+  ? (lessonHasRealWords(nextId) && !Progress.isPackStudied('lesson:' + nextId)
+      ? `#/vocab-study/lesson/${nextId}`
+      : `#/lesson/${nextId}`)
+  : '#/course';
 
   app.innerHTML = `
     <div class="welcome-row">
@@ -27,7 +29,7 @@ function viewHome() {
         <p>${nextLesson ? nextLesson.title : 'Все уроки пройдены!'}</p>
         <div style="margin-top:16px;">
           <a class="btn" href="${nextHref}" style="background:#fff; color:#1a2352;">
-            ${nextLesson ? 'Продолжить →' : 'Повторить'}
+          ${nextLesson ? 'Продолжить →' : 'Посмотреть курсы'}
           </a>
         </div>
       </div>

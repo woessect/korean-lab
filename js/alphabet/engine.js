@@ -546,6 +546,10 @@ passed: false,
 correctAnswerStreak: Progress.getCorrectAnswerStreak(),
 lessonHadMistake: false,
 
+// Статистика текущего урока
+correctAnswers: 0,
+wrongAnswers: 0,
+
   taskTypes: ['sound', 'trace']
 };
 
@@ -2236,12 +2240,14 @@ if (type === 'build') {
 // Записываем результат по участвующим буквам
 recordAlphabetAnswer(letterIds, alphabetLesson.isCorrect);
 
-// Временно считаем серию ответов внутри урока
+// Временно считаем серию и результаты ответов внутри урока
 if (alphabetLesson.isCorrect) {
   alphabetLesson.correctAnswerStreak++;
+  alphabetLesson.correctAnswers++;
 } else {
   alphabetLesson.correctAnswerStreak = 0;
   alphabetLesson.lessonHadMistake = true;
+  alphabetLesson.wrongAnswers++;
 }
 
 // Обновляем отображение серии и анимацию прогресса
@@ -2555,9 +2561,17 @@ alphabetLesson.questions.forEach(letter => {
       }
     );
 
-    Progress.completeAlphabetLesson();
-    closeAlphabetLesson();
-    return;
+    // Записываем завершённое занятие в общую статистику
+window.recordSessionStats(
+  'alphabet',
+  alphabetLesson.correctAnswers,
+  alphabetLesson.correctAnswers + alphabetLesson.wrongAnswers
+);
+
+Progress.completeAlphabetLesson();
+closeAlphabetLesson();
+return;
+
   }
 
   renderAlphabetLesson();

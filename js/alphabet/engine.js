@@ -1,3 +1,5 @@
+console.log('ЗАГРУЖЕН МОЙ ENGINE.JS');
+
 // ============ ALPHABET LESSON ENGINE ============
 
 let alphabetLesson = {
@@ -1185,6 +1187,8 @@ function renderAlphabetTraceTask() {
 
 // Инициализация области обведения
 function initAlphabetTracing(letterData) {
+  console.log('INIT TRACING ВЫЗВАНА');
+  console.log('INIT TRACING ВЫЗВАНА', letterData);
   const canvas = document.getElementById('trace-canvas');
   const ctx = canvas.getContext('2d');
 
@@ -1198,12 +1202,52 @@ function initAlphabetTracing(letterData) {
   let lastProgress = 0;
   let maxProgress = 0;
   let userPoints = [];
+  let completedStrokePoints = [];
+
+  // Режим дорисовывания
+  let isCompletionMode = false;
+  let missingStrokeIndex = -1;
+
+  // Попытки написания буквы
+  let attemptsLeft = 3;
+  let failedAttempts = 0;
+
+  // Обработка неудачной попытки написания
+function failTracingAttempt() {
+  failedAttempts++;
+  attemptsLeft--;
+
+  // Сбрасываем всю букву, а не только текущий штрих
+  currentStroke = isCompletionMode ? missingStrokeIndex : 0;
+  drawing = false;
+  userPoints = [];
+  lastProgress = 0;
+  maxProgress = 0;
+
+  drawGuide();
+
+  // Три попытки закончились
+  if (attemptsLeft <= 0) {
+    completed = true;
+    alphabetLesson.selected = '__tracing_failed__';
+    alphabetLesson.tracingAttemptsUsed = 3;
+
+    // Передаём управление общей проверке задания
+    checkAlphabetAnswer();
+  }
+}
 
   const tolerance = 0.075;
 
-  // Режим ведения кружка для новых букв
-const guidedMode =
-  (Number(alphabetLesson.target.progress) || 0) <= 30;
+  // Скрытый прогресс освоения написания буквы
+  const drawingProgress =
+    Number(Progress.getAlphabetDrawingProgress(alphabetLesson.target.id)) || 0;
+
+console.log('ДОШЛИ ДО НАСТРОЕК РИСОВАНИЯ');
+
+  // Режим ведения кружка
+  const guidedMode = drawingProgress <= 20;
+  const showStartMarker = drawingProgress <= 60;
 
 // Определяем границы буквы
 const allPoints = letterData.strokes.flatMap(stroke => stroke.points);
@@ -1261,7 +1305,7 @@ function drawUserLine() {
     ctx.lineTo(point.x, point.y);
   });
 
-  ctx.strokeStyle = '#4385d7';
+  ctx.strokeStyle = '#ffffff';
   ctx.lineWidth = 9;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
@@ -1272,10 +1316,71 @@ function drawUserLine() {
 function drawGuide() {
   ctx.clearRect(0, 0, size, size);
 
-  const progress = Number(alphabetLesson.target.progress) || 0;
+  const progress = drawingProgress;
 
-  const showContour = progress <= 30;
-  const showArrows = progress <= 70;
+  // Режим дорисовывания одного штриха
+if (isCompletionMode) {
+  console.log('РЕЖИМ ДОРИСОВЫВАНИЯ', missingStrokeIndex, letterData.strokes.length);
+
+  letterData.strokes.forEach((stroke, index) => {
+
+    // Все штрихи, кроме пропущенного, уже нарисованы
+    if (index !== missingStrokeIndex) {
+      const points = stroke.points.map(getCanvasPoint);
+
+      ctx.beginPath();
+
+      points.forEach((point, i) => {
+        if (i === 0) {
+          ctx.moveTo(point.x, point.y);
+        } else {
+          ctx.lineTo(point.x, point.y);
+        }
+      });
+
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 12;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+    }
+  });
+
+  // Показываем дорисованный учеником штрих
+if (completedStrokePoints.length >= 2) {
+  ctx.beginPath();
+  ctx.moveTo(
+    completedStrokePoints[0].x,
+    completedStrokePoints[0].y
+  );
+
+  completedStrokePoints.slice(1).forEach(point => {
+    ctx.lineTo(point.x, point.y);
+  });
+
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 12;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+}
+
+  drawUserLine();
+  return;
+}
+
+  // Уровни подсказок
+  const showFullContour = progress <= 20;
+  const showCurrentContour = progress > 20 && progress <= 40;
+  const showDashedGuide = progress > 40 && progress <= 60;
+  const showOutline = progress > 60 && progress <= 80;
+  const showArrows = progress <= 60;
+
+  // Пятый уровень: полностью самостоятельное написание
+if (progress > 80) {
+  drawUserLine();
+  return;
+}
 
   letterData.strokes.forEach((stroke, index) => {
 
@@ -1283,17 +1388,24 @@ if (index < currentStroke) {
   ctx.strokeStyle = '#ffffff';
 }
 
-    // Контур текущего штриха
-    else if (index === currentStroke && showContour) {
+    // Первый уровень: вся буква
+    else if (showFullContour) {
+      ctx.strokeStyle = index === currentStroke
+        ? 'rgba(128, 128, 128, 0.45)'
+        : 'rgba(128, 128, 128, 0.18)';
+    }
+
+    // Второй уровень: только текущий штрих
+    else if (showCurrentContour && index === currentStroke) {
+      ctx.strokeStyle = 'rgba(128, 128, 128, 0.45)';
+    }
+
+    // Четвёртый уровень: контур всей буквы
+    else if (showOutline) {
       ctx.strokeStyle = 'rgba(128, 128, 128, 0.35)';
     }
 
-    // Контуры следующих штрихов — бледные
-    else if (showContour) {
-      ctx.strokeStyle = 'rgba(128, 128, 128, 0.18)';
-    }
-
-    // При скрытом контуре показываем только выполненные штрихи
+    // На остальных уровнях фоновые контуры скрыты
     else {
       return;
     }
@@ -1316,7 +1428,7 @@ if (index < currentStroke) {
     ctx.stroke();
   });
 
-  // Стрелка только для текущего штриха
+  // Подсказки направления
   if (showArrows) {
     drawStrokeArrows();
   }
@@ -1376,6 +1488,8 @@ function drawStrokeArrows() {
     passed += segmentLength;
   }
 
+  // Пунктир показываем только на первых трёх уровнях
+  if (drawingProgress <= 60) {
   ctx.strokeStyle = '#4385d7';
   ctx.lineWidth = 3.5;
   ctx.lineCap = 'round';
@@ -1384,6 +1498,7 @@ function drawStrokeArrows() {
   ctx.stroke();
 
   ctx.setLineDash([]);
+  }
 
   // Находим положение и направление стрелки
   let passedLength = 0;
@@ -1450,8 +1565,8 @@ if (arrowPoint) {
   ctx.stroke();
 }
 
-// Управляемый круглый маркер начала штриха
-if (guidedMode) {
+// Маркер начала штриха на первых трёх уровнях
+if (drawingProgress <= 60) {
   const start = points[0];
   const next = points[1];
 
@@ -1603,8 +1718,8 @@ console.log('Режим ведения:', guidedMode);
   const start = getCanvasPoint(stroke.points[0]);
 
   // В режиме обучения нажимаем на кружок в начале линии
-  if (guidedMode) {
-    if (distance(point, start) > 40) return;
+  if (showStartMarker) {
+  if (distance(point, start) > 40) return;
   } else {
     if (distance(point, start) > size * tolerance) {
       return;
@@ -1632,18 +1747,14 @@ canvas.onpointermove = event => {
 
   // Проверяем отклонение от линии
   if (result.distance > size * tolerance) {
-    drawing = false;
-    userPoints = [];
-    drawGuide();
-    return;
+  failTracingAttempt();
+  return;
   }
 
   // Проверяем направление движения
   if (result.progress < maxProgress - 0.04) {
-    drawing = false;
-    userPoints = [];
-    drawGuide();
-    return;
+  failTracingAttempt();
+  return;
   }
 
   lastProgress = result.progress;
@@ -1679,34 +1790,47 @@ canvas.onpointermove = event => {
       distance(lastPoint, end) <= size * tolerance;
 
     if (!successful) {
-      userPoints = [];
-      drawGuide();
-      return;
+    failTracingAttempt();
+    return;
     }
 
     // Штрих выполнен
+    if (!isCompletionMode) {
     currentStroke++;
-    userPoints = [];
+  }
 
-    if (currentStroke >= letterData.strokes.length) {
+  // Сохраняем дорисованный штрих
+if (isCompletionMode && userPoints.length >= 2) {
+  completedStrokePoints = userPoints.map(point => ({
+    x: point.x,
+    y: point.y
+  }));
+}
+
+userPoints = [];
+
+if (
+  isCompletionMode ||
+  currentStroke >= letterData.strokes.length
+) {
       completed = true;
 
-      alphabetLesson.selected = alphabetLesson.target.id;
+    // Сохраняем количество использованных попыток
+    alphabetLesson.tracingAttemptsUsed = failedAttempts + 1;
 
-      const checkButton = document.getElementById('alphabet-check');
+    alphabetLesson.selected = alphabetLesson.target.id;
 
-      if (checkButton) {
-        checkButton.disabled = false;
-      }
+    const checkButton = document.getElementById('alphabet-check');
+    if (checkButton) checkButton.disabled = false;
     }
 
     drawGuide();
   };
 
   canvas.onpointercancel = () => {
-    drawing = false;
-    userPoints = [];
-    drawGuide();
+  drawing = false;
+  userPoints = [];
+  drawGuide();
   };
 }
 
@@ -1913,6 +2037,27 @@ if (type === 'build') {
 
 // Записываем результат по участвующим буквам
 recordAlphabetAnswer(letterIds, alphabetLesson.isCorrect);
+
+// Обновляем скрытый прогресс написания буквы
+if (type === 'trace') {
+  const currentProgress =
+    Progress.getAlphabetDrawingProgress(target.id);
+
+  let change = -3;
+
+  if (alphabetLesson.isCorrect) {
+    const attempts = alphabetLesson.tracingAttemptsUsed || 1;
+
+    if (attempts === 1) change = 5;
+    else if (attempts === 2) change = 3;
+    else change = 1;
+  }
+
+  Progress.setAlphabetDrawingProgress(
+    target.id,
+    currentProgress + change
+  );
+}
 
 if (!alphabetLesson.isCorrect) {
   alphabetLesson.lives--;

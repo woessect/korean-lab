@@ -14,6 +14,32 @@ function getAlphabetTaskType() {
   return alphabetLesson.tasks[alphabetLesson.current].type;
 }
 
+function getAlphabetSyllableRom(consonant, vowel) {
+  const consonantRom = {
+    c_g: 'g',
+    c_n: 'n',
+    c_d: 'd',
+    c_r: 'r',
+    c_m: 'm',
+    c_b: 'b',
+    c_s: 's',
+    c_ng: '',
+    c_j: 'j',
+    c_h: 'h',
+    c_k: 'k',
+    c_t: 't',
+    c_p: 'p',
+    c_ch: 'ch',
+    c_kk: 'kk',
+    c_tt: 'tt',
+    c_pp: 'pp',
+    c_ss: 'ss',
+    c_jj: 'jj'
+  };
+
+  return (consonantRom[consonant.id] ?? consonant.rom) + vowel.rom;
+}
+
 // Запуск урока
 function startAlphabetLesson() {
   const allIds = (window.ALPHABET_GROUPS || [])
@@ -123,7 +149,7 @@ console.log(
 // Формируем последовательность заданий
 const tasks = [];
 
-// Все доступные буквы: ранее знакомые + буквы текущего урока
+// Все доступные буквы
 const availableLetters = [
   ...getKnownAlphabetLetters(),
   ...selectedLetters
@@ -131,35 +157,63 @@ const availableLetters = [
   array.findIndex(item => item.id === letter.id) === index
 );
 
-// Для звука и обведения:
-// в новом уроке берём новые буквы,
-// в уроке повторения — случайные знакомые.
-const practiceLetters = isReviewLesson
-  ? [...selectedLetters]
-      .sort(() => Math.random() - 0.5)
-      .slice(0, 6)
-  : selectedLetters;
+// Получаем новые буквы
+const newLetters = isReviewLesson
+  ? []
+  : selectedLetters.filter(letter =>
+      !Progress.hasKnownAlphabetLetter(letter.id)
+    );
 
-// Обязательные задания для новых букв
-const mandatoryTasks = [];
+// Разбиваем новые буквы на пары
+const letterPairs = [];
 
-practiceLetters.forEach(letter => {
-  mandatoryTasks.push({
-    type: 'sound',
-    target: letter
+for (let i = 0; i < newLetters.length; i += 2) {
+  letterPairs.push(newLetters.slice(i, i + 2));
+}
+
+// Знакомство с буквами и сборка слогов после каждой пары
+letterPairs.forEach(pair => {
+
+  pair.forEach(letter => {
+    tasks.push({
+      type: 'sound',
+      target: letter
+    });
+
+    tasks.push({
+      type: 'trace',
+      target: letter
+    });
   });
 
-  mandatoryTasks.push({
-    type: 'trace',
-    target: letter
-  });
+  const consonant = pair.find(letter =>
+    letter.id.startsWith('c_')
+  );
+
+  const vowel = pair.find(letter =>
+    letter.id.startsWith('v_') || letter.id.startsWith('d_')
+  );
+
+  if (consonant && vowel) {
+    const syllable = composeHangulSyllable(
+      consonant.id,
+      vowel.id
+    );
+
+    if (syllable) {
+      tasks.push({
+        type: 'build',
+        target: {
+          consonant,
+          vowel,
+          syllable
+        }
+      });
+    }
+  }
 });
 
-tasks.push(...mandatoryTasks);
-
-// Формируем случайные дополнительные задания
-const extraTasks = [];
-
+// Получаем согласные и гласные
 const consonants = availableLetters.filter(letter =>
   letter.id.startsWith('c_')
 );
@@ -168,6 +222,7 @@ const vowels = availableLetters.filter(letter =>
   letter.id.startsWith('v_') || letter.id.startsWith('d_')
 );
 
+// Формируем все возможные слоги
 const syllables = [];
 
 consonants.forEach(consonant => {
@@ -182,65 +237,103 @@ consonants.forEach(consonant => {
         consonant,
         vowel,
         text,
-        rom: consonant.rom + vowel.rom
+        rom: getAlphabetSyllableRom(consonant, vowel)
       });
     }
   });
 });
 
-// Сохраняем слоги для вариантов ответа
+// Сохраняем слоги
 alphabetLesson.syllables = syllables;
 
-// Добавляем разные задания со слогами
-syllables.forEach(item => {
-  extraTasks.push({
+// Случайные задания на выбор символа
+const chooseTasks = [...syllables]
+  .sort(() => Math.random() - 0.5)
+  .slice(0, 4)
+  .map(item => ({
+    type: 'choose',
+    target: {
+      text: item.text,
+      rom: item.rom
+    }
+  }));
+
+// Дополнительные задания на сборку
+const buildTasks = [...syllables]
+  .sort(() => Math.random() - 0.5)
+  .slice(0, 4)
+  .map(item => ({
     type: 'build',
     target: {
       consonant: item.consonant,
       vowel: item.vowel,
       syllable: item.text
     }
-  });
+  }));
 
-  extraTasks.push({
-    type: 'choose',
+// Задания на аудирование
+const listenTasks = [...syllables]
+  .sort(() => Math.random() - 0.5)
+  .slice(0, 4)
+  .map(item => ({
+    type: 'listen',
     target: {
       text: item.text,
       rom: item.rom
     }
-  });
-});
+  }));
 
-// Добавляем повторение звуков и обведения
-availableLetters.forEach(letter => {
-  extraTasks.push({
-    type: 'sound',
-    target: letter
-  });
+  // Сочетания из двух слогов для чтения
+const readItems = [];
 
-  extraTasks.push({
-    type: 'trace',
-    target: letter
-  });
-});
+for (let i = 0; i < syllables.length; i++) {
+  for (let j = 0; j < syllables.length; j++) {
+    const first = syllables[i];
+    const second = syllables[j];
 
-// Перемешиваем дополнительные задания
-extraTasks.sort(() => Math.random() - 0.5);
+    readItems.push({
+      text: first.text + second.text,
+      rom: first.rom + ' ' + second.rom
+    });
+  }
+}
 
-// Заполняем урок до 20 заданий
-const remaining = Math.max(0, 20 - tasks.length);
+// Задания «Как это читается?»
+const readTasks = [...readItems]
+  .sort(() => Math.random() - 0.5)
+  .slice(0, 4)
+  .map(item => ({
+    type: 'read',
+    target: item
+  }));
 
-tasks.push(...extraTasks.slice(0, remaining));
+// Добавляем смешанную тренировку
+const mixedTasks = [
+  ...chooseTasks,
+  ...buildTasks,
+  ...listenTasks,
+  ...readTasks
+];
+
+// Перемешиваем задания
+mixedTasks.sort(() => Math.random() - 0.5);
+
+tasks.push(...mixedTasks);
+
+// Ограничиваем урок 20 заданиями
+const finalTasks = tasks.slice(0, 20);
 
   // Настраиваем урок
  alphabetLesson = {
   lives: 5,
   current: 0,
-  total: tasks.length,
+  total: finalTasks.length,
   selected: null,
   questions: selectedLetters,
-  tasks: tasks,
+  availableLetters: availableLetters,
+  tasks: finalTasks,
   syllables: syllables,
+  readItems: readItems,
   newLetters: isReviewLesson ? [] : selectedLetters.filter(letter =>
     !Progress.hasKnownAlphabetLetter(letter.id)
   ),
@@ -249,6 +342,7 @@ tasks.push(...extraTasks.slice(0, remaining));
 
   renderAlphabetLesson();
 }
+
 
 
 // Отрисовка экрана урока
@@ -329,25 +423,23 @@ function renderAlphabetTask() {
     case 'sound':
       renderAlphabetQuestion();
       break;
-
     case 'trace':
       renderAlphabetTraceTask();
       break;
-
     case 'build':
       renderAlphabetBuildTask();
       break;
-
     case 'choose':
       renderAlphabetChooseTask();
       break;
-
-    case 'choose':
-      renderAlphabetChooseTask();
+    case 'listen':
+      renderAlphabetListenTask();
       break;
-
     case 'pairs':
       renderAlphabetPairsTask();
+      break;
+    case 'read':
+      renderAlphabetReadTask();
       break;
   }
 }
@@ -525,6 +617,129 @@ function renderAlphabetChooseTask() {
   document.getElementById('alphabet-check').disabled = true;
 }
 
+// Задание: Что вы услышали?
+function renderAlphabetListenTask() {
+  const question = document.querySelector('.alphabet-question');
+  const target = alphabetLesson.tasks[alphabetLesson.current].target;
+
+  alphabetLesson.target = target;
+  alphabetLesson.selected = null;
+  alphabetLesson.answered = false;
+  alphabetLesson.isCorrect = false;
+
+  const wrongOptions = alphabetLesson.syllables
+    .filter(item => item.text !== target.text)
+    .sort(() => Math.random() - 0.5)
+    .slice(0, 3);
+
+  const options = [target, ...wrongOptions]
+    .sort(() => Math.random() - 0.5);
+
+  question.innerHTML = `
+    <h2>Что вы услышали?</h2>
+
+    <div class="alphabet-listen-prompt">
+      <button class="alphabet-symbol-audio" id="alphabet-listen-audio">
+        🔊
+      </button>
+    </div>
+
+    <div class="alphabet-choose-options">
+      ${options.map((item, index) => `
+        <button
+          class="alphabet-choose-option"
+          data-id="${item.text}">
+          <span>${item.text}</span>
+          <span class="alphabet-answer-number">${index + 1}</span>
+        </button>
+      `).join('')}
+    </div>
+  `;
+
+  document.getElementById('alphabet-listen-audio').onclick = () => {
+    speak(target.text);
+  };
+
+  question.querySelectorAll('.alphabet-choose-option')
+    .forEach(button => {
+      button.onclick = () => {
+        if (alphabetLesson.answered) return;
+
+        alphabetLesson.selected = button.dataset.id;
+
+        question.querySelectorAll('.alphabet-choose-option')
+          .forEach(item => item.classList.remove('selected'));
+
+        button.classList.add('selected');
+
+        document.getElementById('alphabet-check').disabled = false;
+      };
+    });
+
+  document.getElementById('alphabet-check').disabled = true;
+
+  // Автоматическое воспроизведение
+  speak(target.text);
+}
+
+// Задание: Как это читается?
+function renderAlphabetReadTask() {
+  const question = document.querySelector('.alphabet-question');
+  const target = alphabetLesson.tasks[alphabetLesson.current].target;
+
+  alphabetLesson.target = target;
+  alphabetLesson.selected = null;
+  alphabetLesson.answered = false;
+  alphabetLesson.isCorrect = false;
+
+  const wrongOptions = alphabetLesson.readItems
+    .filter(item => item.rom !== target.rom)
+    .sort(() => Math.random() - 0.5)
+    .slice(0, 3);
+
+  const options = [target, ...wrongOptions]
+    .sort(() => Math.random() - 0.5);
+
+  question.innerHTML = `
+    <h2>Как это читается?</h2>
+
+    <div class="alphabet-read-prompt">
+      ${target.text}
+    </div>
+
+    <div class="alphabet-choose-options alphabet-read-options">
+      ${options.map((item, index) => `
+        <button
+          class="alphabet-choose-option"
+          data-id="${item.rom}">
+          <span>${item.rom}</span>
+          <span class="alphabet-answer-number">
+            ${index + 1}
+          </span>
+        </button>
+      `).join('')}
+    </div>
+  `;
+
+  question.querySelectorAll('.alphabet-choose-option')
+    .forEach(button => {
+      button.onclick = () => {
+        if (alphabetLesson.answered) return;
+
+        alphabetLesson.selected = button.dataset.id;
+
+        question.querySelectorAll('.alphabet-choose-option')
+          .forEach(item => item.classList.remove('selected'));
+
+        button.classList.add('selected');
+
+        document.getElementById('alphabet-check').disabled = false;
+      };
+    });
+
+  document.getElementById('alphabet-check').disabled = true;
+}
+
 function vowelPositionForBuild(target) {
   const horizontalVowels = [
     'v_eu', 'v_o', 'v_yo', 'v_u', 'v_yu'
@@ -549,13 +764,39 @@ function renderAlphabetBuildTask() {
   alphabetLesson.answered = false;
   alphabetLesson.isCorrect = false;
 
-  const consonants = alphabetLesson.questions.filter(letter =>
+  const availableLetters = alphabetLesson.availableLetters ||
+    alphabetLesson.questions;
+
+  const consonants = availableLetters.filter(letter =>
     letter.id.startsWith('c_')
   );
 
-  const vowels = alphabetLesson.questions.filter(letter =>
+  const vowels = availableLetters.filter(letter =>
     letter.id.startsWith('v_')
   );
+
+  // Две случайные неправильные согласные
+  const wrongConsonants = consonants
+    .filter(letter => letter.id !== target.consonant.id)
+    .sort(() => Math.random() - 0.5)
+    .slice(0, 2);
+
+  // Две случайные неправильные гласные
+  const wrongVowels = vowels
+    .filter(letter => letter.id !== target.vowel.id)
+    .sort(() => Math.random() - 0.5)
+    .slice(0, 2);
+
+  // По три варианта в каждой группе
+  const consonantOptions = [
+    target.consonant,
+    ...wrongConsonants
+  ].sort(() => Math.random() - 0.5);
+
+  const vowelOptions = [
+    target.vowel,
+    ...wrongVowels
+  ].sort(() => Math.random() - 0.5);
 
   // Определяем расположение гласной
   const horizontalVowels = [
@@ -573,7 +814,7 @@ function renderAlphabetBuildTask() {
       <button class="alphabet-build-audio" id="alphabet-build-audio">
         🔊
       </button>
-      <span>${target.consonant.rom}${target.vowel.rom}</span>
+      <span>${getAlphabetSyllableRom(target.consonant, target.vowel)}</span>
     </div>
 
     <div class="alphabet-build-area">
@@ -584,32 +825,30 @@ function renderAlphabetBuildTask() {
     </div>
 
     <div class="alphabet-build-choices">
+      <div class="alphabet-build-options">
+        ${consonantOptions.map((letter, index) => `
+          <button
+            class="alphabet-build-option alphabet-answer"
+            data-id="${letter.id}"
+            data-type="consonant">
+            <span class="alphabet-answer-number">${index + 1}</span>
+            <span>${letter.ko}</span>
+          </button>
+        `).join('')}
+      </div>
 
-  <div class="alphabet-build-options">
-    ${consonants.map((letter, index) => `
-      <button
-        class="alphabet-build-option alphabet-answer"
-        data-id="${letter.id}"
-        data-type="consonant">
-        <span class="alphabet-answer-number">${index + 1}</span>
-        <span>${letter.ko}</span>
-      </button>
-    `).join('')}
-  </div>
-
-  <div class="alphabet-build-options">
-    ${vowels.map((letter, index) => `
-      <button
-        class="alphabet-build-option alphabet-answer"
-        data-id="${letter.id}"
-        data-type="vowel">
-        <span class="alphabet-answer-number">${index + 1}</span>
-        <span>${letter.ko}</span>
-      </button>
-    `).join('')}
-  </div>
-
-</div>
+      <div class="alphabet-build-options">
+        ${vowelOptions.map((letter, index) => `
+          <button
+            class="alphabet-build-option alphabet-answer"
+            data-id="${letter.id}"
+            data-type="vowel">
+            <span class="alphabet-answer-number">${index + 4}</span>
+            <span>${letter.ko}</span>
+          </button>
+        `).join('')}
+      </div>
+    </div>
   `;
 
   // Озвучивание слога
@@ -635,7 +874,7 @@ function renderAlphabetBuildTask() {
 
       button.classList.add('selected');
 
-      const letter = alphabetLesson.questions.find(item =>
+      const letter = availableLetters.find(item =>
         item.id === id
       );
 
@@ -1345,6 +1584,14 @@ if (type === 'build') {
   alphabetLesson.isCorrect =
     alphabetLesson.selected === correctAnswer;
 
+    } else if (type === 'listen') {
+  alphabetLesson.isCorrect =
+    alphabetLesson.selected === target.text;
+
+    } else if (type === 'read') {
+  alphabetLesson.isCorrect =
+    alphabetLesson.selected === target.rom;
+
 } else if (type === 'choose') {
   alphabetLesson.isCorrect =
     alphabetLesson.selected === target.text;
@@ -1408,7 +1655,7 @@ if (type === 'build') {
     });
   }
 
-} else if (type === 'choose') {
+} else if (type === 'choose' || type === 'listen' || type === 'read') {
   const options = document.querySelectorAll('.alphabet-choose-option');
 
   // Запрещаем менять ответ после проверки
@@ -1450,10 +1697,12 @@ if (type === 'build') {
 }
 
 const correctAnswer = type === 'build'
-  ? `${target.syllable} (${target.consonant.rom}${target.vowel.rom})`
-  : type === 'choose'
+  ? `${target.syllable} (${getAlphabetSyllableRom(target.consonant, target.vowel)})`
+  : type === 'choose' || type === 'listen'
     ? target.text
-    : target.rom;
+    : type === 'read'
+      ? target.rom
+      : target.rom;
 
     // Показываем результат сборки
 if (type === 'build') {

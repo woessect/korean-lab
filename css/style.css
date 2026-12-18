@@ -1560,3 +1560,85 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
   background: var(--panel-soft);
   color: var(--accent);
 }
+
+/* Карточка аудирования */
+.alphabet-listen-prompt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 220px;
+  height: 180px;
+  margin: 35px auto 0;
+  border: 2px solid var(--border);
+  border-radius: 18px;
+  background: var(--panel-soft);
+}
+
+/* Кнопка воспроизведения */
+#alphabet-listen-audio {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 90px;
+  height: 90px;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent);
+  color: white;
+  font-size: 38px;
+  cursor: pointer;
+  transition: transform 0.2s, opacity 0.2s;
+}
+
+#alphabet-listen-audio:hover {
+  transform: scale(1.08);
+}
+
+#alphabet-listen-audio:active {
+  transform: scale(0.95);
+}
+
+#alphabet-listen-audio {
+  position: static;
+  margin: 0;
+  flex-shrink: 0;
+  transform: none;
+}
+
+#alphabet-listen-audio:hover {
+  transform: scale(1.08);
+}
+
+/* Задание «Как это читается?» */
+.alphabet-read-prompt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 180px;
+  margin: 35px auto 0;
+  padding: 20px;
+  border: 2px solid var(--border);
+  border-radius: 18px;
+  background: var(--panel-soft);
+  color: var(--text);
+  font-size: 76px;
+  font-weight: 400;
+  letter-spacing: 8px;
+}
+
+/* Компактные варианты в задании «Как это читается?» */
+.alphabet-read-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  max-width: 650px;
+  margin: 30px auto 0;
+}
+
+.alphabet-read-options .alphabet-choose-option {
+  height: 58px;
+  min-height: 58px;
+  font-size: 18px;
+  border-radius: 12px;
+}

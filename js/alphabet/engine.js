@@ -164,55 +164,6 @@ const newLetters = isReviewLesson
       !Progress.hasKnownAlphabetLetter(letter.id)
     );
 
-// Разбиваем новые буквы на пары
-const letterPairs = [];
-
-for (let i = 0; i < newLetters.length; i += 2) {
-  letterPairs.push(newLetters.slice(i, i + 2));
-}
-
-// Знакомство с буквами и сборка слогов после каждой пары
-letterPairs.forEach(pair => {
-
-  pair.forEach(letter => {
-    tasks.push({
-      type: 'sound',
-      target: letter
-    });
-
-    tasks.push({
-      type: 'trace',
-      target: letter
-    });
-  });
-
-  const consonant = pair.find(letter =>
-    letter.id.startsWith('c_')
-  );
-
-  const vowel = pair.find(letter =>
-    letter.id.startsWith('v_') || letter.id.startsWith('d_')
-  );
-
-  if (consonant && vowel) {
-    const syllable = composeHangulSyllable(
-      consonant.id,
-      vowel.id
-    );
-
-    if (syllable) {
-      tasks.push({
-        type: 'build',
-        target: {
-          consonant,
-          vowel,
-          syllable
-        }
-      });
-    }
-  }
-});
-
 // Получаем согласные и гласные
 const consonants = availableLetters.filter(letter =>
   letter.id.startsWith('c_')
@@ -246,7 +197,70 @@ consonants.forEach(consonant => {
 // Сохраняем слоги
 alphabetLesson.syllables = syllables;
 
-// Случайные задания на выбор символа
+
+// ------------------------------------
+// Обязательные задания на новые буквы
+// ------------------------------------
+
+if (!isReviewLesson) {
+
+  // Разбиваем новые буквы на пары
+  const letterPairs = [];
+
+  for (let i = 0; i < newLetters.length; i += 2) {
+    letterPairs.push(newLetters.slice(i, i + 2));
+  }
+
+  letterPairs.forEach(pair => {
+
+    // Сначала звук, затем обведение каждой буквы
+    pair.forEach(letter => {
+      tasks.push({
+        type: 'sound',
+        target: letter
+      });
+
+      tasks.push({
+        type: 'trace',
+        target: letter
+      });
+    });
+
+    // После пары букв — сборка слога
+    const consonant = pair.find(letter =>
+      letter.id.startsWith('c_')
+    );
+
+    const vowel = pair.find(letter =>
+      letter.id.startsWith('v_') || letter.id.startsWith('d_')
+    );
+
+    if (consonant && vowel) {
+      const syllable = composeHangulSyllable(
+        consonant.id,
+        vowel.id
+      );
+
+      if (syllable) {
+        tasks.push({
+          type: 'build',
+          target: {
+            consonant,
+            vowel,
+            syllable
+          }
+        });
+      }
+    }
+  });
+}
+
+
+// ------------------------------------
+// Генерируем дополнительные задания
+// ------------------------------------
+
+// Выбор правильного символа
 const chooseTasks = [...syllables]
   .sort(() => Math.random() - 0.5)
   .slice(0, 4)
@@ -258,7 +272,7 @@ const chooseTasks = [...syllables]
     }
   }));
 
-// Дополнительные задания на сборку
+// Сборка слогов
 const buildTasks = [...syllables]
   .sort(() => Math.random() - 0.5)
   .slice(0, 4)
@@ -271,7 +285,7 @@ const buildTasks = [...syllables]
     }
   }));
 
-// Задания на аудирование
+// Аудирование
 const listenTasks = [...syllables]
   .sort(() => Math.random() - 0.5)
   .slice(0, 4)
@@ -283,7 +297,7 @@ const listenTasks = [...syllables]
     }
   }));
 
-  // Сочетания из двух слогов для чтения
+// Сочетания из двух слогов для чтения
 const readItems = [];
 
 for (let i = 0; i < syllables.length; i++) {
@@ -298,7 +312,7 @@ for (let i = 0; i < syllables.length; i++) {
   }
 }
 
-// Задания «Как это читается?»
+// Как это читается?
 const readTasks = [...readItems]
   .sort(() => Math.random() - 0.5)
   .slice(0, 4)
@@ -307,18 +321,38 @@ const readTasks = [...readItems]
     target: item
   }));
 
-// Задания «Найдите пары»
-const pairsTasks = [{
-  type: 'pairs',
-  target: {
-    syllables: [...syllables]
-      .sort(() => Math.random() - 0.5)
-      .slice(0, 4)
-  }
-}];
+// Найдите пары
+const pairsTasks = syllables.length >= 4
+  ? [{
+      type: 'pairs',
+      target: {
+        syllables: [...syllables]
+          .sort(() => Math.random() - 0.5)
+          .slice(0, 4)
+      }
+    }]
+  : [];
 
-// Добавляем смешанную тренировку
+
+// ------------------------------------
+// Задания для повторения
+// ------------------------------------
+
+const soundTasks = selectedLetters.map(letter => ({
+  type: 'sound',
+  target: letter
+}));
+
+const traceTasks = selectedLetters.map(letter => ({
+  type: 'trace',
+  target: letter
+}));
+
+
+// Все дополнительные задания
 const mixedTasks = [
+  ...soundTasks,
+  ...traceTasks,
   ...chooseTasks,
   ...buildTasks,
   ...listenTasks,
@@ -326,13 +360,73 @@ const mixedTasks = [
   ...pairsTasks
 ];
 
-// Перемешиваем задания
+
+// ------------------------------------
+// Собираем итоговый урок
+// ------------------------------------
+
+const lessonSize = isReviewLesson ? 20 : 25;
+
+// Перемешиваем дополнительные задания
 mixedTasks.sort(() => Math.random() - 0.5);
 
-tasks.push(...mixedTasks);
+// Для нового урока первые задания уже обязательные.
+// Для повторения сначала берём по одному заданию каждого типа.
+if (isReviewLesson) {
 
-// Ограничиваем урок 20 заданиями
-const finalTasks = tasks.slice(0, 20);
+  const requiredTypes = [
+    'sound',
+    'trace',
+    'build',
+    'choose',
+    'listen',
+    'read',
+    'pairs'
+  ];
+
+  requiredTypes.forEach(type => {
+    const index = mixedTasks.findIndex(task =>
+      task.type === type
+    );
+
+    if (index !== -1) {
+      tasks.push(mixedTasks.splice(index, 1)[0]);
+    }
+  });
+
+} else {
+
+  // В новом уроке обязательные sound, trace и build
+  // уже находятся в tasks.
+  // Добавляем по одному заданию остальных типов.
+  const requiredTypes = [
+    'choose',
+    'listen',
+    'read',
+    'pairs'
+  ];
+
+  requiredTypes.forEach(type => {
+    const index = mixedTasks.findIndex(task =>
+      task.type === type
+    );
+
+    if (index !== -1) {
+      tasks.push(mixedTasks.splice(index, 1)[0]);
+    }
+  });
+}
+
+// Перемешиваем оставшиеся задания
+mixedTasks.sort(() => Math.random() - 0.5);
+
+// Дополняем урок до нужного количества
+tasks.push(
+  ...mixedTasks.slice(0, Math.max(0, lessonSize - tasks.length))
+);
+
+// Итоговый список
+const finalTasks = tasks.slice(0, lessonSize);
 
   // Настраиваем урок
  alphabetLesson = {
@@ -1660,15 +1754,18 @@ if (
 
 if (type === 'build') {
   if (correct) {
-    ['consonant', 'vowel'].forEach(part => {
-      const button = document.querySelector(
-        `.alphabet-build-option[data-id="${target[part].id}"]`
-      );
+    const character = document.querySelector(
+      '.alphabet-build-character'
+    );
 
-      if (button) button.classList.add('correct');
-    });
+    const consonantSlot = document.getElementById('build-consonant');
+    const vowelSlot = document.getElementById('build-vowel');
+
+    character?.classList.add('correct');
+
+    consonantSlot?.classList.add('build-letter-joined');
+    vowelSlot?.classList.add('build-letter-joined');
   }
-
 } else if (type === 'choose' || type === 'listen' || type === 'read') {
   const options = document.querySelectorAll('.alphabet-choose-option');
 
@@ -1725,15 +1822,9 @@ if (type === 'build') {
 
   if (correct) {
     area.innerHTML = `
-      <div class="alphabet-build-result-card">
-        <div class="alphabet-build-result-syllable">
+      <div class="alphabet-build-character ${vowelPositionForBuild(target)} correct">
+        <div class="alphabet-build-completed">
           ${target.syllable}
-        </div>
-
-        <div class="alphabet-build-result-parts">
-          ${target.consonant.ko}
-          <span>+</span>
-          ${target.vowel.ko}
         </div>
       </div>
     `;
@@ -1831,24 +1922,19 @@ function renderAlphabetPairsTask() {
   const target = alphabetLesson.tasks[alphabetLesson.current].target;
 
   alphabetLesson.target = target;
-  alphabetLesson.selected = null;
   alphabetLesson.answered = false;
-  alphabetLesson.isCorrect = false;
 
   const pairs = target.syllables;
 
-  const cards = [
-    ...pairs.map((item, index) => ({
-      id: index,
-      type: 'ko',
-      value: item.text
-    })),
-    ...pairs.map((item, index) => ({
-      id: index,
-      type: 'rom',
-      value: item.rom
-    }))
-  ].sort(() => Math.random() - 0.5);
+  const leftItems = pairs.map((item, index) => ({
+    id: index,
+    value: item.text
+  })).sort(() => Math.random() - 0.5);
+
+  const rightItems = pairs.map((item, index) => ({
+    id: index,
+    value: item.rom
+  })).sort(() => Math.random() - 0.5);
 
   alphabetLesson.pairsState = {
     selected: null,
@@ -1861,29 +1947,43 @@ function renderAlphabetPairsTask() {
 
     <p>Соедините корейские слоги с их романизацией.</p>
 
-    <div class="alphabet-pairs-grid">
-      ${cards.map(card => `
-        <button
-          class="alphabet-pair-card"
-          data-id="${card.id}"
-          data-type="${card.type}">
-          ${card.value}
-        </button>
-      `).join('')}
+    <div class="alphabet-pairs-columns">
+
+      <div class="alphabet-pairs-column">
+        ${leftItems.map(item => `
+          <button
+            class="alphabet-pair-card"
+            data-id="${item.id}"
+            data-side="left">
+            ${item.value}
+          </button>
+        `).join('')}
+      </div>
+
+      <div class="alphabet-pairs-column">
+        ${rightItems.map(item => `
+          <button
+            class="alphabet-pair-card"
+            data-id="${item.id}"
+            data-side="right">
+            ${item.value}
+          </button>
+        `).join('')}
+      </div>
+
     </div>
   `;
 
   question.querySelectorAll('.alphabet-pair-card').forEach(button => {
     button.onclick = () => {
       const state = alphabetLesson.pairsState;
+      const id = Number(button.dataset.id);
+      const side = button.dataset.side;
 
       if (
         button.disabled ||
-        state.matched.includes(Number(button.dataset.id)) ||
-        state.selected === button
-      ) {
-        return;
-      }
+        state.matched.includes(id)
+      ) return;
 
       if (!state.selected) {
         state.selected = button;
@@ -1892,23 +1992,27 @@ function renderAlphabetPairsTask() {
       }
 
       const first = state.selected;
+
+      if (first.dataset.side === side) {
+        first.classList.remove('selected');
+        state.selected = button;
+        button.classList.add('selected');
+        return;
+      }
+
       const second = button;
 
       first.classList.remove('selected');
       state.selected = null;
 
-      const isMatch =
-        first.dataset.id === second.dataset.id &&
-        first.dataset.type !== second.dataset.type;
-
-      if (isMatch) {
+      if (first.dataset.id === second.dataset.id) {
         first.classList.add('matched');
         second.classList.add('matched');
 
         first.disabled = true;
         second.disabled = true;
 
-        state.matched.push(Number(first.dataset.id));
+        state.matched.push(id);
 
         if (state.matched.length === pairs.length) {
           setTimeout(() => {
@@ -1917,6 +2021,7 @@ function renderAlphabetPairsTask() {
             renderAlphabetPairsFeedback();
           }, 500);
         }
+
       } else {
         state.errors++;
 

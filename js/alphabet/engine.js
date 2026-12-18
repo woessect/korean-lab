@@ -2246,7 +2246,7 @@ if (alphabetLesson.isCorrect) {
 
 // Обновляем отображение серии и анимацию прогресса
 const streakLabel = document.getElementById('alphabet-correct-streak');
-const streak = Progress.getCorrectAnswerStreak();
+const streak = alphabetLesson.correctAnswerStreak;
 
 const progress = document.querySelector('.alphabet-lesson-progress');
 const fill = document.querySelector('.alphabet-lesson-progress-fill');

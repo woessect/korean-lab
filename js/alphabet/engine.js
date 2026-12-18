@@ -307,12 +307,23 @@ const readTasks = [...readItems]
     target: item
   }));
 
+// Задания «Найдите пары»
+const pairsTasks = [{
+  type: 'pairs',
+  target: {
+    syllables: [...syllables]
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 4)
+  }
+}];
+
 // Добавляем смешанную тренировку
 const mixedTasks = [
   ...chooseTasks,
   ...buildTasks,
   ...listenTasks,
-  ...readTasks
+  ...readTasks,
+  ...pairsTasks
 ];
 
 // Перемешиваем задания
@@ -440,6 +451,9 @@ function renderAlphabetTask() {
       break;
     case 'read':
       renderAlphabetReadTask();
+      break;
+    case 'pairs':
+      renderAlphabetPairsTask();
       break;
   }
 }
@@ -1809,4 +1823,134 @@ function closeAlphabetLesson() {
   if (screen) screen.remove();
 
   viewAlphabetPage();
+}
+
+// Задание: найти пары
+function renderAlphabetPairsTask() {
+  const question = document.querySelector('.alphabet-question');
+  const target = alphabetLesson.tasks[alphabetLesson.current].target;
+
+  alphabetLesson.target = target;
+  alphabetLesson.selected = null;
+  alphabetLesson.answered = false;
+  alphabetLesson.isCorrect = false;
+
+  const pairs = target.syllables;
+
+  const cards = [
+    ...pairs.map((item, index) => ({
+      id: index,
+      type: 'ko',
+      value: item.text
+    })),
+    ...pairs.map((item, index) => ({
+      id: index,
+      type: 'rom',
+      value: item.rom
+    }))
+  ].sort(() => Math.random() - 0.5);
+
+  alphabetLesson.pairsState = {
+    selected: null,
+    matched: [],
+    errors: 0
+  };
+
+  question.innerHTML = `
+    <h2>Найдите пары</h2>
+
+    <p>Соедините корейские слоги с их романизацией.</p>
+
+    <div class="alphabet-pairs-grid">
+      ${cards.map(card => `
+        <button
+          class="alphabet-pair-card"
+          data-id="${card.id}"
+          data-type="${card.type}">
+          ${card.value}
+        </button>
+      `).join('')}
+    </div>
+  `;
+
+  question.querySelectorAll('.alphabet-pair-card').forEach(button => {
+    button.onclick = () => {
+      const state = alphabetLesson.pairsState;
+
+      if (
+        button.disabled ||
+        state.matched.includes(Number(button.dataset.id)) ||
+        state.selected === button
+      ) {
+        return;
+      }
+
+      if (!state.selected) {
+        state.selected = button;
+        button.classList.add('selected');
+        return;
+      }
+
+      const first = state.selected;
+      const second = button;
+
+      first.classList.remove('selected');
+      state.selected = null;
+
+      const isMatch =
+        first.dataset.id === second.dataset.id &&
+        first.dataset.type !== second.dataset.type;
+
+      if (isMatch) {
+        first.classList.add('matched');
+        second.classList.add('matched');
+
+        first.disabled = true;
+        second.disabled = true;
+
+        state.matched.push(Number(first.dataset.id));
+
+        if (state.matched.length === pairs.length) {
+          setTimeout(() => {
+            alphabetLesson.answered = true;
+            alphabetLesson.isCorrect = true;
+            renderAlphabetPairsFeedback();
+          }, 500);
+        }
+      } else {
+        state.errors++;
+
+        first.classList.add('wrong');
+        second.classList.add('wrong');
+
+        setTimeout(() => {
+          first.classList.remove('wrong');
+          second.classList.remove('wrong');
+        }, 600);
+      }
+    };
+  });
+
+  document.getElementById('alphabet-check').disabled = true;
+}
+
+function renderAlphabetPairsFeedback() {
+  const footer = document.querySelector('.alphabet-lesson-footer');
+
+  footer.innerHTML = `
+    <div class="alphabet-feedback feedback-correct">
+      <div class="alphabet-feedback-message">
+        <span class="feedback-icon">✓</span>
+        <div class="feedback-text">Прекрасно! Все пары найдены!</div>
+      </div>
+
+      <button class="alphabet-next" id="alphabet-next">
+        Далее
+      </button>
+    </div>
+  `;
+
+  document.getElementById('alphabet-next').onclick = () => {
+    nextAlphabetQuestion();
+  };
 }

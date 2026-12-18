@@ -3,7 +3,7 @@ const STORAGE_KEY = 'korean-progress-v1';
 const DEFAULT = {
   wordsLearned: [], lessonsCompleted: [], exercisesCompleted: [], customWords: [], customPacks: [], packsStudied: [], alphabetProgress: {}, alphabetDrawingProgress: {}, knownAlphabetLetters: [], alphabetLessonNumber: 0,
   settings: { showRomaja: true, speechVoice: 'ko-KR-SunHiNeural', speechRate: 0.8, syllablePause: 150 },
-  stats: { sessions:0, scoreSum:0, bestScore:0, bestStreak:0, streak:0, lastDate:null, lastWeekStart:null, week:[false,false,false,false,false,false,false], modes:{} }
+  stats: { sessions: 0, scoreSum: 0, bestScore: 0, bestStreak: 0, streak: 0, correctAnswerStreak: 0, lastDate: null, lastWeekStart: null, week: [false, false, false, false, false, false, false], modes: {} }
 };
 
 function loadState() {
@@ -39,6 +39,29 @@ function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 
 const Progress = {
   get: () => state,
+
+  // Серия правильных ответов
+getCorrectAnswerStreak() {
+  return state.stats.correctAnswerStreak || 0;
+},
+
+recordAnswer(isCorrect) {
+  if (isCorrect) {
+    state.stats.correctAnswerStreak =
+      (state.stats.correctAnswerStreak || 0) + 1;
+  } else {
+    state.stats.correctAnswerStreak = 0;
+  }
+
+  saveState();
+},
+
+// Сохраняем итоговую серию после завершения урока
+setCorrectAnswerStreak(value) {
+  state.stats.correctAnswerStreak = Math.max(0, Number(value) || 0);
+  saveState();
+},
+
   isLessonComplete: (id) => state.lessonsCompleted.includes(id),
   isWordLearned: (id) => state.wordsLearned.includes(id),
   isPackStudied: (id) => state.packsStudied.includes(id),

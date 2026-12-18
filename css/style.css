@@ -911,18 +911,51 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
 }
 
 .alphabet-lesson-progress {
-  flex: 1;
+  width: 100%;
   height: 12px;
+  flex: none;
   background: var(--border);
   border-radius: 20px;
   overflow: hidden;
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
 }
 
 .alphabet-lesson-progress-fill {
   height: 100%;
-  background: var(--accent);
+  width: 0;
+  background: linear-gradient(
+    90deg,
+    var(--accent),
+    var(--accent-2)
+  );
   border-radius: 20px;
-  transition: width 0.3s ease;
+  transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative;
+  overflow: visible;
+}
+
+.alphabet-lesson-progress-fill::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -40%;
+  width: 35%;
+  height: 100%;
+  background: rgba(255, 255, 255, 0.35);
+  filter: blur(5px);
+  animation: progressShimmer 2s ease-in-out infinite;
+}
+
+@keyframes progressShimmer {
+  from {
+    left: -40%;
+  }
+  to {
+    left: 120%;
+  }
 }
 
 .alphabet-lives {
@@ -1997,4 +2030,38 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
 .lesson-exit-actions .lesson-exit-confirm:hover {
   color: #c62828;
   text-decoration: underline;
+}
+
+.alphabet-progress-wrapper {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  box-sizing: border-box;
+}
+
+.alphabet-correct-streak {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+  max-width: 100%;
+  font-family: 'Roboto Condensed', sans-serif;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.2px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  line-height: 18px;
+  background: linear-gradient(
+    90deg,
+    var(--accent),
+    var(--accent-2)
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  transform: translateX(-50%);
+  transition: left 0.8s cubic-bezier(0.22, 1, 0.36, 1);
 }

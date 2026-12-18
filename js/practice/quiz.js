@@ -3,6 +3,11 @@ function runQuizWizard(opts) {
   const { container, questions, title, subtitle, hideBack, onFinish, lessonId, practiceActions, lessonQuiz } = opts;
   let idx = 0, correct = 0, answered = false;
 
+  // Учитываем ответ в общей серии
+function updateAnswerStreak(isCorrect) {
+  Progress.recordAnswer(isCorrect);
+}
+
   function render() {
     if (idx >= questions.length) { finish(); return; }
     const q = questions[idx]; answered = false;
@@ -10,8 +15,25 @@ function runQuizWizard(opts) {
       ${hideBack ? '' : `<div style="margin-bottom:12px;"><a href="${opts.backHref || '#/course'}" style="color:var(--text-muted); font-size:0.9rem;">← Назад</a></div>`}
       ${opts.hideTitle ? '' : `<h1>${title}</h1>`}
       ${subtitle && !lessonQuiz ? `<p style="color:var(--text-muted); margin-bottom:12px;">${subtitle}</p>` : ''}
-      <div class="quiz-top"><span>Вопрос ${idx + 1} из ${questions.length}</span><span class="quiz-score">Правильно: ${correct}</span></div>
-      <div class="dash-bar" style="margin-bottom:16px;"><div class="dash-bar-fill" style="width:${Math.round((idx / questions.length) * 100)}%"></div></div>
+      <div class="quiz-top">
+  <span>Вопрос ${idx + 1} из ${questions.length}</span>
+  <span class="quiz-score">Правильно: ${correct}</span>
+</div>
+
+<div style="
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:7px;
+  margin: 0 0 12px;
+  font-weight:600;
+  color:var(--text);
+">
+  🔥
+  <span>${Progress.getCorrectAnswerStreak()} правильных ответов подряд</span>
+</div>
+
+<div class="dash-bar" style="margin-bottom:16px;"><div class="dash-bar-fill" style="width:${Math.round((idx / questions.length) * 100)}%"></div></div>
       <div class="quiz-card" id="quiz-card"></div>`;
     const card = document.getElementById('quiz-card');
 
@@ -24,6 +46,7 @@ function runQuizWizard(opts) {
           if (answered) return; answered = true;
           card.querySelectorAll('.exercise-option').forEach(x => x.disabled = true);
           const ok = i === q.correctIndex;
+          updateAnswerStreak(ok);
           if (ok) { b.classList.add('correct'); correct++; }
           else { b.classList.add('wrong'); card.querySelectorAll('.exercise-option')[q.correctIndex].classList.add('correct'); }
           showFeedback(card, ok, q);
@@ -234,6 +257,7 @@ shiftBtn.onclick = () => {
 
     const v = normKo(input.value);
     const ok = accepted.some(a => normKo(a) === v);
+    updateAnswerStreak(ok);
 
     if (ok) correct++;
 
@@ -276,10 +300,10 @@ shiftBtn.onclick = () => {
           if (!said) { res.textContent = 'Не удалось распознать. Попробуй ещё раз или нажми «Я произнёс(ла)».'; return; }
           const ok = normKo(said) === normKo(q.word.ko) || normKo(said).includes(normKo(q.word.ko));
           res.innerHTML = ok ? `<span style="color:var(--success)">✓ Распознано: ${said} — отлично!</span>` : `Распознано: «${said}». Эталон: «${q.word.ko}». Попробуй ещё раз.`;
-          if (ok && !answered) { answered = true; correct++; showFeedback(card, true, { ...q, answerText:q.word.ko }); }
+          if (ok && !answered) { answered = true; correct++; updateAnswerStreak(true); showFeedback(card, true, { ...q, answerText:q.word.ko }); }
         });
       };
-      card.querySelector('#q-self').onclick = () => { if (answered) return; answered = true; correct++; showFeedback(card, true, { ...q, answerText:q.word.ko }); };
+      card.querySelector('#q-self').onclick = () => { if (answered) return; answered = true; correct++; updateAnswerStreak(true); showFeedback(card, true, { ...q, answerText:q.word.ko }); };
       setTimeout(() => speak(q.word.ko), 250);
     }
     else if (q.type === 'self') {
@@ -298,8 +322,22 @@ shiftBtn.onclick = () => {
             <button class="btn" id="q-self-yes">✓ Да, справился(ась)</button>
             <button class="btn ghost" id="q-self-no">✗ Пока нет</button>
           </div>`;
-        refBox.querySelector('#q-self-yes').onclick = () => { if (answered) return; answered = true; correct++; idx++; render(); };
-        refBox.querySelector('#q-self-no').onclick = () => { if (answered) return; answered = true; idx++; render(); };
+        refBox.querySelector('#q-self-yes').onclick = () => {
+  if (answered) return;
+  answered = true;
+  correct++;
+  updateAnswerStreak(true);
+  idx++;
+  render();
+};
+
+refBox.querySelector('#q-self-no').onclick = () => {
+  if (answered) return;
+  answered = true;
+  updateAnswerStreak(false);
+  idx++;
+  render();
+};
       };
     }
   }

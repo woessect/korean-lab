@@ -540,7 +540,11 @@ const finalTasks = tasks.slice(0, lessonSize);
   letterStats: {},
 
   // Результат завершения урока
-  passed: false,
+passed: false,
+
+// Временная серия ответов внутри урока
+correctAnswerStreak: Progress.getCorrectAnswerStreak(),
+lessonHadMistake: false,
 
   taskTypes: ['sound', 'trace']
 };
@@ -548,7 +552,6 @@ const finalTasks = tasks.slice(0, lessonSize);
 renderAlphabetLesson();
 
 }
-
 
 
 // Отрисовка экрана урока
@@ -561,9 +564,26 @@ function renderAlphabetLesson() {
     document.body.appendChild(screen);
   }
 
-  const progress = Math.round(
-    alphabetLesson.current / alphabetLesson.total * 100
-  );
+  // Распределение прогресса: первые два задания дают больший прирост
+function getLessonProgress(step) {
+  const total = alphabetLesson.total;
+
+  if (step <= 0) return 0;
+  if (step === 1) return 15;
+  if (step === 2) return 30;
+
+  return 30 + (step - 2) / (total - 2) * 70;
+}
+
+const progress = Math.round(
+  getLessonProgress(alphabetLesson.current)
+);
+
+const previousProgress = Math.round(
+  getLessonProgress(
+    Math.max(0, alphabetLesson.current - 1)
+  )
+);
 
   screen.innerHTML = `
     <div class="alphabet-lesson">
@@ -571,19 +591,28 @@ function renderAlphabetLesson() {
       <header class="alphabet-lesson-header">
 
         <button class="alphabet-exit" id="alphabet-exit">
-          ✕
-        </button>
+  ✕
+</button>
 
-        <div class="alphabet-lesson-progress">
-          <div class="alphabet-lesson-progress-fill"
-               style="width:${progress}%">
-          </div>
-        </div>
+<div class="alphabet-progress-wrapper">
 
-        <div class="alphabet-lives">
-          ❤️ ${alphabetLesson.lives}
-        </div>
+  <div class="alphabet-correct-streak"
+       id="alphabet-correct-streak"
+       style="display:none;">
+    ${Progress.getCorrectAnswerStreak()} ПРАВИЛЬНЫХ ОТВЕТОВ ПОДРЯД
+  </div>
 
+  <div class="alphabet-lesson-progress">
+    <div class="alphabet-lesson-progress-fill"
+         style="width:${previousProgress}%">
+    </div>
+  </div>
+
+</div>
+
+<div class="alphabet-lives">
+  ❤️ ${alphabetLesson.lives}
+</div>
       </header>
 
       <main class="alphabet-lesson-content">
@@ -616,6 +645,19 @@ function renderAlphabetLesson() {
 
     </div>
   `;
+
+    const progressFill = screen.querySelector(
+  '.alphabet-lesson-progress-fill'
+);
+
+// Восстанавливаем уже достигнутый прогресс без повторной анимации
+progressFill.style.transition = 'none';
+progressFill.style.width = `${progress}%`;
+
+requestAnimationFrame(() => {
+  progressFill.style.transition =
+    'width 0.8s cubic-bezier(0.22, 1, 0.36, 1)';
+});
 
   renderAlphabetTask();
   bindAlphabetLessonButtons();
@@ -2194,6 +2236,101 @@ if (type === 'build') {
 // Записываем результат по участвующим буквам
 recordAlphabetAnswer(letterIds, alphabetLesson.isCorrect);
 
+// Временно считаем серию ответов внутри урока
+if (alphabetLesson.isCorrect) {
+  alphabetLesson.correctAnswerStreak++;
+} else {
+  alphabetLesson.correctAnswerStreak = 0;
+  alphabetLesson.lessonHadMistake = true;
+}
+
+// Обновляем отображение серии и анимацию прогресса
+const streakLabel = document.getElementById('alphabet-correct-streak');
+const streak = Progress.getCorrectAnswerStreak();
+
+const progress = document.querySelector('.alphabet-lesson-progress');
+const fill = document.querySelector('.alphabet-lesson-progress-fill');
+
+if (progress && fill) {
+  const total = alphabetLesson.total;
+
+  const getProgress = step => {
+    if (step <= 0) return 0;
+    if (step === 1) return 15;
+    if (step === 2) return 30;
+
+    return 30 + (step - 2) / (total - 2) * 70;
+  };
+
+  // Текущий и следующий уровни заполнения
+  const startProgress =
+    getProgress(alphabetLesson.current);
+
+  const targetProgress =
+    getProgress(alphabetLesson.current + 1);
+
+  // Сначала устанавливаем начальное положение без анимации
+  fill.style.transition = 'none';
+  fill.style.width = `${startProgress}%`;
+
+  // Показываем серию только после двух правильных ответов
+  const showStreak =
+    alphabetLesson.isCorrect &&
+    streak >= 2 &&
+    alphabetLesson.current >= 1;
+
+  if (streakLabel) {
+    if (showStreak) {
+      streakLabel.textContent =
+        `${streak} ВЕРНЫХ ОТВЕТОВ ПОДРЯД`;
+
+      streakLabel.style.display = 'block';
+      streakLabel.style.transition = 'none';
+
+      const trackWidth = progress.offsetWidth;
+      const labelWidth = streakLabel.offsetWidth;
+
+      const getCenter = percent => {
+  const center = trackWidth * (percent / 100) / 2;
+
+  return Math.max(
+    labelWidth / 2,
+    Math.min(center, trackWidth - labelWidth / 2)
+  );
+};
+
+      streakLabel.style.left =
+        `${getCenter(startProgress)}px`;
+
+      // Запускаем анимацию одновременно с полосой
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          fill.style.transition =
+            'width 0.8s cubic-bezier(0.22, 1, 0.36, 1)';
+
+          streakLabel.style.transition =
+            'left 0.8s cubic-bezier(0.22, 1, 0.36, 1)';
+
+          fill.style.width = `${targetProgress}%`;
+
+          streakLabel.style.left =
+            `${getCenter(targetProgress)}px`;
+        });
+      });
+
+    } else {
+      streakLabel.style.display = 'none';
+
+      requestAnimationFrame(() => {
+        fill.style.transition =
+          'width 0.8s cubic-bezier(0.22, 1, 0.36, 1)';
+
+        fill.style.width = `${targetProgress}%`;
+      });
+    }
+  }
+}
+
 // Обновляем скрытый прогресс написания буквы
 if (type === 'trace') {
   const currentProgress =
@@ -2362,6 +2499,12 @@ if (type === 'build') {
   `;
 
   document.getElementById('alphabet-next').onclick = () => {
+    const streakLabel = document.getElementById('alphabet-correct-streak');
+
+    if (streakLabel) {
+      streakLabel.style.display = 'none';
+    }
+
     if (alphabetLesson.lives <= 0) {
       closeAlphabetLesson();
       return;
@@ -2381,6 +2524,11 @@ function nextAlphabetQuestion() {
 
     // Урок успешно завершён
     alphabetLesson.passed = true;
+
+    // Сохраняем серию только после успешного завершения урока
+Progress.setCorrectAnswerStreak(
+  alphabetLesson.correctAnswerStreak
+);
 
     // Отмечаем все буквы текущего урока как знакомые
 alphabetLesson.questions.forEach(letter => {

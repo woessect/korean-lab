@@ -3701,3 +3701,94 @@ img {
   display: block;
   transform: translateX(8px);
 }
+
+/* Башня Намсан */
+.home-namsan-tower {
+  position: absolute;
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  bottom: 0;
+  right: 0;
+  z-index: 1;
+  transform: translate(-20px, -15px);
+}
+
+.home-namsan-light {
+  height: 128%;
+  transform: translate(-21px, 45px);
+}
+
+.home-namsan-dark {
+  display: none;
+}
+
+[data-theme="dark"] .home-namsan-light {
+  display: none;
+}
+
+[data-theme="dark"] .home-namsan-dark {
+  display: block;
+}
+
+/* Пёри */
+.home-byeori-character {
+  position: relative;
+  z-index: 2;
+  width: auto;
+  height: 210px;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+/* Облако — правее и ниже, поверх Пёри */
+.home-cloud {
+  position: absolute;
+  z-index: 3;
+  width: 145%;
+  max-width: none;
+  height: auto;
+  bottom: -220px;
+  right: -3%;
+  object-fit: contain;
+  transform: rotate(-20deg);
+}
+
+.home-cloud-dark {
+  display: none;
+}
+
+[data-theme="dark"] .home-cloud-light {
+  display: none;
+}
+
+[data-theme="dark"] .home-cloud-dark {
+  display: block;
+}
+
+/* Пёри — левее, позади облака */
+.home-byeori-character {
+  position: relative;
+  z-index: 2;
+  width: auto;
+  height: 260px;
+  max-width: 100%;
+  object-fit: contain;
+  transform: translate(-65px, -15px);
+}
+
+
+/* Обрезаем выступающие части облака */
+.home-byeori-hero {
+  overflow: hidden;
+}
+
+/* Второе облако — задний план */
+.home-cloud-back {
+  z-index: 1;
+  width: 145%;
+  bottom: -255px;
+  right: -18%;
+  transform: rotate(35deg);
+}

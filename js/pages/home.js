@@ -100,10 +100,39 @@ function viewHome() {
 
 
       <div class="home-byeori-hero">
-        <div class="home-byeori-placeholder">
-          Место для Пёри
-        </div>
-      </div>
+
+  <!-- Башня Намсан -->
+  <img src="images/namsan-tower-light.png"
+       class="home-namsan-tower home-namsan-light" alt="">
+
+  <img src="images/namsan-tower-dark.png"
+       class="home-namsan-tower home-namsan-dark" alt="">
+
+<!-- Второе облако — позади Пёри -->
+<img
+  src="images/byeori-cloud-home-light.png"
+  class="home-cloud home-cloud-back home-cloud-light"
+  alt=""
+>
+
+<img
+  src="images/byeori-cloud-home-dark.png"
+  class="home-cloud home-cloud-back home-cloud-dark"
+  alt=""
+>
+
+  <!-- Облако -->
+  <img src="images/byeori-cloud-home-light.png"
+       class="home-cloud home-cloud-light" alt="">
+
+  <img src="images/byeori-cloud-home-dark.png"
+       class="home-cloud home-cloud-dark" alt="">
+
+  <!-- Пёри -->
+  <img src="images/byeori-home.png"
+       class="home-byeori-character" alt="별이">
+
+</div>
 
     </section>
 

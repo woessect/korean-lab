@@ -12,6 +12,23 @@ function viewHome() {
         : `#/lesson/${nextId}`)
     : '#/course';
 
+      // Рассчитываем уровень и прогресс XP
+  const totalXP = Progress.getXP();
+
+  let currentLevel = 1;
+  let xpIntoLevel = totalXP;
+  let xpForNextLevel = 110;
+
+  while (xpIntoLevel >= xpForNextLevel && currentLevel < 100) {
+    xpIntoLevel -= xpForNextLevel;
+    currentLevel++;
+    xpForNextLevel = 100 + currentLevel * 10;
+  }
+
+  const xpPercent = currentLevel >= 100
+    ? 100
+    : Math.round((xpIntoLevel / xpForNextLevel) * 100);
+
   app.innerHTML = `
 
     <!-- Профиль и опыт -->
@@ -22,14 +39,24 @@ function viewHome() {
 
         <div class="home-profile-info">
           <h2>Мой профиль</h2>
-          <div class="home-profile-level">Уровень 1</div>
+          <div class="home-profile-level">
+            ⭐ Уровень ${currentLevel}
+          </div>
         </div>
 
         <div class="home-xp">
-          <div class="home-xp-label">Опыт</div>
-          <div class="home-xp-bar">
-            <div class="home-xp-fill"></div>
+
+          <div class="home-xp-label">
+            Опыт: ${xpIntoLevel} / ${xpForNextLevel} XP
           </div>
+
+          <div class="home-xp-bar">
+            <div
+              class="home-xp-fill"
+              style="width: ${xpPercent}%"
+            ></div>
+          </div>
+
         </div>
 
       </div>

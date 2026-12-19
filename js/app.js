@@ -67,7 +67,7 @@ function showLessonExitModal(lessonId, attemptedHash) {
 
     <img
   src="images/byeori-sad.png"
-  class="byeori-sad"
+  class="byeori-image byeori-sad"
   alt="Грустный 별이"
 >
 
@@ -150,3 +150,16 @@ window.addEventListener('DOMContentLoaded', () => {
 });
 
 window.addEventListener('DOMContentLoaded', () => { initTheme(); route(); hideLoader(); });
+
+// Защита изображений Пёри от копирования и перетаскивания
+document.addEventListener('contextmenu', event => {
+  if (event.target.closest('.byeori-image')) {
+    event.preventDefault();
+  }
+});
+
+document.addEventListener('dragstart', event => {
+  if (event.target.closest('.byeori-image')) {
+    event.preventDefault();
+  }
+});

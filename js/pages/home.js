@@ -5,83 +5,144 @@ function viewHome() {
   const nextId = nextLessonId('all');
   const nextLesson = window.LESSONS?.[nextId];
   const realEntries = getAllRealWordEntries();
-  const dailyWord = realEntries[0] || { ko:'안녕하세요', ru:'здравствуйте' };
+  const dailyWord = realEntries[0] || {
+    ko: '안녕하세요',
+    ru: 'здравствуйте'
+  };
 
   const nextHref = nextId
-  ? (lessonHasRealWords(nextId) && !Progress.isPackStudied('lesson:' + nextId)
-      ? `#/vocab-study/lesson/${nextId}`
-      : `#/lesson/${nextId}`)
-  : '#/course';
+    ? (lessonHasRealWords(nextId) && !Progress.isPackStudied('lesson:' + nextId)
+        ? `#/vocab-study/lesson/${nextId}`
+        : `#/lesson/${nextId}`)
+    : '#/course';
 
   app.innerHTML = `
-    <div class="welcome-row">
+
+    <div class="home-header">
       <div>
-        <h1 style="margin-bottom:2px;">Добро пожаловать 👋</h1>
-        <p style="color:var(--text-muted);">Твой курс корейского: хангыль → грамматика → TOPIK</p>
+        <div class="home-eyebrow">KOREAN LAB</div>
+        <h1>Добро пожаловать!</h1>
+        <p>Твоё путешествие в мир корейского языка начинается здесь.</p>
       </div>
-      <span class="badge">Курс</span>
     </div>
 
-    <div class="hero-banner">
-      <div>
-        <div style="font-size:0.8rem; letter-spacing:1px; opacity:0.8;">ТЕКУЩИЙ ПРОГРЕСС</div>
-        <h2>Продолжить обучение</h2>
-        <p>${nextLesson ? nextLesson.title : 'Все уроки пройдены!'}</p>
-        <div style="margin-top:16px;">
-          <a class="btn" href="${nextHref}" style="background:#fff; color:#1a2352;">
-          ${nextLesson ? 'Продолжить →' : 'Посмотреть курсы'}
-          </a>
+    <section class="home-learning">
+
+      <div class="home-learning-content">
+        <span class="home-section-label">ТВОЁ ОБУЧЕНИЕ</span>
+
+        <h2>Продолжим заниматься?</h2>
+
+        <p class="home-next-lesson">
+          ${nextLesson ? nextLesson.title : 'Все уроки пройдены!'}
+        </p>
+
+        <a class="home-continue-link" href="${nextHref}">
+          ${nextLesson ? 'Продолжить обучение' : 'Посмотреть курсы'}
+          <span>→</span>
+        </a>
+      </div>
+
+      <div class="home-learning-stats">
+
+        <div class="home-stat">
+          <span class="home-stat-value">
+            ${s.doneLessons}/${s.totalLessons}
+          </span>
+          <span class="home-stat-label">Завершено уроков</span>
         </div>
-      </div>
 
-      <div>
-        <div class="hero-stat">${s.doneWords} / ${s.totalWords}</div>
-        <div style="opacity:0.8; font-size:0.9rem;">изучено слов</div>
-        <div style="margin-top:12px; font-size:0.85rem; opacity:0.85;">
-          Уроки: ${s.doneLessons}/${s.totalLessons} · Прогресс: ${s.overallPct}%
+        <div class="home-stat">
+          <span class="home-stat-value">
+            ${s.doneWords}/${s.totalWords}
+          </span>
+          <span class="home-stat-label">Изучено слов</span>
         </div>
+
+        <div class="home-stat">
+          <span class="home-stat-value">
+            ${s.overallPct}%
+          </span>
+          <span class="home-stat-label">Общий прогресс</span>
+        </div>
+
       </div>
-    </div>
 
-    <div class="card">
-      <h2>Быстрые разделы</h2>
-      <div class="quick-grid">
-        <a class="quick-card" href="#/course">
-          <div class="q-title">📚 Уроки</div>
-          <div class="q-desc">Хангыль и 0급–6급</div>
-        </a>
+    </section>
 
-        <a class="quick-card" href="#/practice">
-          <div class="q-title">🎮 Практика слов</div>
-          <div class="q-desc">6 режимов тренировки</div>
-        </a>
+    <section class="home-sections">
 
-        <a class="quick-card" href="#/grammar">
-          <div class="q-title">📖 Грамматика</div>
-          <div class="q-desc">Схемы и примеры</div>
-        </a>
-
-        <a class="quick-card" href="#/dictionary">
-          <div class="q-title">🗂 Мой словарь</div>
-          <div class="q-desc">Карточки и наборы</div>
-        </a>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>Тема дня</h2>
-      <div style="display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;">
+      <div class="home-section-heading">
         <div>
-          <div style="font-size:1.6rem; font-weight:800;">${dailyWord.ko}</div>
-          ${showRomaja() && dailyWord.rom ? `<div class="transcription-hint">${dailyWord.rom}</div>` : ''}
-          <div style="color:var(--text-muted);">${dailyWord.ru}</div>
+          <span class="home-section-label">ИЗУЧАЙ КОРЕЙСКИЙ</span>
+          <h2>Мои разделы</h2>
         </div>
-        <button class="btn ghost" id="speak-daily">🔊 Произнести</button>
       </div>
-    </div>
+
+      <div class="home-section-grid">
+
+        <a class="home-section-card" href="#/course">
+          <span class="home-card-number">01</span>
+          <h3>Уроки</h3>
+          <p>Изучай корейский шаг за шагом</p>
+          <span class="home-card-arrow">→</span>
+        </a>
+
+        <a class="home-section-card" href="#/practice">
+          <span class="home-card-number">02</span>
+          <h3>Практика слов</h3>
+          <p>Закрепляй новые слова и выражения</p>
+          <span class="home-card-arrow">→</span>
+        </a>
+
+        <a class="home-section-card" href="#/grammar">
+          <span class="home-card-number">03</span>
+          <h3>Грамматика</h3>
+          <p>Разбирай правила и примеры</p>
+          <span class="home-card-arrow">→</span>
+        </a>
+
+        <a class="home-section-card" href="#/dictionary">
+          <span class="home-card-number">04</span>
+          <h3>Мой словарь</h3>
+          <p>Собирай и повторяй изученные слова</p>
+          <span class="home-card-arrow">→</span>
+        </a>
+
+      </div>
+
+    </section>
+
+    <section class="home-word-section">
+
+      <div>
+        <span class="home-section-label">КАЖДЫЙ ДЕНЬ НОВОЕ</span>
+        <h2>Слово дня</h2>
+      </div>
+
+      <div class="home-word-content">
+        <div>
+          <div class="home-word-korean">${dailyWord.ko}</div>
+
+          ${showRomaja() && dailyWord.rom
+            ? `<div class="transcription-hint">${dailyWord.rom}</div>`
+            : ''}
+
+          <div class="home-word-translation">${dailyWord.ru}</div>
+        </div>
+
+        <button class="home-word-audio" id="speak-daily" type="button">
+          Произнести
+        </button>
+      </div>
+
+    </section>
+
   `;
 
-  document.getElementById('speak-daily').onclick = () => speak(dailyWord.ko);
+  document.getElementById('speak-daily').onclick = () => {
+    speak(dailyWord.ko);
+  };
 
   renderRightRail();
 }

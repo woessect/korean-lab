@@ -2682,7 +2682,7 @@ function showAlphabetCompletion() {
       ${result.perfect ? `
         <img
           src="images/byeori-perfect.webp.png"
-          class="byeori-perfect"
+          class="byeori-image byeori-perfect"
           alt="별이 радуется завершению урока"
         >
       ` : ''}
@@ -2806,7 +2806,7 @@ function closeAlphabetLesson(force = false) {
 
     <img
   src="images/byeori-sad.png"
-  class="byeori-sad"
+  class="byeori-image byeori-sad"
   alt="Грустный 별이"
 >
 

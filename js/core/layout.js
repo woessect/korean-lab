@@ -15,22 +15,25 @@ const isHomePage = path === '';
 
 if (isHomePage) {
   rail.innerHTML = `
-    <!-- Уведомления и тема -->
-    <div class="home-top-actions">
 
-      <button type="button" class="home-notifications">
-        🔔 Уведомления
-      </button>
+      <div class="home-top-actions">
 
-      <button
-        type="button"
-        class="home-theme-toggle"
-      >
-        🌙 Тёмная тема
-      </button>
+  <button type="button" class="home-notifications" aria-label="Уведомления">
+    🔔
+  </button>
 
-    </div>
+  <button
+  type="button"
+  class="home-theme-toggle"
+  aria-label="Переключить тему"
+  aria-pressed="false"
+>
+  <span class="home-theme-thumb"></span>
+  <span class="home-theme-icon">☀️</span>
+  <span class="home-theme-icon">🌙</span>
+</button>
 
+</div>
 
     <!-- Прогресс -->
     <section class="home-progress">
@@ -79,28 +82,24 @@ if (isHomePage) {
     </section>
   `;
 
-  // Переключатель темы
-  const themeBtn = rail.querySelector('.home-theme-toggle');
+    const themeBtn = rail.querySelector('.home-theme-toggle');
 
-  const updateThemeLabel = () => {
-    const current = document.documentElement.getAttribute('data-theme');
+const updateThemeIcon = () => {
+  const current = document.documentElement.getAttribute('data-theme');
+  themeBtn.setAttribute('aria-pressed', current === 'dark');
+};
 
-    themeBtn.textContent = current === 'dark'
-      ? '☀️ Светлая тема'
-      : '🌙 Тёмная тема';
-  };
+updateThemeIcon();
 
-  updateThemeLabel();
+themeBtn.onclick = () => {
+  const current = document.documentElement.getAttribute('data-theme');
+  const next = current === 'dark' ? 'light' : 'dark';
 
-  themeBtn.onclick = () => {
-    const current = document.documentElement.getAttribute('data-theme');
-    const next = current === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('korean-theme', next);
 
-    document.documentElement.setAttribute('data-theme', next);
-    localStorage.setItem('korean-theme', next);
-
-    updateThemeLabel();
-  };
+  updateThemeIcon();
+};
 
   return;
 }

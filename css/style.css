@@ -3058,42 +3058,117 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
   font-size: 14px;
 }
 
-/* ПРАВАЯ КОЛОНКА — ОФОРМЛЕНИЕ */
+/* Уведомления и переключатель темы */
 .home-top-actions {
   display: flex;
   justify-content: flex-end;
   align-items: center;
   gap: 10px;
   flex-wrap: nowrap;
+
+  margin-top: 12px;
+  margin-right: 12px;
 }
 
-.home-notifications,
-.home-theme-toggle {
-  border: 1px solid #D6C8FF;
-  background: #E5DCFF;
+/* Круг уведомлений — как аватар */
+.home-notifications {
+  box-sizing: border-box;
+
+  width: 58px;
+  min-width: 58px;
+  max-width: 58px;
+  height: 58px;
+  flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 0;
+  border: 3px solid #D6C8FF;
+  border-radius: 50%;
+
+  background: linear-gradient(145deg, #E5DCFF, #C9B8FF);
   color: #352477;
-  border-radius: 14px;
-  padding: 10px 12px;
-  font-size: 13px;
-  font-weight: 800;
+
+  font-size: 18px;
   cursor: pointer;
-  transition: background .2s ease, transform .2s ease;
+  transition: transform .2s ease;
 }
 
-.home-notifications:hover,
-.home-theme-toggle:hover {
-  background: #DCCEFF;
+.home-notifications:hover {
   transform: translateY(-2px);
 }
 
-[data-theme="dark"] .home-notifications,
-[data-theme="dark"] .home-theme-toggle {
+/* Капсула переключения темы */
+.home-theme-toggle {
+  position: relative;
+  width: 82px;
+  min-width: 82px;
+  height: 42px;
+  padding: 3px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  border-radius: 9999px;
+  background: #EAE5FF;
+  border: 1px solid #DCD3FA;
+  box-shadow: none;
+  color:#FFFFFF
+
+  cursor: pointer;
+}
+
+/* Эмодзи */
+.home-theme-icon {
+  position: relative;
+  z-index: 2;
+  width: 36px;
+  text-align: center;
+  font-size: 15px;
+  line-height: 1;
+  pointer-events: none;
+}
+
+/* Подвижный ползунок */
+.home-theme-thumb {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+
+  width: 32px;
+  height: 32px;
+
+  border-radius: 50%;
+  background: #FFFFFF;
+  box-shadow: 0 2px 5px rgba(53, 36, 119, .18);
+
+  transition: transform .25s ease;
+}
+
+[data-theme="dark"] .home-theme-thumb {
+  transform: translateX(40px);
+}
+
+/* Тёмная тема */
+[data-theme="dark"] .home-notifications {
   background: #302653;
   border-color: var(--border);
   color: #E9E2FF;
 }
 
-[data-theme="dark"] .home-notifications:hover,
+[data-theme="dark"] .home-notifications:hover {
+  background: #40336C;
+}
+
+[data-theme="dark"] .home-theme-toggle {
+  background: #17103D;
+  border: 1px solid #493477;
+  box-shadow: 0 0 12px rgba(124, 107, 255, 0.45);
+}
+
 [data-theme="dark"] .home-theme-toggle:hover {
   background: #40336C;
 }

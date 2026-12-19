@@ -70,11 +70,11 @@ function viewHome() {
       ${xpIntoLevel} / ${xpForNextLevel} XP
     </div>
 
-    </div>
+        </div>
 
-  </div>
+      </div>
 
-</section>
+    </section>
 
 
    <!-- Продолжить обучение и Пёри -->
@@ -165,6 +165,8 @@ function viewHome() {
     </section>
 
   `;
+
+
 
     renderRightRail();
 

@@ -65,7 +65,11 @@ function showLessonExitModal(lessonId, attemptedHash) {
   <div class="lesson-exit-modal">
     <h2>Постойте! Куда же вы?</h2>
 
-    <div class="lesson-exit-emoji">🥺</div>
+    <img
+  src="images/byeori-sad.png"
+  class="byeori-sad"
+  alt="Грустный 별이"
+>
 
     <p>
       Если вы закончите урок сейчас, результат этого занятия не сохранится.

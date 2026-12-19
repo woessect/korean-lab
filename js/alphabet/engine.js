@@ -523,8 +523,11 @@ const finalTasks = tasks.slice(0, lessonSize);
   // Настраиваем урок
   alphabetLesson = {
   lives: 5,
-  current: 0,
-  total: finalTasks.length,
+current: 0,
+total: finalTasks.length,
+
+// Время начала урока
+startedAt: Date.now(),
   selected: null,
   questions: selectedLetters,
   availableLetters: availableLetters,
@@ -2291,6 +2294,8 @@ if (progress && fill) {
         `${streak} ВЕРНЫХ ОТВЕТОВ ПОДРЯД`;
 
       streakLabel.style.display = 'block';
+      streakLabel.style.visibility = 'hidden';
+      streakLabel.style.opacity = '0';
       streakLabel.style.transition = 'none';
 
       const trackWidth = progress.offsetWidth;
@@ -2316,6 +2321,8 @@ if (progress && fill) {
 
           streakLabel.style.transition =
             'left 0.8s cubic-bezier(0.22, 1, 0.36, 1)';
+          streakLabel.style.visibility = 'visible';
+          streakLabel.style.opacity = '1';
 
           fill.style.width = `${targetProgress}%`;
 
@@ -2531,6 +2538,11 @@ function nextAlphabetQuestion() {
     // Урок успешно завершён
     alphabetLesson.passed = true;
 
+    // Рассчитываем время прохождения урока
+alphabetLesson.duration = Math.floor(
+  (Date.now() - alphabetLesson.startedAt) / 1000
+);
+
     // Сохраняем серию только после успешного завершения урока
 Progress.setCorrectAnswerStreak(
   alphabetLesson.correctAnswerStreak
@@ -2569,12 +2581,211 @@ window.recordSessionStats(
 );
 
 Progress.completeAlphabetLesson();
-closeAlphabetLesson();
+
+// Формируем результаты завершённого урока
+const totalAnswers =
+  alphabetLesson.correctAnswers + alphabetLesson.wrongAnswers;
+
+const lessonResult = {
+  correct: alphabetLesson.correctAnswers,
+  total: totalAnswers,
+  percentage: totalAnswers > 0
+    ? Math.round((alphabetLesson.correctAnswers / totalAnswers) * 100)
+    : 100,
+  duration: alphabetLesson.duration,
+  perfect: !alphabetLesson.lessonHadMistake,
+  xp: 0
+};
+
+// Начисляем опыт за завершённый урок
+const baseXP = 10;
+const perfectBonus = alphabetLesson.lessonHadMistake
+  ? 0
+  : Math.round(baseXP * 0.25);
+
+lessonResult.xp = baseXP + perfectBonus;
+
+Progress.addXP(lessonResult.xp);
+
+// Сохраняем результат для экрана завершения
+alphabetLesson.result = lessonResult;
+
+showAlphabetCompletion();
 return;
 
   }
 
   renderAlphabetLesson();
+}
+
+// Переход к экрану завершения урока
+function showAlphabetCompletion() {
+  const screen = document.getElementById('alphabet-lesson-screen');
+
+  if (!screen || !alphabetLesson.result) return;
+
+  const result = alphabetLesson.result;
+
+  const perfectMessages = [
+    {
+      title: 'Идеальный урок!',
+      subtitle: 'Ни одной ошибки! Вы проделали потрясающую работу!'
+    },
+    {
+      title: 'Безупречно!',
+      subtitle: 'Ваша внимательность и старания принесли отличный результат!'
+    },
+    {
+      title: 'Просто великолепно!',
+      subtitle: 'Вы справились со всеми заданиями без единой ошибки!'
+    }
+  ];
+
+  const completeMessages = [
+    {
+      title: 'Отличная работа!',
+      subtitle: 'Каждый пройденный урок делает вас сильнее.'
+    },
+    {
+      title: 'Вы молодец!',
+      subtitle: 'Не всё получилось с первого раза? Ничего страшного!'
+    },
+    {
+      title: 'Ещё один шаг вперёд!',
+      subtitle: 'Именно так и строится настоящее мастерство.'
+    },
+    {
+      title: 'Так держать!',
+      subtitle: 'Вы становитесь ближе к своей цели с каждым занятием.'
+    },
+    {
+      title: 'Прекрасный прогресс!',
+      subtitle: 'Ошибки помогают нам учиться и становиться лучше.'
+    },
+    {
+      title: 'Вы справились!',
+      subtitle: 'Главное — не останавливаться на достигнутом!'
+    }
+  ];
+
+  const messages = result.perfect
+    ? perfectMessages
+    : completeMessages;
+
+  const message = messages[
+    Math.floor(Math.random() * messages.length)
+  ];
+
+  screen.innerHTML = `
+    <div class="alphabet-completion-screen ${result.perfect ? 'is-perfect' : 'is-complete'}">
+
+      ${result.perfect ? `
+        <img
+          src="images/byeori-perfect.webp.png"
+          class="byeori-perfect"
+          alt="별이 радуется завершению урока"
+        >
+      ` : ''}
+
+      <h1>${message.title}</h1>
+
+      <p>${message.subtitle}</p>
+
+      <div class="alphabet-completion-preview">
+        <div class="completion-preview-value">
+          ${result.percentage}%
+        </div>
+        <div class="completion-preview-label">
+          Точность ответов
+        </div>
+      </div>
+
+      <button class="btn alphabet-completion-next">
+        Посмотреть результаты
+      </button>
+
+    </div>
+  `;
+
+  screen.querySelector('.alphabet-completion-next').onclick = () => {
+    showAlphabetResults();
+  };
+}
+
+// Экран подробных результатов
+function showAlphabetResults() {
+  const screen = document.getElementById('alphabet-lesson-screen');
+
+  if (!screen || !alphabetLesson.result) return;
+
+  const result = alphabetLesson.result;
+
+  const minutes = Math.floor(result.duration / 60);
+  const seconds = result.duration % 60;
+
+  screen.innerHTML = `
+    <div class="alphabet-results-screen">
+
+      <h1>Ваш результат</h1>
+
+      <p class="alphabet-results-subtitle">
+        Посмотрите, чего вы достигли в этом занятии!
+      </p>
+
+      <div class="alphabet-results-grid">
+
+        <div class="alphabet-result-card xp">
+          <div class="alphabet-result-icon">⭐</div>
+          <div class="alphabet-result-value">
+            +${result.xp}
+          </div>
+          <div class="alphabet-result-label">
+            Получено XP
+          </div>
+        </div>
+
+        <div class="alphabet-result-card time">
+          <div class="alphabet-result-icon">⏱️</div>
+          <div class="alphabet-result-value">
+            ${minutes}:${String(seconds).padStart(2, '0')}
+          </div>
+          <div class="alphabet-result-label">
+            Время занятия
+          </div>
+        </div>
+
+        <div class="alphabet-result-card accuracy">
+          <div class="alphabet-result-icon">🎯</div>
+          <div class="alphabet-result-value">
+            ${result.percentage}%
+          </div>
+          <div class="alphabet-result-label">
+            Точность
+          </div>
+        </div>
+
+        <div class="alphabet-result-card answers">
+          <div class="alphabet-result-icon">✓</div>
+          <div class="alphabet-result-value">
+            ${result.correct} / ${result.total}
+          </div>
+          <div class="alphabet-result-label">
+            Правильных ответов
+          </div>
+        </div>
+
+      </div>
+
+      <button class="btn alphabet-results-claim">
+        Забрать опыт
+      </button>
+
+    </div>
+  `;
+
+  screen.querySelector('.alphabet-results-claim').onclick = () => {
+    closeAlphabetLesson(true);
+  };
 }
 
 // Закрытие урока
@@ -2593,7 +2804,11 @@ function closeAlphabetLesson(force = false) {
   <div class="lesson-exit-modal">
     <h2>Постойте! Куда же вы?</h2>
 
-    <div class="lesson-exit-emoji">🥺</div>
+    <img
+  src="images/byeori-sad.png"
+  class="byeori-sad"
+  alt="Грустный 별이"
+>
 
     <p>
       Если вы закончите урок сейчас, результат этого занятия не сохранится.

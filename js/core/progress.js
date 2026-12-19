@@ -3,7 +3,7 @@ const STORAGE_KEY = 'korean-progress-v1';
 const DEFAULT = {
   wordsLearned: [], lessonsCompleted: [], exercisesCompleted: [], customWords: [], customPacks: [], packsStudied: [], alphabetProgress: {}, alphabetDrawingProgress: {}, knownAlphabetLetters: [], alphabetLessonNumber: 0,
   settings: { showRomaja: true, speechVoice: 'ko-KR-SunHiNeural', speechRate: 0.8, syllablePause: 150 },
-  stats: { sessions: 0, scoreSum: 0, bestScore: 0, bestStreak: 0, streak: 0, correctAnswerStreak: 0, lastDate: null, lastWeekStart: null, week: [false, false, false, false, false, false, false], modes: {} }
+  stats: { sessions: 0, scoreSum: 0, bestScore: 0, bestStreak: 0, streak: 0, correctAnswerStreak: 0, totalXP: 0, lastDate: null, lastWeekStart: null, week: [false, false, false, false, false, false, false], modes: {} }
 };
 
 function loadState() {
@@ -59,6 +59,19 @@ recordAnswer(isCorrect) {
 // Сохраняем итоговую серию после завершения урока
 setCorrectAnswerStreak(value) {
   state.stats.correctAnswerStreak = Math.max(0, Number(value) || 0);
+  saveState();
+},
+
+  // Получаем общее количество опыта
+getXP() {
+  return state.stats.totalXP || 0;
+},
+
+// Начисляем опыт
+addXP(amount) {
+  state.stats.totalXP = (state.stats.totalXP || 0) +
+    Math.max(0, Number(amount) || 0);
+
   saveState();
 },
 

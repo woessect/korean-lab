@@ -937,18 +937,6 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
   overflow: visible;
 }
 
-.alphabet-lesson-progress-fill::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: -40%;
-  width: 35%;
-  height: 100%;
-  background: rgba(255, 255, 255, 0.35);
-  filter: blur(5px);
-  animation: progressShimmer 2s ease-in-out infinite;
-}
-
 @keyframes progressShimmer {
   from {
     left: -40%;
@@ -1999,6 +1987,15 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
   margin: 10px 0 18px;
 }
 
+.byeori-sad {
+  display: block;
+  width: 160px;
+  max-width: 60%;
+  height: auto;
+  object-fit: contain;
+  margin: 8px auto 18px;
+}
+
 .lesson-exit-modal p {
   color: var(--text-muted);
   line-height: 1.6;
@@ -2053,15 +2050,306 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
   text-transform: uppercase;
   white-space: nowrap;
   line-height: 18px;
+
   background: linear-gradient(
     90deg,
     var(--accent),
     var(--accent-2)
   );
+
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
   color: transparent;
+
   transform: translateX(-50%);
-  transition: left 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+
+  opacity: 0;
+  visibility: hidden;
+
+  transition:
+    left 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.25s ease,
+    visibility 0.25s ease;
+}
+
+/* ===== ЭКРАН ЗАВЕРШЕНИЯ УРОКА ===== */
+
+.alphabet-completion-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 30px;
+  overflow: hidden;
+  text-align: center;
+  background: var(--bg);
+  color: var(--text);
+  animation: completionAppear 0.6s ease both;
+}
+
+/* Диагональная светящаяся полоса */
+
+.alphabet-completion-screen::before {
+  content: "";
+  position: absolute;
+  top: -50%;
+  left: -100%;
+  width: 65%;
+  height: 200%;
+  transform: rotate(25deg);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--accent),
+    var(--accent-2),
+    transparent
+  );
+  opacity: 0.2;
+  filter: blur(35px);
+  animation: completionSweep 1.4s ease-out 0.2s both;
+  pointer-events: none;
+}
+
+/* Заголовок */
+
+.alphabet-completion-screen h1 {
+  position: relative;
+  z-index: 1;
+  margin: 0 0 20px;
+  font-size: clamp(32px, 6vw, 52px);
+  font-weight: 800;
+  background: linear-gradient(
+    100deg,
+    var(--accent),
+    var(--accent-2)
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: completionTitle 0.8s ease 0.3s both;
+}
+
+/* Описание */
+
+.alphabet-completion-screen p {
+  max-width: 440px;
+  margin: 12px auto 28px;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.7;
+  color: var(--text-muted);
+  letter-spacing: 0.1px;
+}
+
+/* Для обычного завершения */
+
+.alphabet-completion-screen.is-complete::before {
+  opacity: 0.12;
+}
+
+/* Анимации */
+
+@keyframes completionAppear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes completionSweep {
+  from {
+    left: -100%;
+  }
+  to {
+    left: 150%;
+  }
+}
+
+@keyframes completionTitle {
+  from {
+    opacity: 0;
+    transform: translateY(25px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes completionText {
+  from {
+    opacity: 0;
+    transform: translateY(15px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ===== МАСКОТ 별이 НА ЭКРАНЕ ЗАВЕРШЕНИЯ ===== */
+
+.byeori-perfect {
+  position: relative;
+  z-index: 1;
+  width: min(280px, 65vw);
+  height: auto;
+  object-fit: contain;
+  margin-bottom: 12px;
+  animation: byeoriAppear 0.9s ease both;
+}
+
+@keyframes byeoriAppear {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes byeoriJump {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+
+/* Экран результатов алфавитного урока */
+
+.alphabet-results-screen {
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 40px 24px;
+  text-align: center;
+  animation: resultsAppear 0.5s ease both;
+}
+
+.alphabet-results-screen h1 {
+  font-size: 30px;
+  margin-bottom: 10px;
+  color: var(--text);
+}
+
+.alphabet-results-subtitle {
+  color: var(--text-muted);
+  margin-bottom: 32px;
+  line-height: 1.5;
+}
+
+.alphabet-results-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  margin-bottom: 32px;
+}
+
+.alphabet-result-card {
+  padding: 24px 14px;
+  border-radius: 18px;
+  background: var(--panel-soft);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.alphabet-result-icon {
+  font-size: 30px;
+  margin-bottom: 4px;
+}
+
+.alphabet-result-value {
+  font-size: 27px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.alphabet-result-label {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.alphabet-result-card.xp {
+  border-color: rgba(234, 179, 8, 0.35);
+}
+
+.alphabet-result-card.xp .alphabet-result-value {
+  color: #d69e18;
+}
+
+.alphabet-result-card.accuracy {
+  border-color: rgba(22, 163, 74, 0.3);
+}
+
+.alphabet-result-card.accuracy .alphabet-result-value {
+  color: var(--success);
+}
+
+.alphabet-results-claim {
+  width: 100%;
+  max-width: 320px;
+  padding: 15px 24px;
+  font-size: 16px;
+  font-weight: 700;
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+@keyframes resultsAppear {
+  from {
+    opacity: 0;
+    transform: translateY(15px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 480px) {
+  .alphabet-results-screen {
+    padding: 28px 16px;
+  }
+
+  .alphabet-result-card {
+    padding: 20px 10px;
+  }
+
+  .alphabet-result-value {
+    font-size: 23px;
+  }
+
+  .alphabet-result-label {
+    font-size: 12px;
+  }
+}
+
+.completion-preview-value {
+  font-size: 58px;
+  font-weight: 900;
+  letter-spacing: -2px;
+  line-height: 1.1;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.completion-preview-label {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  color: var(--text-muted);
+  opacity: 1;
 }

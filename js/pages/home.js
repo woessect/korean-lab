@@ -157,5 +157,13 @@ function viewHome() {
 
   `;
 
-  renderRightRail();
+    renderRightRail();
+
+  // Растягиваем музыкальную карточку на две колонки
+  const musicCard = app.querySelector('.home-music');
+  const shell = document.querySelector('.app-shell');
+
+  if (musicCard && shell) {
+    shell.appendChild(musicCard);
+  }
 }

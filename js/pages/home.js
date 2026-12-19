@@ -38,8 +38,8 @@ function viewHome() {
 
     <!-- Аватар -->
     <div class="home-profile-avatar">
-      👤
-    </div>
+  <span class="home-avatar-person">👤</span>
+</div>
 
     <!-- Имя пользователя -->
     <div class="home-profile-name">

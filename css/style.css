@@ -39,8 +39,8 @@
   /* Основные фоны */
   --bg: #100E2B;
   --shell-bg: #17143B;
-  --panel: #211B50;
-  --panel-soft: #2D2366;
+  --panel: #211269;
+  --panel-soft: #2A1880;
 
   /* Текст */
   --text: #F7F2FF;
@@ -2625,6 +2625,7 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
 
 /* Аватар поверх капсулы */
 .home-profile-avatar {
+  box-sizing: border-box;
   position: relative;
   z-index: 2;
 
@@ -2641,7 +2642,16 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
   border: 3px solid #D6C8FF;
   background: linear-gradient(145deg, #E5DCFF, #C9B8FF);
 
-  font-size: 27px;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.home-avatar-person {
+  position: relative;
+  z-index: -1;
+  display: inline-block;
+  font-size: 35px;
+  transform: translateY(5px);
 }
 
 /* Капсула имени выходит из-за аватара */
@@ -2653,7 +2663,7 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
   min-width: 130px;
   padding: 0 16px 0 30px;
 
-  margin-left: -35px;
+  margin-left: -40px;
 
   display: flex;
   align-items: center;
@@ -2755,23 +2765,37 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
 }
 
 [data-theme="dark"] .home-profile-avatar {
-  background: linear-gradient(145deg, #2B1D63, #493477);
-  border-color: #9364FF;
+  background: #FFFFFF;
+  border: 6px solid transparent;
+  background:
+    linear-gradient(#FFFFFF, #FFFFFF) padding-box,
+    linear-gradient(
+  90deg,
+  #A17AFF 0%,
+  #6740C2 25%,
+  #39218F 50%,
+  #2D1D86 75%,
+  #2D1D86 100%
+) border-box;
 }
 
 [data-theme="dark"] .home-profile-name {
-  background: linear-gradient(135deg, #392477, #5230B8);
+  background: linear-gradient(135deg, #2D1D86, #23156B);
   color: #FFFFFF;
 }
 
 [data-theme="dark"] .home-level-capsule {
-  background: #21164F;
+  background: #17103D;
   border-color: #493477;
 }
 
 [data-theme="dark"] .home-level-badge {
-  background: #7952E8;
-  color: #FFFFFF;
+  background: rgba(33, 20, 99, 0.85);
+  border: 1px solid #7C6BFF;
+  color: #F8F7FF;
+
+  box-shadow:
+    0 0 12px rgba(124, 107, 255, 0.45);
 }
 
 [data-theme="dark"] .home-xp-bar {

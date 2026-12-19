@@ -31,36 +31,48 @@ function viewHome() {
 
   app.innerHTML = `
 
-    <!-- Профиль и опыт -->
-    <section class="home-topbar">
-      <div class="home-profile">
+    <!-- Профиль и уровень -->
+<section class="home-topbar">
 
-        <div class="home-profile-avatar">👤</div>
+  <div class="home-profile">
 
-        <div class="home-profile-info">
-          <h2>Мой профиль</h2>
-          <div class="home-profile-level">
-            ⭐ Уровень ${currentLevel}
-          </div>
-        </div>
+    <!-- Аватар -->
+    <div class="home-profile-avatar">
+      👤
+    </div>
 
-        <div class="home-xp">
+    <!-- Имя пользователя -->
+    <div class="home-profile-name">
+  <span>Гость</span>
+  <span class="home-profile-arrow">⌄</span>
+</div>
 
-          <div class="home-xp-label">
-            Опыт: ${xpIntoLevel} / ${xpForNextLevel} XP
-          </div>
+    <!-- Прогресс уровня -->
+    <div class="home-level-capsule">
 
-          <div class="home-xp-bar">
-            <div
-              class="home-xp-fill"
-              style="width: ${xpPercent}%"
-            ></div>
-          </div>
-
-        </div>
-
+      <!-- Номер уровня -->
+      <div class="home-level-badge">
+        Уровень ${currentLevel}
       </div>
-    </section>
+
+      <!-- Шкала XP -->
+      <div class="home-xp-bar">
+        <div
+          class="home-xp-fill"
+          style="width: ${xpPercent}%"
+        ></div>
+      </div>
+
+      <!-- Количество XP -->
+      <div class="home-xp-value">
+      ${xpIntoLevel} / ${xpForNextLevel} XP
+    </div>
+
+    </div>
+
+  </div>
+
+</section>
 
 
    <!-- Продолжить обучение и Пёри -->

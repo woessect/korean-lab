@@ -2601,45 +2601,177 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
    HOME — STRUCTURE
 ================================= */
 
-/* Верхняя панель */
+/* ===== ВЕРХНЯЯ ПАНЕЛЬ ===== */
+
 .home-topbar {
   display: flex;
   align-items: center;
-  width: 100%;
+  width: 75%;
+  padding-left: 35px;
+  padding-top: 12px;
   margin-bottom: 24px;
+  transform: scale(0.92);
+  transform-origin: left top;
 }
 
-/* Профиль */
+/* Общая линия профиля */
 .home-profile {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
   width: 100%;
+  min-width: 0;
 }
 
+/* Аватар поверх капсулы */
 .home-profile-avatar {
-  width: 54px;
-  height: 54px;
+  position: relative;
+  z-index: 2;
+
+  width: 58px;
+  min-width: 58px;
+  height: 58px;
   flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 50%;
+  border: 2px solid #D6C8FF;
+  background: linear-gradient(145deg, #E5DCFF, #C9B8FF);
+
+  font-size: 27px;
 }
 
-.home-profile-info {
-  min-width: 150px;
+/* Капсула имени выходит из-за аватара */
+.home-profile-name {
+  position: relative;
+  z-index: 1;
+
+  height: 42px;
+  min-width: 130px;
+  padding: 0 16px 0 30px;
+
+  margin-left: -35px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #E5DCFF, #D6C8FF);
+  color: #352477;
+
+  font-weight: 700;
+  white-space: nowrap;
 }
 
-.home-xp {
+/* Большая капсула уровня */
+.home-level-capsule {
+  height: 42px;
   flex: 1;
-  max-width: 300px;
+  min-width: 0;
+
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  padding: 5px 14px;
+  border-radius: 9999px;
+
+  background: #EAE5FF;
+  border: 1px solid #DCD3FA;
 }
 
+/* Маленькая капсула уровня */
+.home-level-badge {
+  flex-shrink: 0;
+  white-space: nowrap;
+
+  padding: 6px 12px;
+  border-radius: 9999px;
+
+  background: #7952E8;
+  color: #FFFFFF;
+
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Шкала XP */
 .home-xp-bar {
-  height: 10px;
+  height: 9px;
+  flex: 1;
+  min-width: 30px;
+
   overflow: hidden;
+  border-radius: 999px;
+  background: #D6C8FF;
 }
 
+/* Заполнение шкалы */
 .home-xp-fill {
-  width: 0%;
   height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #7952E8, #A879FF);
+  transition: width 0.4s ease;
+}
+
+.home-profile-arrow {
+  font-size: 18px;
+  line-height: 1;
+  opacity: 0.75;
+  position: relative;
+  top: -7px;
+  left: 10px;
+}
+
+/* Количество XP */
+.home-xp-value {
+  flex-shrink: 0;
+  white-space: nowrap;
+
+  color: #5230B8;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+[data-theme="dark"] .home-profile-avatar {
+  background: linear-gradient(145deg, #2B1D63, #493477);
+  border-color: #9364FF;
+}
+
+[data-theme="dark"] .home-profile-name {
+  background: linear-gradient(135deg, #392477, #5230B8);
+  color: #FFFFFF;
+}
+
+[data-theme="dark"] .home-level-capsule {
+  background: #21164F;
+  border-color: #493477;
+}
+
+[data-theme="dark"] .home-level-badge {
+  background: #7952E8;
+  color: #FFFFFF;
+}
+
+[data-theme="dark"] .home-xp-bar {
+  background: #493477;
+}
+
+[data-theme="dark"] .home-xp-fill {
+  background: linear-gradient(90deg, #9364FF, #C6A7FF);
+}
+
+[data-theme="dark"] .home-xp-value {
+  color: #C6A7FF;
+}
+
+[data-theme="dark"] .home-profile-arrow {
+  color: #FFFFFF;
 }
 
 /* Центральная композиция */
@@ -2801,66 +2933,6 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
   .home-profile {
     flex-wrap: wrap;
   }
-}
-
-/* =================================
-   HOME — VISUAL DESIGN
-================================= */
-
-/* Общие заголовки */
-.home-topbar h2,
-.home-progress h2,
-.home-today h2,
-.home-section-heading h2 {
-  color: var(--text);
-  font-weight: 800;
-}
-
-.home-section-label {
-  display: block;
-  color: var(--accent);
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 1.2px;
-  margin-bottom: 8px;
-}
-
-/* Профиль */
-.home-profile-avatar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 18px;
-  background: var(--accent-soft);
-  font-size: 26px;
-}
-
-.home-profile-info h2 {
-  font-size: 19px;
-  margin: 0 0 4px;
-}
-
-.home-profile-level {
-  color: var(--text-muted);
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.home-xp-label {
-  color: var(--text-muted);
-  font-size: 12px;
-  font-weight: 700;
-  margin-bottom: 7px;
-}
-
-.home-xp-bar {
-  background: var(--panel-soft);
-  border-radius: 20px;
-}
-
-.home-xp-fill {
-  background: linear-gradient(90deg, #8b5cf6, #60a5fa);
-  border-radius: inherit;
 }
 
 /* Левая половина общей карточки */

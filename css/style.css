@@ -2724,6 +2724,11 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
 .home-rank-star {
   font-size: 15px;
   line-height: 1;
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  flex-shrink: 0;
+  margin-left: -20px;
 }
 
 /* Шкала XP */
@@ -3074,10 +3079,10 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
 .home-notifications {
   box-sizing: border-box;
 
-  width: 58px;
-  min-width: 58px;
-  max-width: 58px;
-  height: 58px;
+  width: 52px;
+  min-width: 52px;
+  max-width: 52px;
+  height: 52px;
   flex-shrink: 0;
 
   display: flex;
@@ -3085,11 +3090,19 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
   justify-content: center;
 
   padding: 0;
-  border: 3px solid #D6C8FF;
   border-radius: 50%;
 
-  background: linear-gradient(145deg, #E5DCFF, #C9B8FF);
-  color: #352477;
+  background: linear-gradient(
+    45deg,
+    #F3EAFF 0%,
+    #B99EFF 40%,
+    #7351FF 75%,
+    #5A36EE 100%
+   );
+
+   border: 3px solid #7C5CFF;
+  box-shadow: 0 0 16px rgba(124, 92, 255, 0.55);
+  color: #FFFFFF;
 
   font-size: 18px;
   cursor: pointer;
@@ -3116,7 +3129,7 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
   background: #EAE5FF;
   border: 1px solid #DCD3FA;
   box-shadow: none;
-  color:#FFFFFF
+  color: #FFFFFF;
 
   cursor: pointer;
 }
@@ -3132,7 +3145,7 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
   pointer-events: none;
 }
 
-/* Подвижный ползунок */
+/* Подвижный серый круг */
 .home-theme-thumb {
   position: absolute;
   top: 4px;
@@ -3142,8 +3155,8 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
   height: 32px;
 
   border-radius: 50%;
-  background: #FFFFFF;
-  box-shadow: 0 2px 5px rgba(53, 36, 119, .18);
+  background: rgba(184, 179, 197, 0.55);
+  box-shadow: 0 2px 5px rgba(40, 32, 82, 0.12);
 
   transition: transform .25s ease;
 }
@@ -3154,9 +3167,19 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
 
 /* Тёмная тема */
 [data-theme="dark"] .home-notifications {
-  background: #302653;
-  border-color: var(--border);
-  color: #E9E2FF;
+  background: linear-gradient(
+  45deg,
+  #B09BD8 0%,
+  #7960B8 40%,
+  #49358F 75%,
+  #33246F 100%
+  );
+
+  border: 3px solid #49358F;
+
+  box-shadow: 0 0 12px rgba(124, 92, 255, 0.35);
+
+  color: #FFFFFF;
 }
 
 [data-theme="dark"] .home-notifications:hover {
@@ -3656,4 +3679,25 @@ img {
 /* Убираем блик в левом верхнем углу */
 [data-theme="dark"] .side-nav a.active::before {
   display: none;
+}
+
+/* Иконки уведомлений */
+.home-notification-icon {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  transform: rotate(-3deg);
+}
+
+.home-notification-icon-new {
+  display: none;
+}
+
+/* Иконка полумесяца */
+.home-theme-icon img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  display: block;
+  transform: translateX(8px);
 }

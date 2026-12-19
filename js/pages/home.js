@@ -52,7 +52,11 @@ function viewHome() {
 
       <!-- Номер уровня -->
       <div class="home-level-badge">
-  <span class="home-rank-star">⭐</span>
+  <img
+  src="images/icon-rank-star.png"
+  class="home-rank-star"
+  alt=""
+>
   <span>Уровень ${currentLevel}</span>
   <span class="home-rank-name">Стажёр</span>
 </div>

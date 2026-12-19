@@ -19,8 +19,17 @@ if (isHomePage) {
       <div class="home-top-actions">
 
   <button type="button" class="home-notifications" aria-label="Уведомления">
-    🔔
-  </button>
+  <img
+    src="images/icon-notification.png"
+    class="home-notification-icon"
+    alt=""
+  >
+  <img
+    src="images/icon-notification-new.png"
+    class="home-notification-icon home-notification-icon-new"
+    alt=""
+  >
+</button>
 
   <button
   type="button"
@@ -30,7 +39,9 @@ if (isHomePage) {
 >
   <span class="home-theme-thumb"></span>
   <span class="home-theme-icon">☀️</span>
-  <span class="home-theme-icon">🌙</span>
+  <span class="home-theme-icon">
+  <img src="images/icon-moon.png" alt="">
+</span>
 </button>
 
 </div>
@@ -81,6 +92,21 @@ if (isHomePage) {
 
     </section>
   `;
+
+  // Переключение состояния уведомлений
+const notificationBtn = rail.querySelector('.home-notifications');
+
+window.setHomeNotificationState = (hasUnread) => {
+  notificationBtn.classList.toggle('has-unread', hasUnread);
+
+  notificationBtn.querySelector('.home-notification-icon').style.display =
+    hasUnread ? 'none' : 'block';
+
+  notificationBtn.querySelector('.home-notification-icon-new').style.display =
+    hasUnread ? 'block' : 'none';
+};
+
+window.setHomeNotificationState(false);
 
     const themeBtn = rail.querySelector('.home-theme-toggle');
 

@@ -63,26 +63,22 @@ function viewHome() {
     </section>
 
 
-    <!-- Продолжить обучение и Пёри -->
-    <section class="home-hero-layout">
+   <!-- Продолжить обучение и Пёри -->
+<section class="home-hero-layout">
 
-      <div class="home-continue">
-        <div class="home-continue-content">
+  <div class="home-continue">
+    <div class="home-continue-content">
 
-          <span class="home-section-label">ТВОЁ ОБУЧЕНИЕ</span>
+      <h1>안녕하세요!</h1>
 
-          <h1>Продолжить обучение</h1>
+      <p>Готов(а) продолжить изучение корейского языка?</p>
 
-          <p>
-            ${nextLesson ? nextLesson.title : 'Все уроки пройдены!'}
-          </p>
+      <a href="${nextHref}" class="home-continue-link">
+        Продолжить обучение &gt;
+      </a>
 
-          <a href="${nextHref}" class="home-continue-link">
-            Продолжить →
-          </a>
-
-        </div>
-      </div>
+    </div>
+  </div>
 
 
       <div class="home-byeori-hero">
@@ -98,9 +94,8 @@ function viewHome() {
     <section class="home-sections">
 
       <div class="home-section-heading">
-        <span class="home-section-label">ИЗУЧАЙ КОРЕЙСКИЙ</span>
-        <h2>Мои разделы</h2>
-      </div>
+      <h2>Разделы обучения</h2>
+    </div>
 
       <div class="home-section-grid">
 
@@ -159,11 +154,4 @@ function viewHome() {
 
     renderRightRail();
 
-  // Растягиваем музыкальную карточку на две колонки
-  const musicCard = app.querySelector('.home-music');
-  const shell = document.querySelector('.app-shell');
-
-  if (musicCard && shell) {
-    shell.appendChild(musicCard);
-  }
 }

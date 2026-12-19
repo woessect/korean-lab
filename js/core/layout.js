@@ -10,6 +10,101 @@ function renderRightRail() {
   const isPracticePage = path === 'practice' || path.startsWith('practice/');
   const isStreakPage = path === 'streak';
 
+  // Главная страница
+const isHomePage = path === '';
+
+if (isHomePage) {
+  rail.innerHTML = `
+    <!-- Уведомления и тема -->
+    <div class="home-top-actions">
+
+      <button type="button" class="home-notifications">
+        🔔 Уведомления
+      </button>
+
+      <button
+        type="button"
+        class="home-theme-toggle"
+      >
+        🌙 Тёмная тема
+      </button>
+
+    </div>
+
+
+    <!-- Прогресс -->
+    <section class="home-progress">
+
+      <h2>Мой прогресс</h2>
+
+      <div class="home-progress-content">
+
+        <div>
+          <span>Уроки</span>
+          <strong>${s.doneLessons}/${s.totalLessons}</strong>
+        </div>
+
+        <div>
+          <span>Слова</span>
+          <strong>${s.doneWords}/${s.totalWords}</strong>
+        </div>
+
+        <div>
+          <span>Общий прогресс</span>
+          <strong>${s.overallPct}%</strong>
+        </div>
+
+      </div>
+
+    </section>
+
+
+    <!-- Сегодняшние задания -->
+    <section class="home-today">
+
+      <h2>Сегодняшние задания</h2>
+
+      <div class="home-today-grid">
+
+        <div class="home-today-card">
+          Задание 1
+        </div>
+
+        <div class="home-today-card">
+          Задание 2
+        </div>
+
+      </div>
+
+    </section>
+  `;
+
+  // Переключатель темы
+  const themeBtn = rail.querySelector('.home-theme-toggle');
+
+  const updateThemeLabel = () => {
+    const current = document.documentElement.getAttribute('data-theme');
+
+    themeBtn.textContent = current === 'dark'
+      ? '☀️ Светлая тема'
+      : '🌙 Тёмная тема';
+  };
+
+  updateThemeLabel();
+
+  themeBtn.onclick = () => {
+    const current = document.documentElement.getAttribute('data-theme');
+    const next = current === 'dark' ? 'light' : 'dark';
+
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('korean-theme', next);
+
+    updateThemeLabel();
+  };
+
+  return;
+}
+
   rail.innerHTML = `
     <a href="#/streak" class="promo-card streak-card" style="display:block; text-decoration:none; color:inherit; ${isStreakPage ? 'pointer-events:none;' : ''}">
       <div class="streak-top"><div class="streak-flame">🔥</div><div><div class="streak-num">${stats.streak || 0}</div><div class="streak-label">Серия дней</div></div></div>

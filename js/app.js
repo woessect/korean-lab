@@ -50,8 +50,17 @@ document.addEventListener('click', (e) => {
 });
 
 function hideLoader() {
-  const loader = document.getElementById('loader'); if (!loader) return;
-  setTimeout(() => { loader.classList.add('hidden'); setTimeout(() => loader.remove(), 500); }, 850);
+  const loader = document.getElementById('loader');
+  if (!loader) return;
+
+  setTimeout(() => {
+    loader.classList.add('hidden');
+
+    setTimeout(() => {
+      loader.remove();
+    }, 500);
+
+  }, 3000);
 }
 
 let previousHash = location.hash || '#/';
@@ -144,12 +153,11 @@ window.addEventListener('hashchange', () => {
 });
 
 window.addEventListener('DOMContentLoaded', () => {
+  initLoaderImages();
   initTheme();
   route();
   hideLoader();
 });
-
-window.addEventListener('DOMContentLoaded', () => { initTheme(); route(); hideLoader(); });
 
 // Защита изображений Пёри от копирования и перетаскивания
 document.addEventListener('contextmenu', event => {

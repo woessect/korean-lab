@@ -44,3 +44,58 @@ function initTheme() {
 
   updateSettingsUI();
 }
+
+// ===== LOADER IMAGES =====
+function initLoaderImages() {
+  const loader = document.getElementById('loader');
+  if (!loader) return;
+
+  const theme = localStorage.getItem('korean-theme') || 'dark';
+  const isMobile = window.matchMedia('(max-width: 768px)').matches;
+
+  const background = loader.querySelector('.loader-bg-image');
+  const byeori = loader.querySelector('.loader-byeori');
+  const paw = loader.querySelector('.loader-paw');
+
+  const images = [];
+
+  if (background) {
+    background.src = `images/loader-bg-${theme}-${isMobile ? 'mobile' : 'pc'}.png`;
+    images.push(background);
+  }
+
+  if (byeori) {
+    byeori.src = `images/loader-byeori-${theme}.png`;
+    images.push(byeori);
+  }
+
+  if (paw) {
+    paw.src = theme === 'dark' ? 'images/loader-paw-pink.png' : 'images/loader-paw-purple.png';
+    images.push(paw);
+  }
+
+  // Ждём загрузки изображений
+  const imagePromises = images.map(img => {
+    if (img.complete && img.naturalWidth > 0) {
+      return Promise.resolve();
+    }
+
+    return new Promise(resolve => {
+      img.onload = resolve;
+      img.onerror = resolve;
+    });
+  });
+
+  // Ждём загрузки Nunito
+  const fontPromises = [
+    document.fonts.load('900 38px "Nunito"'),
+    document.fonts.load('700 21px "Nunito"')
+  ];
+
+  Promise.all([
+    ...imagePromises,
+    ...fontPromises
+  ]).then(() => {
+    loader.classList.remove('loader-pending');
+  });
+}

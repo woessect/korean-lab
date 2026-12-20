@@ -104,24 +104,20 @@ function viewHome() {
       <div class="home-byeori-hero">
 
   <!-- Башня Намсан -->
-  <img src="images/namsan-tower-light.png"
+  <img src="images/byeori-bg-light.png"
        class="home-namsan-tower home-namsan-light" alt="">
 
-  <img src="images/namsan-tower-dark.png"
+  <img src="images/byeori-bg-dark.png"
        class="home-namsan-tower home-namsan-dark" alt="">
 
 <!-- Второе облако — позади Пёри -->
-<img
-  src="images/byeori-cloud-home-light.png"
-  class="home-cloud home-cloud-back home-cloud-light"
-  alt=""
->
+<img src="images/byeori-cloud-home-light2.png"
+     class="home-cloud home-cloud-back home-cloud-light"
+     alt="">
 
-<img
-  src="images/byeori-cloud-home-dark.png"
-  class="home-cloud home-cloud-back home-cloud-dark"
-  alt=""
->
+<img src="images/byeori-cloud-home-dark2.png"
+     class="home-cloud home-cloud-back home-cloud-dark"
+     alt="">
 
   <!-- Облако -->
   <img src="images/byeori-cloud-home-light.png"

@@ -4122,7 +4122,7 @@ img {
   transform: translateX(8px);
 }
 
-/* Башня Намсан */
+/* Фон Пёри — общие параметры */
 .home-namsan-tower {
   position: absolute;
   height: 100%;
@@ -4132,18 +4132,22 @@ img {
   bottom: 0;
   right: 0;
   z-index: 1;
-  transform: translate(-20px, -15px);
 }
 
+/* Светлая тема */
 .home-namsan-light {
   height: 128%;
-  transform: translate(-21px, 45px);
+  transform: translate(5px, 45px);
 }
 
+/* Тёмная тема */
 .home-namsan-dark {
   display: none;
+  height: 100%;
+  transform: translate(15px, 0);
 }
 
+/* Переключение тем */
 [data-theme="dark"] .home-namsan-light {
   display: none;
 }
@@ -4192,10 +4196,10 @@ mask-image: linear-gradient(
 /* Второе облако — задний план */
 .home-cloud-back {
   z-index: 1;
-  width: 145%;
-  bottom: -255px;
-  right: -18%;
-  transform: rotate(35deg);
+  width: 110%;
+  bottom: -160px;
+  right: 0%;
+  transform: rotate(15deg) scaleX(-1);
 }
 
 .home-cloud-dark {
@@ -4530,4 +4534,16 @@ mask-image: linear-gradient(
   font-weight: 700;
   text-align: left;
   color: #8B65F5 !important;
+}
+
+.home-cloud-back-dark {
+  display: none;
+}
+
+[data-theme="dark"] .home-cloud-back-light {
+  display: none;
+}
+
+[data-theme="dark"] .home-cloud-back-dark {
+  display: block;
 }

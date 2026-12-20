@@ -3103,16 +3103,22 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
 
 /* Центральная композиция */
 .home-hero-layout {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  align-items: start;
-  margin-bottom: 32px;
+  gap: 0;
+  align-items: stretch;
+
   margin-top: -10px;
-  padding: 12px 16px;
+  margin-bottom: 32px;
+  padding: 12px 16px 0;
+
   background: transparent;
   border: none;
   box-shadow: none;
+
+  overflow: hidden;
+  border-radius: 28px;
 }
 
 .home-continue-content {
@@ -3121,11 +3127,15 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
 
 .home-continue h1 {
   font-family: 'Nunito', sans-serif;
-  font-size: 34px;
+  font-size: 46px;
   font-weight: 900;
-  line-height: 1.2;
-  color: #5230B8;
-  margin: 0 0 12px;
+  line-height: 1.15;
+  color: #352477;
+  margin: 0 0 16px;
+}
+
+[data-theme="dark"] .home-continue h1 {
+  color: #F4F0FF;
 }
 
 .home-continue p {
@@ -3135,12 +3145,6 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
   line-height: 1.5;
   color: #65558F;
   margin: 0 0 20px;
-}
-
-.home-continue-link {
-  font-family: 'Nunito', sans-serif;
-  font-size: 15px;
-  font-weight: 800;
 }
 
 /* ПРАВАЯ КОЛОНКА — РАСПОЛОЖЕНИЕ */
@@ -3262,40 +3266,85 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
   }
 }
 
-/* Левая половина общей карточки */
+/* Левая часть приветственного блока */
 .home-continue {
+  position: relative;
+  z-index: 1;
   min-width: 0;
-  min-height: 180px;
-  padding: 12px 16px;
+  min-height: 260px;
+  height: 100%;
+  padding: 28px 40px;
+
   display: flex;
   align-items: center;
   justify-content: flex-start;
+
+  box-sizing: border-box;
   background: transparent;
   border: none;
   box-shadow: none;
-  position: relative;
-  z-index: 1;
-  margin-right: -40px;
-  border-radius: 26px;
-  background: linear-gradient(135deg, #E5DCFF, #DCCEFF);
-  border: 1px solid #D6C8FF;
-  box-shadow: 0 8px 24px rgba(182, 161, 240, 0.18);
+  border-radius: 28px;
 }
 
-[data-theme="dark"] .home-continue {
-  background: linear-gradient(135deg, #302653, #253653);
-  border-color: var(--border);
+/* Тёмная матовая поверхность с плавным переходом */
+.home-continue::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+
+  border-radius: 38px;
+
+  background:
+    linear-gradient(
+      145deg,
+      rgba(132, 108, 210, 0.16) 0%,
+      transparent 18%,
+      transparent 68%,
+      rgba(102, 83, 180, 0.12) 100%
+    ),
+    linear-gradient(
+      110deg,
+      #171039 0%,
+      #1B1645 40%,
+      #1D1A4B 70%,
+      rgba(29, 26, 75, 0) 100%
+    );
+
+  border: 1.5px solid rgba(164, 143, 235, 0.42);
+
+  box-shadow:
+    inset 0 1px 5px rgba(220, 207, 255, 0.16),
+    inset 0 -5px 14px rgba(8, 5, 35, 0.22),
+    0 5px 20px rgba(8, 5, 35, 0.18);
+
+  -webkit-mask-image: linear-gradient(
+    to right,
+    #000 0%,
+    #000 45%,
+    transparent 100%
+  );
+
+  mask-image: linear-gradient(
+    to right,
+    #000 0%,
+    #000 45%,
+    transparent 100%
+  );
 }
 
-.home-continue h1 {
-  font-size: 28px;
-  line-height: 1.2;
-  color: #352477;
-  margin: 8px 0 14px;
-}
+/* Светлая тема */
+[data-theme="light"] .home-continue::before {
+  background: linear-gradient(
+    115deg,
+    #E5DCFF 0%,
+    #DCCEFF 45%,
+    #C9D8F5 75%,
+    transparent 100%
+  );
 
-[data-theme="dark"] .home-continue h1 {
-  color: var(--text);
+  border-color: rgba(130, 105, 210, 0.3);
 }
 
 .home-continue p {
@@ -3308,33 +3357,18 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
   color: var(--text-muted);
 }
 
-.home-continue-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 12px 22px;
-  border-radius: 16px;
-  background: linear-gradient(135deg, #A16BFF, #6339D4);
-  color: #FFFFFF;
-  font-weight: 800;
-  box-shadow: 0 5px 14px rgba(128, 84, 232, 0.22);
-  transition: transform .2s ease, box-shadow .2s ease;
-}
-
-.home-continue-link:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 18px rgba(128, 84, 232, 0.3);
-}
-
-/* Область Пёри */
+/* Область Пёри и плавный переход */
 .home-byeori-hero {
   position: relative;
   z-index: 2;
   min-width: 0;
-  min-height: 180px;
+  min-height: 260px;
+
   display: flex;
   align-items: center;
   justify-content: center;
+
+  box-sizing: border-box;
   background: transparent;
   border: none;
   box-shadow: none;
@@ -3875,7 +3909,6 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
 /* Защита изображений и иллюстраций */
 img {
   -webkit-user-drag: none;
-  user-drag: none;
   -webkit-user-select: none;
   user-select: none;
   pointer-events: auto;
@@ -4035,6 +4068,29 @@ img {
   right: -3%;
   object-fit: contain;
   transform: rotate(-20deg);
+
+  -webkit-mask-image: linear-gradient(
+  to right,
+  transparent 0%,
+  rgba(0, 0, 0, 0.25) 12%,
+  #000 38%
+);
+
+mask-image: linear-gradient(
+  to right,
+  transparent 0%,
+  rgba(0, 0, 0, 0.25) 12%,
+  #000 38%
+);
+}
+
+/* Второе облако — задний план */
+.home-cloud-back {
+  z-index: 1;
+  width: 145%;
+  bottom: -255px;
+  right: -18%;
+  transform: rotate(35deg);
 }
 
 .home-cloud-dark {
@@ -4048,6 +4104,8 @@ img {
 [data-theme="dark"] .home-cloud-dark {
   display: block;
 }
+
+
 
 /* Пёри — левее, позади облака */
 .home-byeori-character {
@@ -4063,14 +4121,122 @@ img {
 
 /* Обрезаем выступающие части облака */
 .home-byeori-hero {
-  overflow: hidden;
+  overflow: visible;
 }
 
-/* Второе облако — задний план */
+/* Плавное растворение обоих облаков */
+.home-cloud,
 .home-cloud-back {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(0, 0, 0, 0.2) 12%,
+    rgba(0, 0, 0, 0.65) 27%,
+    #000 45%
+  );
+
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(0, 0, 0, 0.2) 12%,
+    rgba(0, 0, 0, 0.65) 27%,
+    #000 45%
+  );
+}
+
+.continue-icon-play {
+  position: absolute;
+  left: 18px;
+
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+
+.home-continue-link span {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.continue-icon-arrow {
+  position: absolute;
+  right: 18px;
+
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+.home-continue-link {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 340px;
+  max-width: 100%;
+  min-height: 56px;
+  padding: 13px 32px;
+  box-sizing: border-box;
+
+  border-radius: 999px;
+
+  font-family: 'Nunito', sans-serif;
+  font-size: 18px;
+  font-weight: 800;
+  color: #FFFFFF;
+  text-decoration: none;
+
+  background: linear-gradient(
+  180deg,
+  #854CFF 0%,
+  #713DEB 28%,
+  #5145D5 65%,
+  #354DBD 100%
+);
+
+  border: 1.5px solid rgba(30, 20, 105, 0.9);
+
+  box-shadow:
+  inset 0 0 0 1px rgba(20, 15, 75, 0.35),
+  inset 0 2px 4px rgba(255, 255, 255, 0.28),
+  inset 0 -4px 7px rgba(20, 25, 100, 0.3),
+  0 5px 12px rgba(35, 25, 110, 0.35);
+
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.home-continue-link:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 0 17px rgba(124, 91, 255, 0.5),
+    0 6px 16px rgba(65, 35, 160, 0.4);
+}
+
+.home-continue-link::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 12%;
+  width: 76%;
+  height: 35%;
+  border-radius: 999px;
+
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.2),
+    rgba(255, 255, 255, 0)
+  );
+
+  pointer-events: none;
+}
+
+.home-continue-link span,
+.home-continue-link img {
   z-index: 1;
-  width: 145%;
-  bottom: -255px;
-  right: -18%;
-  transform: rotate(35deg);
 }

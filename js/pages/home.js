@@ -92,8 +92,10 @@ function viewHome() {
       <p>Готов(а) продолжить изучение корейского языка?</p>
 
       <a href="${nextHref}" class="home-continue-link">
-        Продолжить обучение &gt;
-      </a>
+  <img src="images/icon-play.png" class="continue-icon-play" alt="">
+  <span>Продолжить обучение</span>
+  <img src="images/icon-arrow-right.png" class="continue-icon-arrow" alt="">
+</a>
 
     </div>
   </div>

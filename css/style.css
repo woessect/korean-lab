@@ -386,12 +386,17 @@ a { color: inherit; text-decoration: none; }
   grid-template-columns: 215px 1fr 290px;
   grid-template-rows: auto auto;
   gap: 0;
-  max-width: none;
+
   width: 100%;
+  max-width: none;
+  min-height: 100vh;
+
   margin: 0;
   padding: 0;
+
   align-items: start;
 }
+
 .sidebar {
   min-height: 100vh;
   height: 100vh;
@@ -609,14 +614,6 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
 }
 .study-step { padding: 4px 10px; border-radius: 99px; background: var(--panel-soft); }
 .study-step.active { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
-
-/* ===== RIGHT RAIL PROMOS ===== */
-.promo-card {
-  background: var(--panel); border: 1px solid var(--border);
-  border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow);
-}
-.promo-card h4 { margin-bottom: 6px; font-size: 1rem; }
-.promo-card p { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 10px; }
 
 /* ===== MODAL ===== */
 .modal-backdrop {
@@ -3155,16 +3152,66 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
   gap: 16px;
 }
 
+/* Уведомления и переключатель темы */
 .home-top-actions {
   display: flex;
   justify-content: flex-end;
   align-items: center;
   gap: 10px;
+  flex-wrap: nowrap;
+
+  margin-top: 0px;
+  margin-right: 12px;
 }
+
+/* ===== RIGHT RAIL PROMOS ===== */
+
+.promo-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  box-shadow: var(--shadow);
+}
+
+.promo-card h4 {
+  margin-bottom: 6px;
+  font-size: 1rem;
+}
+
+.promo-card p {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+}
+
+
+/* ===== HOME PROGRESS ===== */
+
+.home-progress,
+.home-today {
+  box-sizing: border-box;
+  padding: 20px;
+  border-radius: 22px;
+
+  background: #FAF8FF;
+  border: 1px solid #D6C8FF;
+  box-shadow: 0 8px 24px rgba(182, 161, 240, 0.18);
+}
+
+/* Карточка прогресса */
 
 .home-progress {
   width: 100%;
+  height: auto;
+  min-height: 260px;
+  box-sizing: border-box;
+
+  display: flex;
+  flex-direction: column;
 }
+
+/* Содержимое прогресса */
 
 .home-progress-content {
   display: flex;
@@ -3176,6 +3223,81 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
   display: flex;
   justify-content: space-between;
   align-items: center;
+
+  padding-bottom: 10px;
+  border-bottom: 1px solid #D6C8FF;
+}
+
+.home-progress-content > div:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.home-progress-content span {
+  color: #81769F;
+  font-size: 13px;
+}
+
+.home-progress-content strong {
+  color: #352477;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+
+/* ===== PROGRESS CARD — DARK GLASS ===== */
+
+[data-theme="dark"] .home-progress {
+  position: relative;
+
+  background:
+    linear-gradient(
+      145deg,
+      rgba(132, 108, 210, 0.16) 0%,
+      transparent 35%,
+      rgba(102, 83, 180, 0.12) 100%
+    ),
+    linear-gradient(
+      110deg,
+      #171039 0%,
+      #1B1645 40%,
+      #1D1A4B 100%
+    ) !important;
+
+  border: 1.5px solid rgba(164, 143, 235, 0.55) !important;
+
+  box-shadow:
+    inset 0 2px 6px rgba(220, 207, 255, 0.17),
+    inset 0 -7px 16px rgba(8, 5, 35, 0.3),
+    0 7px 22px rgba(8, 5, 35, 0.35) !important;
+}
+
+/* Внутренняя поверхность круга */
+[data-theme="dark"] .home-progress-ring-inner {
+  background:
+    radial-gradient(
+      circle at 35% 20%,
+      rgba(164, 143, 235, 0.18),
+      transparent 70%
+    ),
+    linear-gradient(
+      145deg,
+      #21194F 0%,
+      #171039 100%
+    ) !important;
+  border: 1.5px solid rgba(164, 143, 235, 0.65);
+  box-sizing: border-box;
+  box-shadow:
+    inset 0 2px 5px rgba(220, 207, 255, 0.14),
+    inset 0 -4px 10px rgba(8, 5, 35, 0.3) !important;
+}
+
+[data-theme="dark"] .home-progress-content span {
+  color: #B9ACD9;
+}
+
+[data-theme="dark"] .home-progress-content > div {
+  border-color: #40365F;
 }
 
 .home-today {
@@ -3379,18 +3501,6 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
   font-size: 14px;
 }
 
-/* Уведомления и переключатель темы */
-.home-top-actions {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: nowrap;
-
-  margin-top: 12px;
-  margin-right: 12px;
-}
-
 /* Круг уведомлений — как аватар */
 .home-notifications {
   box-sizing: border-box;
@@ -3526,7 +3636,7 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
 .home-today h2 {
   font-size: 17px;
   margin: 0 0 18px;
-  color: #352477;
+  color: #7045E8;
 }
 
 .home-progress-content > div {
@@ -3560,7 +3670,7 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
 [data-theme="dark"] .home-progress h2,
 [data-theme="dark"] .home-today h2,
 [data-theme="dark"] .home-progress-content strong {
-  color: #E9E2FF;
+  color: #BBA5FF;
 }
 
 [data-theme="dark"] .home-progress-content span {
@@ -3849,11 +3959,6 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
       #19134D 100%
     );
   border: none;
-}
-
-.app-shell {
-  min-height: 100vh;
-  align-items: stretch;
 }
 
 .sidebar {
@@ -4239,4 +4344,190 @@ mask-image: linear-gradient(
 .home-continue-link span,
 .home-continue-link img {
   z-index: 1;
+}
+
+/* ===== HOME PROGRESS CARD — NEW DESIGN ===== */
+
+.home-progress-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  flex: 1;
+  padding: 4px 0;
+}
+
+/* Кольцо прогресса */
+.home-progress-ring {
+  --progress: 0%;
+
+  width: 142px;
+  height: 142px;
+  flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 50%;
+  background: conic-gradient(
+    from -90deg,
+    #8054F6 var(--progress),
+    #DED5F5 var(--progress)
+  );
+
+  box-shadow:
+    0 4px 14px rgba(112, 69, 232, 0.18),
+    inset 0 1px 3px rgba(255, 255, 255, 0.45);
+}
+
+.home-progress-ring-inner {
+  width: 116px;
+  height: 116px;
+  border-radius: 50%;
+  gap: 7px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  background: #FAF8FF;
+}
+
+.home-progress-ring-inner strong {
+  font-family: 'Nunito', sans-serif;
+  font-size: 29px;
+  font-weight: 900;
+  line-height: 1;
+  color: #7045E8;
+}
+
+.home-progress-ring-inner span {
+  margin-top: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #81769F;
+}
+
+.home-progress-center-star {
+  width: 55px;
+  height: 55px;
+  object-fit: contain;
+}
+
+.home-progress-rank {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  text-align: center;
+}
+
+.home-progress-rank > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.home-progress-rank img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}
+
+.home-progress-rank strong {
+  font-family: 'Nunito', sans-serif;
+  font-size: 15px;
+  font-weight: 900;
+  color: #352477;
+}
+
+.home-progress-rank span {
+  font-size: 12px;
+  font-weight: 700;
+  color: #81769F;
+}
+
+.home-progress-message {
+  margin: 12px 0 0;
+  padding-top: 12px;
+
+  border-top: 1px solid #D6C8FF;
+
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.5;
+  font-weight: 700;
+  color: #81769F;
+}
+
+/* Объёмная шкала кругового прогресса */
+[data-theme="dark"] .home-progress-ring {
+  background: conic-gradient(
+    from -90deg,
+    #B39AFF var(--progress),
+    #514579 var(--progress)
+  );
+
+  box-shadow:
+    0 0 10px rgba(157, 125, 255, 0.3),
+    0 3px 9px rgba(5, 3, 30, 0.4),
+    inset 0 1px 2px rgba(255, 255, 255, 0.35);
+}
+
+[data-theme="dark"] .home-progress-ring-inner strong {
+  color: #BBA5FF;
+}
+
+[data-theme="dark"] .home-progress-ring-inner span {
+  color: #B9ACD9;
+}
+
+[data-theme="dark"] .home-progress-rank strong {
+  color: #E9E2FF;
+}
+
+[data-theme="dark"] .home-progress-rank span {
+  color: #B9ACD9;
+}
+
+[data-theme="dark"] .home-progress-message {
+  color: #B9ACD9;
+  border-color: #40365F;
+}
+
+/* Заголовок карточки прогресса */
+
+.home-progress h2.home-progress-title img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+/* Тёмная тема */
+
+[data-theme="dark"] .home-progress h2.home-progress-title {
+  color: #C4AEFF !important;
+}
+
+.home-progress h2.home-progress-title {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+
+  width: 100%;
+  box-sizing: border-box;
+  padding-left: 5px;
+  margin: 0 0 18px;
+
+  font-size: 23px;
+  font-weight: 700;
+  text-align: left;
+  color: #8B65F5 !important;
 }

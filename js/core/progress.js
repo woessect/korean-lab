@@ -1,6 +1,7 @@
 // ============ PROGRESS ============
 const STORAGE_KEY = 'korean-progress-v1';
 const DEFAULT = {
+  lastOpenedSection: 'alphabet',
   wordsLearned: [], lessonsCompleted: [], exercisesCompleted: [], customWords: [], customPacks: [], packsStudied: [], alphabetProgress: {}, alphabetDrawingProgress: {}, knownAlphabetLetters: [], alphabetLessonNumber: 0,
   settings: { showRomaja: true, speechVoice: 'ko-KR-SunHiNeural', speechRate: 0.8, syllablePause: 150 },
   stats: { sessions: 0, scoreSum: 0, bestScore: 0, bestStreak: 0, streak: 0, correctAnswerStreak: 0, totalXP: 0, lastDate: null, lastWeekStart: null, week: [false, false, false, false, false, false, false], modes: {} }
@@ -11,6 +12,10 @@ function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     const parsed = raw ? JSON.parse(raw) : {};
     const st = { ...DEFAULT, ...parsed };
+
+    st.lastOpenedSection =
+    parsed.lastOpenedSection || DEFAULT.lastOpenedSection;
+
     st.settings = { ...DEFAULT.settings, ...(parsed.settings || {}) };
     if (Number(st.settings.syllablePause) > 300 || Number(st.settings.syllablePause) < 0 || st.settings.syllablePause === undefined) {
       st.settings.syllablePause = 150;
@@ -39,6 +44,18 @@ function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 
 const Progress = {
   get: () => state,
+
+  // Последний открытый учебный раздел
+getLastOpenedSection() {
+  return state.lastOpenedSection || 'alphabet';
+},
+
+setLastOpenedSection(section) {
+  if (!section) return;
+
+  state.lastOpenedSection = section;
+  saveState();
+},
 
   // Серия правильных ответов
 getCorrectAnswerStreak() {

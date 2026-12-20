@@ -90,6 +90,8 @@ function renderAlphabetOverview() {
 function viewAlphabetPage() {
   const app = document.getElementById('app');
 
+    Progress.setLastOpenedSection('alphabet');
+
   app.innerHTML = `
     <div class="card">
       <h1>Давайте изучать хангыль! 🔤</h1>

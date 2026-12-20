@@ -89,7 +89,8 @@ function initLoaderImages() {
   // Ждём загрузки Nunito
   const fontPromises = [
     document.fonts.load('900 38px "Nunito"'),
-    document.fonts.load('700 21px "Nunito"')
+    document.fonts.load('700 21px "Nunito"'),
+    document.fonts.load('400 29px "Hi Melody"')
   ];
 
   Promise.all([

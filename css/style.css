@@ -197,9 +197,8 @@ a { color: inherit; text-decoration: none; }
 /* Волшебная полоса загрузки */
 .loader-bar {
   position: relative;
-
-  width: 420px;
-  max-width: 80vw;
+  width: 380px;
+  max-width: 76vw;
   height: 17px;
 
   border-radius: 30px;
@@ -208,14 +207,29 @@ a { color: inherit; text-decoration: none; }
   background: linear-gradient(
     180deg,
     #FFFFFF,
-    #E8E2F8
+    #F0EAFB
   );
 
-  border: 1.5px solid rgba(126, 91, 190, 0.45);
+  /* Одинаковая обводка для обеих тем */
+  border: 1.5px solid #8061B5;
 
   box-shadow:
     inset 0 2px 4px rgba(100, 75, 150, 0.18),
     0 2px 8px rgba(30, 15, 80, 0.12);
+
+  box-sizing: border-box;
+}
+
+/* Тёмная тема */
+[data-theme="dark"] .loader-bar {
+  width: 380px;
+  max-width: 76vw;
+
+  background: linear-gradient(
+    180deg,
+    #DED6ED,
+    #C9BDDF
+  );
 }
 
 /* Сиреневое заполнение */
@@ -277,6 +291,21 @@ a { color: inherit; text-decoration: none; }
   font-synthesis: none;
 }
 
+.loader-sub span {
+  font-family: 'Hi Melody', sans-serif;
+  font-weight: 400;
+  font-size: 29px;
+  line-height: 1.2;
+  font-synthesis: none;
+  -webkit-text-stroke: 0.7px currentColor;
+  text-shadow: none;
+}
+
+[data-theme="light"] .loader-sub span {
+  -webkit-text-stroke: 1px #7058B5 !important;
+  text-shadow: none !important;
+}
+
 .loader-paw {
   width: 25px;
   height: 25px;
@@ -292,7 +321,7 @@ a { color: inherit; text-decoration: none; }
 }
 
 [data-theme="light"] .loader-sub {
-  color: #7058B5;
+  color: #49358F;
   text-shadow: 0 1px 5px rgba(255, 255, 255, 0.8);
 }
 

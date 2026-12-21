@@ -875,15 +875,15 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
 .right-rail { display: flex; flex-direction: column; gap: 16px; position: sticky; top: 20px; grid-column: 3; }
 .sidebar { position: fixed; left: 0; align-self: start; top: 0; height: 100vh; z-index: 100; width: 215px; min-height: 100vh; box-sizing: border-box; border-radius: 0 !important; border-right: 1px solid var(--border); margin: 0; padding: 22px 16px; display: flex; flex-direction: column; background: radial-gradient(
       ellipse 250px 300px at 18% 72%,
-      rgba(151, 139, 255, 0.75) 0%,
-      rgba(126, 158, 255, 0.35) 45%,
+      rgba(91, 77, 190, 0.22) 0%,
+      rgba(65, 55, 145, 0.10) 45%,
       transparent 100%
     ),
     linear-gradient(
       180deg,
-      #37357F 0%,
-      #3B3988 50%,
-      #403D91 100%
+      #211269 0%,
+      #1D105C 50%,
+      #171047 100%
     ); color: #FFFFFF; border: none; }
 .brand-logo { display: block; width: 100%; max-width: 195px; height: 130px; object-fit: contain; }
 .sidebar-byeori { position: relative; width: 100%; height: 190px; margin-top: 10px; display: flex; align-items: flex-end; justify-content: center; overflow: visible; }

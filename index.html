@@ -1,194 +1,117 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-
-  <!-- Google Fonts: Nunito -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <!-- Nunito -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
-<link
-  href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap"
-  rel="stylesheet"
->
-
-<link
-  href="https://fonts.googleapis.com/css2?family=Hi+Melody&display=swap"
-  rel="stylesheet"
->
-
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@700;800;900&display=swap" rel="stylesheet">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Hi+Melody&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@700;800;900&display=swap" rel="stylesheet">
   <title>한국어 — Korean Lab</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
-<!-- ===== LOADER ===== -->
+<!-- LOADER -->
 <div id="loader" class="loader-overlay">
-
-  <!-- Фон -->
-  <img
-    class="loader-bg-image"
-    alt=""
-  >
-
-  <!-- Центральная композиция -->
+  <img class="loader-bg-image" alt="">
   <div class="loader-center">
-
-    <!-- Пёри -->
-    <img
-      class="loader-byeori"
-      alt=""
-    >
-
-    <!-- Заголовок, полоса и подпись -->
+    <img class="loader-byeori" alt="">
     <div class="loader-content">
-
-      <div class="loader-title">
-        Загружаем Korean Lab
-      </div>
-
-      <div class="loader-bar">
-        <div class="loader-fill"></div>
-      </div>
-
+      <div class="loader-title">Загружаем...</div>
+      <div class="loader-bar"><div class="loader-fill"></div></div>
       <div class="loader-sub">
-  <img
-    class="loader-paw"
-    alt=""
-  >
-  <span>잠시만 기다려 주세요</span>
+        <img class="loader-paw" alt="">
+        <span>잠시만 기다려 주세요</span>
+      </div>
+    </div>
+  </div>
 </div>
 
+<!-- APP -->
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <img src="images/korean-lab-logo.png" class="brand-logo" alt="Korean Lab">
     </div>
 
-  </div>
+    <nav class="side-nav">
+      <a href="#/" data-route="/">
+        <img src="images/icon-home.png" class="nav-icon" alt="">
+        <span>Главная</span>
+      </a>
+      <a href="#/course" data-route="/course">
+        <img src="images/icon-lessons.png" class="nav-icon" alt="">
+        <span>Уроки</span>
+      </a>
+      <a href="#/practice" data-route="/practice">
+        <img src="images/icon-practice.png" class="nav-icon" alt="">
+        <span>Тренажёры</span>
+      </a>
+      <a href="#/progress" data-route="/progress">
+        <img src="images/icon-achievements.png" class="nav-icon" alt="">
+        <span>Достижения</span>
+      </a>
+      <a href="#/progress" data-route="/progress">
+        <img src="images/icon-stats.png" class="nav-icon" alt="">
+        <span>Статистика</span>
+      </a>
+      <a href="#/settings" data-route="/settings">
+        <img src="images/icon-settings.png" class="nav-icon" alt="">
+        <span>Настройки</span>
+      </a>
+    </nav>
 
+    <div class="sidebar-footer">
+      <div class="sidebar-byeori">
+        <img src="images/byeori-cloud.png" class="sidebar-byeori-cloud sidebar-byeori-cloud-dark" alt="">
+        <img src="images/byeori-sleeping.png" class="sidebar-byeori-character" alt="Спящий 별이">
+      </div>
+    </div>
+  </aside>
+
+  <main id="app" class="main-content"></main>
+  <aside class="right-rail" id="right-rail"></aside>
 </div>
 
-  <div class="app-shell">
-    <aside class="sidebar">
-      <div class="brand">
-  <img
-    src="images/korean-lab-logo.png"
-    class="brand-logo"
-    alt="Korean Lab"
-  >
-</div>
+<!-- УЧЕБНЫЕ ДАННЫЕ -->
+<script src="data/curriculum.js"></script>
+<script src="data/vocabulary.js"></script>
 
-      <nav class="side-nav">
+<!-- ОСНОВНЫЕ МОДУЛИ -->
+<script src="js/core/progress.js"></script>
+<script src="js/core/helpers.js"></script>
+<script src="js/core/speech.js"></script>
+<script src="js/core/layout.js"></script>
+<script src="js/core/theme.js"></script>
 
-  <a href="#/" data-route="/">
-    <img src="images/icon-home.png" class="nav-icon" alt="">
-    <span>Главная</span>
-  </a>
+<script src="js/pages/alphabet.js"></script>
+<script src="js/alphabet/strokes.js"></script>
+<script src="js/alphabet/engine.js"></script>
+<script src="js/pages/stats.js"></script>
+<script src="js/pages/additional.js"></script>
+<script src="js/pages/home.js"></script>
+<script src="js/pages/course.js"></script>
+<script src="js/pages/lesson.js"></script>
+<script src="js/pages/grammar.js"></script>
+<script src="js/pages/dictionary.js"></script>
+<script src="js/pages/speech-settings.js"></script>
+<script src="js/pages/progress.js"></script>
 
-  <a href="#/course" data-route="/course">
-    <img src="images/icon-lessons.png" class="nav-icon" alt="">
-    <span>Уроки</span>
-  </a>
+<!-- ПРАКТИКА -->
+<script src="js/practice/questions.js"></script>
+<script src="js/practice/keyboard.js"></script>
+<script src="js/practice/quiz.js"></script>
+<script src="js/practice/study.js"></script>
+<script src="js/practice/games.js"></script>
+<script src="js/practice/main.js"></script>
 
-  <a href="#/practice" data-route="/practice">
-    <img src="images/icon-practice.png" class="nav-icon" alt="">
-    <span>Тренажёры</span>
-  </a>
+<!-- НАСТРОЙКИ И ЗАПУСК -->
+<script src="js/settings.js"></script>
+<script src="js/app.js"></script>
 
-  <a href="#/progress" data-route="/progress">
-    <img src="images/icon-achievements.png" class="nav-icon" alt="">
-    <span>Достижения</span>
-  </a>
-
-  <a href="#/progress" data-route="/progress">
-    <img src="images/icon-stats.png" class="nav-icon" alt="">
-    <span>Статистика</span>
-  </a>
-
-  <a href="#/settings" data-route="/settings">
-    <img src="images/icon-settings.png" class="nav-icon" alt="">
-    <span>Настройки</span>
-  </a>
-
-</nav>
-
-      <div class="sidebar-footer">
-  <div class="sidebar-byeori">
-
-    <!-- Облачко для тёмной темы -->
-    <img
-      src="images/byeori-cloud.png"
-      class="sidebar-byeori-cloud sidebar-byeori-cloud-dark"
-      alt=""
-    >
-
-    <!-- Облачко для светлой темы -->
-    <img
-      src="images/byeori-cloud-light.png"
-      class="sidebar-byeori-cloud sidebar-byeori-cloud-light"
-      alt=""
-    >
-
-    <img
-      src="images/byeori-sleeping.png"
-      class="sidebar-byeori-character"
-      alt="Спящий 별이"
-    >
-
-  </div>
-</div>
-    </aside>
-
-    <main id="app" class="main-content"></main>
-
-    <aside class="right-rail" id="right-rail"></aside>
-  </div>
-
-  <!-- Учебные данные -->
-  <script src="data/curriculum.js"></script>
-  <script src="data/vocabulary.js"></script>
-
-  <!-- Основные модули -->
-  <script src="js/core/progress.js"></script>
-  <script src="js/core/helpers.js"></script>
-  <script src="js/core/speech.js"></script>
-  <script src="js/core/layout.js"></script>
-  <script src="js/core/theme.js"></script>
-  <script src="js/pages/alphabet.js"></script>
-  <script src="js/alphabet/strokes.js"></script>
-  <script src="js/alphabet/engine.js"></script>
-  <script src="js/pages/stats.js"></script>
-  <script src="js/pages/additional.js"></script>
-  <script src="js/pages/home.js"></script>
-  <script src="js/pages/course.js"></script>
-  <script src="js/pages/lesson.js"></script>
-  <script src="js/pages/grammar.js"></script>
-  <script src="js/pages/dictionary.js"></script>
-  <script src="js/pages/speech-settings.js"></script>
-  <script src="js/pages/progress.js"></script>
-
-  <!-- Модули практики -->
-  <script src="js/practice/questions.js"></script>
-  <script src="js/practice/keyboard.js"></script>
-  <script src="js/practice/quiz.js"></script>
-  <script src="js/practice/study.js"></script>
-  <script src="js/practice/games.js"></script>
-  <script src="js/practice/main.js"></script>
-
-  <!-- Настройки -->
-  <script src="js/settings.js"></script>
-
-  <!-- Главный файл приложения -->
-  <script src="js/app.js"></script>
-
-  <!-- Мобильная нижняя навигация -->
+<!-- МОБИЛЬНАЯ НАВИГАЦИЯ -->
 <nav class="mobile-bottom-nav" id="mobile-bottom-nav">
   <a href="#/course" data-mroute="/course">
     <span class="mb-icon">📖</span>
@@ -208,17 +131,13 @@
   </a>
 </nav>
 
+<!-- ЗАЩИТА ИЗОБРАЖЕНИЙ -->
 <script>
-document.addEventListener('contextmenu', function (event) {
-  if (event.target.closest('img')) {
-    event.preventDefault();
-  }
+document.addEventListener('contextmenu', event => {
+  if (event.target.closest('img')) event.preventDefault();
 });
-
-document.addEventListener('dragstart', function (event) {
-  if (event.target.closest('img')) {
-    event.preventDefault();
-  }
+document.addEventListener('dragstart', event => {
+  if (event.target.closest('img')) event.preventDefault();
 });
 </script>
 

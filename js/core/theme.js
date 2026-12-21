@@ -1,43 +1,28 @@
 // ============ THEME, SETTINGS & LOADER ============
+
 function toggleRomaja() {
   const st = Progress.get();
   st.settings.showRomaja = !(st.settings.showRomaja !== false);
-  saveState(); updateSettingsUI(); route();
+  saveState();
+  updateSettingsUI();
+  route();
 }
 
 function updateSettingsUI() {
   const rBtn = document.getElementById('romaja-toggle');
-  if (rBtn) rBtn.textContent = showRomaja() ? '🔤 Транскрипция: Вкл' : '🔤 Транскрипция: Выкл';
+
+  if (rBtn) {
+    rBtn.textContent = showRomaja()
+      ? '🔤 Транскрипция: Вкл'
+      : '🔤 Транскрипция: Выкл';
+  }
 }
 
+// ===== THEME =====
 function initTheme() {
-  const saved = localStorage.getItem('korean-theme') || 'dark';
-
-  document.documentElement.setAttribute('data-theme', saved);
-
-  const btn = document.getElementById('theme-toggle');
-
-  const updateLabel = (theme) => {
-    if (btn) {
-      btn.textContent = theme === 'dark'
-        ? '☀️ Светлая тема'
-        : '🌙 Тёмная тема';
-    }
-  };
-
-  updateLabel(saved);
-
-  if (btn) {
-    btn.onclick = () => {
-      const current = document.documentElement.getAttribute('data-theme');
-      const next = current === 'dark' ? 'light' : 'dark';
-
-      document.documentElement.setAttribute('data-theme', next);
-      localStorage.setItem('korean-theme', next);
-
-      updateLabel(next);
-    };
-  }
+  // Всегда используем только тёмную тему
+  document.documentElement.setAttribute('data-theme', 'dark');
+  localStorage.removeItem('korean-theme');
 
   const rBtn = document.getElementById('romaja-toggle');
   if (rBtn) rBtn.onclick = () => toggleRomaja();
@@ -50,7 +35,7 @@ function initLoaderImages() {
   const loader = document.getElementById('loader');
   if (!loader) return;
 
-  const theme = localStorage.getItem('korean-theme') || 'dark';
+  const theme = 'dark';
   const isMobile = window.matchMedia('(max-width: 768px)').matches;
 
   const background = loader.querySelector('.loader-bg-image');
@@ -70,23 +55,31 @@ function initLoaderImages() {
   }
 
   if (paw) {
-    paw.src = theme === 'dark' ? 'images/loader-paw-pink.png' : 'images/loader-paw-purple.png';
+    paw.src = 'images/loader-paw-pink.png';
     images.push(paw);
   }
 
   // Ждём загрузки изображений
   const imagePromises = images.map(img => {
-    if (img.complete && img.naturalWidth > 0) {
-      return Promise.resolve();
-    }
+  if (img.complete && img.naturalWidth > 0) {
+    img.style.visibility = 'visible';
+    return Promise.resolve();
+  }
 
-    return new Promise(resolve => {
-      img.onload = resolve;
-      img.onerror = resolve;
-    });
+  return new Promise(resolve => {
+    img.onload = () => {
+      img.style.visibility = 'visible';
+      resolve();
+    };
+
+    img.onerror = () => {
+      img.style.visibility = 'hidden';
+      resolve();
+    };
   });
+});
 
-  // Ждём загрузки Nunito
+  // Ждём загрузки шрифтов
   const fontPromises = [
     document.fonts.load('900 38px "Nunito"'),
     document.fonts.load('700 21px "Nunito"'),

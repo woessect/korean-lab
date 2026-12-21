@@ -211,11 +211,12 @@ a { color: inherit; text-decoration: none; }
   );
 
   /* Одинаковая обводка для обеих тем */
-  border: 1.5px solid #8061B5;
+  border: 2.5px solid #62568F;
 
   box-shadow:
     inset 0 2px 4px rgba(100, 75, 150, 0.18),
-    0 2px 8px rgba(30, 15, 80, 0.12);
+    0 2px 8px rgba(30, 15, 80, 0.18),
+    0 0 5px rgba(128, 97, 181, 0.2);
 
   box-sizing: border-box;
 }
@@ -383,7 +384,7 @@ a { color: inherit; text-decoration: none; }
 /* ===== SHELL ===== */
 .app-shell {
   display: grid;
-  grid-template-columns: 215px 1fr 290px;
+  grid-template-columns: 215px minmax(0, 1fr) 290px;
   grid-template-rows: auto auto;
   gap: 0;
 
@@ -395,23 +396,11 @@ a { color: inherit; text-decoration: none; }
   padding: 0;
 
   align-items: start;
+  box-sizing: border-box;
 }
 
-.sidebar {
-  min-height: 100vh;
-  height: 100vh;
-  border-radius: 0 !important;
-  border: none;
-  border-right: 1px solid var(--border);
-  margin: 0;
-  align-self: stretch;
-
-  padding: 22px 16px;
-  display: flex;
-  flex-direction: column;
-
-  background: #51439B;
-  color: #FFFFFF;
+.main-content {
+  min-width: 0;
 }
 
 .brand-badge {
@@ -811,8 +800,14 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
   .app-shell { grid-template-columns: 230px 1fr; }
   .right-rail { display: none; }
 }
+
 @media (max-width: 760px) {
-  .app-shell { grid-template-columns: 1fr; padding: 12px; }
+  .app-shell {
+    display: block;
+    padding: 14px 14px 0;
+    max-width: 100%;
+  }
+
   .sidebar { position: static; }
   .side-nav { flex-direction: row; overflow-x: auto; gap: 6px; }
   .side-nav a { white-space: nowrap; font-size: 0.85rem; padding: 8px 10px; }
@@ -894,12 +889,6 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
   .sidebar,
   .right-rail {
     display: none !important;
-  }
-
-  .app-shell {
-    display: block;
-    padding: 14px 14px 0;
-    max-width: 100%;
   }
 
   .main-content {
@@ -2764,15 +2753,6 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
   color: var(--text-muted);
 }
 
-/* Разделы */
-.home-sections {
-  margin-bottom: 36px;
-}
-
-.home-section-heading {
-  margin-bottom: 18px;
-}
-
 .home-section-heading h2,
 .home-word-section h2 {
   font-size: 24px;
@@ -2783,48 +2763,6 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
-}
-
-.home-section-card {
-  position: relative;
-  min-height: 150px;
-  padding: 22px;
-  border-radius: 20px;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  text-decoration: none;
-  color: var(--text);
-  transition: transform .2s ease, border-color .2s ease;
-}
-
-.home-section-card:hover {
-  transform: translateY(-3px);
-  border-color: var(--accent);
-}
-
-.home-card-number {
-  font-size: 12px;
-  font-weight: 800;
-  color: var(--text-muted);
-}
-
-.home-section-card h3 {
-  font-size: 19px;
-  margin: 18px 0 6px;
-}
-
-.home-section-card p {
-  font-size: 13px;
-  color: var(--text-muted);
-  margin: 0;
-  line-height: 1.5;
-}
-
-.home-card-arrow {
-  position: absolute;
-  right: 20px;
-  top: 20px;
-  font-size: 20px;
 }
 
 /* Слово дня */
@@ -3319,29 +3257,11 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
   text-align: center;
 }
 
-/* Учебные разделы */
+/* ===== УЧЕБНЫЕ РАЗДЕЛЫ ===== */
 .home-sections {
-  width: 100%;
-  margin-bottom: 32px;
-  margin-top: -30px;
-}
-
-.home-section-card {
-  min-width: 0;
-  min-height: 150px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-}
-
-/* Музыкальная карточка */
-.home-music {
-  width: 100%;
-  display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  gap: 24px;
-  align-items: center;
+  width: calc(100% - 64px);
+  margin: -30px 32px 32px;
+  box-sizing: border-box;
 }
 
 .home-music-byeori {
@@ -3700,65 +3620,191 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
 
 /* Учебные разделы */
 .home-section-heading {
-  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: 16px;
 }
 
 .home-section-heading h2 {
-  font-size: 25px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin: 0;
-  color: #352477;
+  font-size: 23px;
+  font-weight: 900;
+  transform: translate(24px, 8px);
+}
+
+.home-section-heading h2 img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+
+.home-section-all {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 800;
+
+  -webkit-text-stroke: 1px #8056D6;
+text-shadow: 0 0 2px rgba(128, 86, 214, 0.4);
+
+  cursor: pointer;
+  transform: translate(-20px, 8px);
+}
+
+.home-section-all img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  transform: translate(-4px, 2px);
+}
+
+/* Сетка учебных разделов */
+.home-section-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
 }
 
 /* Карточки учебных разделов */
 .home-section-card {
+  position: relative;
   min-width: 0;
-  min-height: 150px;
-  padding: 18px;
+  min-height: 190px;
+  padding: 18px 12px;
+  box-sizing: border-box;
 
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  text-align: center;
+  gap: 12px;
 
-  background: linear-gradient(145deg, #FAF8FF, #F1EAFF);
-  border: 1px solid #D9CEFF;
+  background: linear-gradient(
+    145deg,
+    #E5DCFF 0%,
+    #CDBAFF 55%,
+    #B9C9FF 100%
+  );
+
+  border: 1.5px solid #B9A5F0;
   border-radius: 24px;
 
-  box-shadow: 0 6px 18px rgba(182, 161, 240, 0.16);
+  box-shadow:
+    inset 0 2px 4px rgba(255,255,255,0.65),
+    0 7px 18px rgba(112,69,232,0.16);
 
   color: #352477;
-  font-size: 16px;
-  font-weight: 800;
   text-decoration: none;
+  text-align: center;
 
   transition:
     transform .2s ease,
-    border-color .2s ease,
-    box-shadow .2s ease;
+    box-shadow .2s ease,
+    border-color .2s ease;
+}
+
+/* Тёмная тема */
+[data-theme="dark"] .home-section-card {
+  background:
+  linear-gradient(
+    145deg,
+    rgba(125, 100, 205, 0.11) 0%,
+    transparent 42%,
+    rgba(75, 55, 150, 0.08) 100%
+  ),
+  linear-gradient(
+    145deg,
+    #2E205F 0%,
+    #251A50 55%,
+    #1D163F 100%
+  );
+
+  border: 1.5px solid rgba(177, 151, 255, 0.65);
+
+  box-shadow:
+    inset 0 2px 6px rgba(230, 216, 255, 0.22),
+    inset 0 -5px 12px rgba(15, 8, 48, 0.28),
+    0 7px 18px rgba(8, 5, 35, 0.3);
+
+  color: #F4EEFF;
 }
 
 .home-section-card:hover {
-  transform: translateY(-5px);
-  border-color: #A78BFA;
-  box-shadow: 0 10px 24px rgba(128, 84, 232, 0.2);
+  transform: translateY(-4px);
+  border-color: #9474E8;
+  box-shadow:
+    inset 0 2px 4px rgba(255,255,255,0.7),
+    0 11px 24px rgba(112,69,232,0.24);
 }
 
-/* Карточки в тёмной теме */
-[data-theme="dark"] .home-section-card {
-  background: linear-gradient(145deg, #292247, #211C3D);
-  border-color: #493C70;
-  color: #E9E2FF;
+/* Место для иллюстрации */
+.home-section-image {
+  width: 100%;
+  height: 105px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.home-section-image img {
+  width: 100%;
+  height: 100%;
+  max-width: 125px;
+  max-height: 105px;
+  object-fit: contain;
+}
+
+.home-card-number {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+/* Название раздела */
+.home-section-card h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1.3;
+  color: inherit;
+}
+
+.home-section-card p {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin: 0;
+  line-height: 1.5;
 }
 
 [data-theme="dark"] .home-section-card:hover {
-  border-color: #A78BFA;
-  box-shadow: 0 10px 24px rgba(128, 84, 232, 0.22);
+  border-color: rgba(200, 180, 255, 0.85);
+
+  box-shadow:
+    inset 0 2px 7px rgba(230, 216, 255, 0.26),
+    inset 0 -5px 12px rgba(15, 8, 48, 0.3),
+    0 11px 24px rgba(8, 5, 35, 0.4);
 }
 
-/* Музыкальная карточка */
+/* ===== МУЗЫКАЛЬНАЯ КАРТОЧКА ===== */
 .home-music {
+  width: 100%;
   min-height: 190px;
   padding: 24px;
+  box-sizing: border-box;
+
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+
   border-radius: 24px;
   background: linear-gradient(120deg, #E5DCFF, #DCEEFF);
   border: 1px solid #D6C8FF;
@@ -3796,17 +3842,6 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
 /* =================================
    SIDEBAR — KOREAN LAB
 ================================= */
-
-.sidebar {
-  min-height: calc(100vh - 40px);
-  border-radius: 24px;
-  padding: 22px 16px;
-  display: flex;
-  flex-direction: column;
-  background: #51439B;
-  color: #FFFFFF;
-}
-
 /* Логотип */
 .brand {
   display: flex;
@@ -3929,21 +3964,62 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
   padding: 12px;
 }
 
-/* Музыкальная карточка под разделами обучения */
-.home-music {
-  display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  align-items: center;
-  gap: 24px;
-}
-
 @media (min-width: 769px) {
   .mobile-bottom-nav {
     display: none !important;
   }
 }
 
-/* Боковая панель в тёмной теме */
+/* ===== ЛЕВАЯ БОКОВАЯ ПАНЕЛЬ ===== */
+.sidebar {
+  position: fixed;
+  left: 0;
+  align-self: start;
+  top: 0;
+  height: 100vh;
+  z-index: 100;
+
+  width: 215px;
+  min-height: 100vh;
+  box-sizing: border-box;
+
+  border-radius: 0 !important;
+  border: none;
+  border-right: 1px solid var(--border);
+
+  margin: 0;
+  padding: 22px 16px;
+
+  display: flex;
+  flex-direction: column;
+
+  background:
+    radial-gradient(
+      ellipse 250px 300px at 18% 72%,
+      rgba(151, 139, 255, 0.75) 0%,
+      rgba(126, 158, 255, 0.35) 45%,
+      transparent 100%
+    ),
+    linear-gradient(
+      180deg,
+      #37357F 0%,
+      #3B3988 50%,
+      #403D91 100%
+    );
+
+  color: #FFFFFF;
+}
+
+.main-content {
+  grid-column: 2;
+  min-width: 0;
+}
+
+.right-rail {
+  grid-column: 3;
+}
+
+/* Левая панель — тёмная тема */
 [data-theme="dark"] .sidebar {
   background:
     radial-gradient(
@@ -3958,12 +4034,28 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
       #151044 55%,
       #19134D 100%
     );
+
   border: none;
 }
 
+/* Левая панель — светлая тема */
 .sidebar {
-  position: relative;
-  z-index: 2;
+  background:
+    radial-gradient(
+      ellipse 250px 300px at 18% 72%,
+      rgba(151, 139, 255, 0.75) 0%,
+      rgba(126, 158, 255, 0.35) 45%,
+      transparent 100%
+    ),
+    linear-gradient(
+      180deg,
+      #37357F 0%,
+      #3B3988 50%,
+      #403D91 100%
+    );
+
+  color: #FFFFFF;
+  border: none;
 }
 
 .brand-logo {
@@ -4017,26 +4109,6 @@ img {
   -webkit-user-select: none;
   user-select: none;
   pointer-events: auto;
-}
-
-/* Левая панель — светлая тема */
-.sidebar {
-  background:
-    radial-gradient(
-      ellipse 250px 300px at 18% 72%,
-      rgba(151, 139, 255, 0.75) 0%,
-      rgba(126, 158, 255, 0.35) 45%,
-      transparent 100%
-    ),
-    linear-gradient(
-      180deg,
-      #37357F 0%,
-      #3B3988 50%,
-      #403D91 100%
-    );
-
-  color: #FFFFFF;
-  border: none;
 }
 
 /* Переключение облачка Пёри между темами */
@@ -4546,4 +4618,30 @@ mask-image: linear-gradient(
 
 [data-theme="dark"] .home-cloud-back-dark {
   display: block;
+}
+
+/* ===== ОБЩАЯ НИЖНЯЯ ПОДЛОЖКА ===== */
+.home-lower-area {
+  position: relative;
+  z-index: 0;
+}
+
+.home-lower-area::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  bottom: -30px;
+  left: -16px;
+  width: calc(100% + 306px);
+
+  border-radius: 0;
+  pointer-events: none;
+  background:
+  radial-gradient(
+    ellipse 180px 260px at 0% 20%,
+    rgba(100, 75, 170, 0.12),
+    transparent 100%
+  ),
+  rgba(12, 8, 35, 0.28);
 }

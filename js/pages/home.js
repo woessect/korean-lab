@@ -136,47 +136,81 @@ function viewHome() {
 
 
     <!-- Учебные разделы -->
+    <div class="home-lower-area">
     <section class="home-sections">
 
       <div class="home-section-heading">
-      <h2>Разделы обучения</h2>
+  <h2>
+    <img src="images/icon-section-star.png" alt="">
+    <span>Разделы обучения</span>
+  </h2>
+
+  <span class="home-section-all">
+  Все разделы
+  <img src="images/icon-arrow-right.png" alt="">
+</span>
+</div>
+
+
+  <div class="home-section-grid">
+
+  <a href="#/course" class="home-section-card">
+    <div class="home-section-image">
+      <img src="images/icon-section-beginner.png" alt="">
     </div>
+    <h3>Корейский с нуля</h3>
+  </a>
 
-      <div class="home-section-grid">
+  <a href="#/alphabet" class="home-section-card">
+    <div class="home-section-image">
+      <img src="images/icon-section-alphabet.png" alt="">
+    </div>
+    <h3>Алфавит</h3>
+  </a>
 
-        <a href="#/course" class="home-section-card">
-          Корейский с нуля
-        </a>
+  <a href="#/grammar" class="home-section-card">
+    <div class="home-section-image">
+      <img src="images/icon-section-grammar.png" alt="">
+    </div>
+    <h3>Грамматика</h3>
+  </a>
 
-        <a href="#/alphabet" class="home-section-card">
-          Алфавит
-        </a>
+  <a href="#/dictionary" class="home-section-card">
+    <div class="home-section-image">
+      <img src="images/icon-section-vocabulary.png" alt="">
+    </div>
+    <h3>Словарь</h3>
+  </a>
 
-        <a href="#/grammar" class="home-section-card">
-          Грамматика
-        </a>
+  <a href="#/practice" class="home-section-card">
+    <div class="home-section-image">
+      <img src="images/icon-section-practice.png" alt="">
+    </div>
+    <h3>Практика</h3>
+  </a>
 
-        <a href="#/dictionary" class="home-section-card">
-          Словарь
-        </a>
+  <a href="#/practice" class="home-section-card">
+    <div class="home-section-image">
+      <img src="images/icon-section-listening.png" alt="">
+    </div>
+    <h3>Аудирование</h3>
+  </a>
 
-        <a href="#/practice" class="home-section-card">
-          Практика
-        </a>
+  <a href="#/progress" class="home-section-card">
+    <div class="home-section-image">
+      <img src="images/icon-section-statistics.png" alt="">
+    </div>
+    <h3>Статистика</h3>
+  </a>
 
-        <a href="#/practice" class="home-section-card">
-          Аудирование
-        </a>
+  <a href="#/progress" class="home-section-card">
+    <div class="home-section-image">
+      <img src="images/icon-section-achievements.png" alt="">
+    </div>
+    <h3>Достижения</h3>
+  </a>
 
-        <a href="#/progress" class="home-section-card">
-          Статистика
-        </a>
-
-        <a href="#/progress" class="home-section-card">
-          Достижения
-        </a>
-
-      </div>
+</div>
 
     </section>
 
@@ -194,6 +228,8 @@ function viewHome() {
       </div>
 
     </section>
+
+  </div>
 
   `;
 

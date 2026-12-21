@@ -3836,10 +3836,14 @@ text-shadow: 0 0 2px rgba(128, 86, 214, 0.4);
 }
 
 .home-music-quote h2 {
-  color: #352477;
-  font-size: 21px;
+  font-family: 'Nunito', sans-serif;
+  font-size: 23px;
+  font-weight: 900;
+  text-align: center;
+  transform: rotate(-3deg);
   line-height: 1.4;
   margin: 0 0 10px;
+  color: #FFFFFF;
 }
 
 .home-music-quote p {

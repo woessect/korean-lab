@@ -77,24 +77,67 @@ if (isHomePage) {
 </section>
 
 
-    <!-- Сегодняшние задания -->
-    <section class="home-today">
+<!-- Сегодняшние задания -->
+<section class="home-today">
 
-      <h2>Сегодняшние задания</h2>
+  <h2 class="home-today-heading">
+  <img src="images/icon-today-tasks.png" alt="">
+  <span>Сегодняшние задания</span>
+</h2>
 
-      <div class="home-today-grid">
+  <div class="home-today-grid">
 
-        <div class="home-today-card">
-          Задание 1
-        </div>
-
-        <div class="home-today-card">
-          Задание 2
-        </div>
-
+    <div class="home-today-card">
+      <div class="home-today-icon">
+        <img src="images/icon-section-alphabet.png" alt="">
       </div>
 
-    </section>
+      <div class="home-today-info">
+        <h3>Алфавитный тренажёр</h3>
+        <span>◷ 5 минут</span>
+      </div>
+
+      <a href="#/alphabet" class="home-today-button">
+        <img src="images/icon-play.png" alt="">
+        <span>Начать</span>
+      </a>
+    </div>
+
+    <div class="home-today-card">
+      <div class="home-today-icon">
+        <img src="images/icon-section-vocabulary.png" alt="">
+      </div>
+
+      <div class="home-today-info">
+        <h3>Повторение слов</h3>
+        <span>◷ 10 минут</span>
+      </div>
+
+      <a href="#/dictionary" class="home-today-button">
+        <img src="images/icon-play.png" alt="">
+        <span>Начать</span>
+      </a>
+    </div>
+
+    <div class="home-today-card">
+      <div class="home-today-icon">
+        <img src="images/icon-section-grammar.png" alt="">
+      </div>
+
+      <div class="home-today-info">
+        <h3>Грамматическая практика</h3>
+        <span>◷ 10 минут</span>
+      </div>
+
+      <a href="#/grammar" class="home-today-button">
+        <img src="images/icon-play.png" alt="">
+        <span>Начать</span>
+      </a>
+    </div>
+
+  </div>
+
+</section>
   `;
 
   // Переключение состояния уведомлений

@@ -384,7 +384,7 @@ a { color: inherit; text-decoration: none; }
 /* ===== SHELL ===== */
 .app-shell {
   display: grid;
-  grid-template-columns: 215px minmax(0, 1fr) 290px;
+  grid-template-columns: 215px minmax(0, 1fr) 340px;
   grid-template-rows: auto auto;
   gap: 0;
 
@@ -3123,20 +3123,6 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
   margin-bottom: 10px;
 }
 
-
-/* ===== HOME PROGRESS ===== */
-
-.home-progress,
-.home-today {
-  box-sizing: border-box;
-  padding: 20px;
-  border-radius: 22px;
-
-  background: #FAF8FF;
-  border: 1px solid #D6C8FF;
-  box-shadow: 0 8px 24px rgba(182, 161, 240, 0.18);
-}
-
 /* Карточка прогресса */
 
 .home-progress {
@@ -3238,23 +3224,10 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
   border-color: #40365F;
 }
 
-.home-today {
-  width: 100%;
-}
-
 .home-today-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.home-today-card {
-  min-width: 0;
-  aspect-ratio: 1 / 1;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
+  flex-direction: column;
+  gap: 12px;
 }
 
 /* ===== УЧЕБНЫЕ РАЗДЕЛЫ ===== */
@@ -3262,17 +3235,6 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
   width: calc(100% - 64px);
   margin: -30px 32px 32px;
   box-sizing: border-box;
-}
-
-.home-music-byeori {
-  min-height: 160px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.home-music-quote {
-  min-width: 0;
 }
 
 /* Адаптация */
@@ -3543,8 +3505,18 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
 }
 
 /* Прогресс */
-.home-progress,
+.home-progress {
+  box-sizing: border-box;
+  padding: 20px;
+  border-radius: 22px;
+  background: #FAF8FF;
+  border: 1px solid #D6C8FF;
+  box-shadow: 0 8px 24px rgba(182, 161, 240, 0.18);
+}
+
 .home-today {
+  box-sizing: border-box;
+  width: 100%;
   padding: 20px;
   border-radius: 22px;
   background: #FAF8FF;
@@ -3603,19 +3575,45 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
 
 /* Сегодняшние задания */
 .home-today-card {
-  padding: 12px;
-  border-radius: 16px;
+  min-width: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
   background: #F1EAFF;
   border: 1px solid #D6C8FF;
   color: #81769F;
-  font-size: 13px;
-  font-weight: 700;
+  height: 64px;
+  min-height: 64px;
+  padding: 6px 9px;
+  overflow: hidden;
+  gap: 9px;
+  border-radius: 14px;
 }
 
 [data-theme="dark"] .home-today-card {
-  background: #302653;
+  background: linear-gradient(
+    180deg,
+    #2E205F 0%,
+    #251A50 50%,
+    #1D163F 100%
+  );
   border-color: #493C70;
   color: #DCCEFF;
+}
+
+.home-today-icon {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.home-today-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 /* Учебные разделы */
@@ -3795,30 +3793,44 @@ text-shadow: 0 0 2px rgba(128, 86, 214, 0.4);
 
 /* ===== МУЗЫКАЛЬНАЯ КАРТОЧКА ===== */
 .home-music {
-  width: 100%;
+  width: calc(100% - 60px);
+  margin: 0 30px;
   min-height: 190px;
   padding: 24px;
   box-sizing: border-box;
-
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
+  grid-template-columns: 170px minmax(0, 1fr);
   align-items: center;
   gap: 24px;
-
   border-radius: 24px;
-  background: linear-gradient(120deg, #E5DCFF, #DCEEFF);
+  background: url('../images/home-music-background.png') center / cover no-repeat;
   border: 1px solid #D6C8FF;
   box-shadow: 0 8px 24px rgba(182, 161, 240, 0.18);
 }
 
-[data-theme="dark"] .home-music {
-  background: linear-gradient(120deg, #302653, #253653);
-  border-color: var(--border);
+.home-music-byeori {
+  min-height: 160px;
+  height: 160px;
+  position: relative;
+  display: block;
+  overflow: visible;
 }
 
-.home-music-byeori {
-  color: #81769F;
-  font-size: 13px;
+.home-music-byeori img {
+  width: 200%;
+  height: auto;
+  object-fit: contain;
+  display: block;
+  transform-origin: bottom center;
+
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%) scaleX(-1);
+}
+
+.home-music-quote {
+  min-width: 0;
 }
 
 .home-music-quote h2 {
@@ -3832,6 +3844,14 @@ text-shadow: 0 0 2px rgba(128, 86, 214, 0.4);
   color: #7650D8;
   font-size: 14px;
   margin: 0;
+}
+
+/* Тёмная тема */
+[data-theme="dark"] .home-music {
+  background:
+    url('../images/home-music-background.png') calc(50% + 90px) 80% / 90% auto no-repeat,
+    linear-gradient(180deg, #2E205F 0%, #251A50 50%, #1D163F 100%);
+  border-color: var(--border);
 }
 
 [data-theme="dark"] .home-music-quote h2,
@@ -4644,4 +4664,140 @@ mask-image: linear-gradient(
     transparent 100%
   ),
   rgba(12, 8, 35, 0.28);
+}
+
+/* Кнопки заданий */
+.home-today-button {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  padding: 8px 12px;
+  border-radius: 999px;
+  font-family: 'Nunito', sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  color: #FFFFFF;
+  text-decoration: none;
+  background: linear-gradient(180deg, #854CFF 0%, #713DEB 28%, #5145D5 65%, #354DBD 100%);
+  border: 1.5px solid rgba(30, 20, 105, 0.9);
+  box-shadow: inset 0 0 0 1px rgba(20, 15, 75, 0.35),
+              inset 0 2px 4px rgba(255, 255, 255, 0.28),
+              inset 0 -4px 7px rgba(20, 25, 100, 0.3),
+              0 5px 12px rgba(35, 25, 110, 0.35);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.home-today-button img {
+  width: 12px;
+  height: 12px;
+  object-fit: contain;
+}
+
+.home-today-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 17px rgba(124, 91, 255, 0.5),
+              0 6px 16px rgba(65, 35, 160, 0.4);
+}
+
+.home-today-button::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 12%;
+  width: 76%;
+  height: 35%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+
+.home-today-button span,
+.home-today-button img {
+  position: relative;
+  z-index: 1;
+}
+
+/* Текст заданий */
+.home-today-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.home-today-info h3 {
+  margin: 0;
+  font-family: 'Nunito', sans-serif;
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1.25;
+  color: #352477;
+}
+
+.home-today-info span {
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #81769F;
+}
+
+/* Заголовок */
+.home-today h2.home-today-heading {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  padding-left: 5px;
+  margin: 0 0 18px;
+  font-size: 18px;
+  font-weight: 700;
+  text-align: left;
+  color: #8B65F5 !important;
+}
+
+.home-today h2.home-today-heading img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+/* Тёмная тема */
+[data-theme="dark"] .home-today {
+  position: relative;
+  background:
+    linear-gradient(145deg, rgba(132, 108, 210, 0.16) 0%, transparent 35%, rgba(102, 83, 180, 0.12) 100%),
+    linear-gradient(110deg, #171039 0%, #1B1645 40%, #1D1A4B 100%) !important;
+  border: 1.5px solid rgba(164, 143, 235, 0.55) !important;
+  box-shadow: inset 0 2px 6px rgba(220, 207, 255, 0.17),
+              inset 0 -7px 16px rgba(8, 5, 35, 0.3),
+              0 7px 22px rgba(8, 5, 35, 0.35) !important;
+}
+
+[data-theme="dark"] .home-today-info h3 {
+  color: #F4EEFF;
+}
+
+[data-theme="dark"] .home-today-info span {
+  color: #BBA9E8;
+}
+
+[data-theme="dark"] .home-today h2.home-today-heading {
+  color: #C4AEFF !important;
+}
+
+[data-theme="dark"] .home-today h2.home-today-heading span {
+  color: #C4AEFF !important;
+}
+
+.home-today h2.home-today-heading span {
+  color: #8B65F5 !important;
 }

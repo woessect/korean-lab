@@ -219,8 +219,8 @@ function viewHome() {
     <section class="home-music">
 
       <div class="home-music-byeori">
-        Место для Пёри с наушниками
-      </div>
+  <img src="images/home-music-byeori.png" alt="">
+</div>
 
       <div class="home-music-quote">
         <h2>Небольшой шаг каждый день — большой путь к мечте.</h2>

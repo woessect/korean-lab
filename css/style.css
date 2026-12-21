@@ -3806,6 +3806,8 @@ text-shadow: 0 0 2px rgba(128, 86, 214, 0.4);
   background: url('../images/home-music-background.png') center / cover no-repeat;
   border: 1px solid #D6C8FF;
   box-shadow: 0 8px 24px rgba(182, 161, 240, 0.18);
+  overflow: visible;
+  clip-path: inset(-200px -200px 0 0);
 }
 
 .home-music-byeori {
@@ -3824,8 +3826,8 @@ text-shadow: 0 0 2px rgba(128, 86, 214, 0.4);
   transform-origin: bottom center;
 
   position: absolute;
-  bottom: 0;
-  left: 50%;
+  bottom: -100px;
+  left: calc(50% + 25px);
   transform: translateX(-50%) scaleX(-1);
 }
 

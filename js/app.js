@@ -10,6 +10,15 @@ function route() {
   const parts = hash.split('/').filter(Boolean);
   const [view, a1, a2] = parts;
   const full = '/' + parts.join('/');
+  // Специальная сетка для страницы уроков
+  const shell = document.querySelector('.app-shell');
+
+shell?.classList.toggle('course-page', view === 'course');
+
+shell?.classList.toggle(
+  'no-right-rail',
+  ['course', 'lesson'].includes(view)
+);
   document.querySelectorAll('.side-nav a').forEach(a => {
     const r = a.dataset.route;
     a.classList.toggle('active', full === r || (r !== '/' && full.startsWith(r)));

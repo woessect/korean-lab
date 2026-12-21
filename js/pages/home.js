@@ -1,7 +1,8 @@
 // ============ VIEWS ============
 function viewHome() {
   const app = document.getElementById('app');
-  const nextId = nextLessonId('all');
+  
+    const nextId = nextLessonId('all');
 
   const nextHref = nextId
     ? lessonHasRealWords(nextId) && !Progress.isPackStudied('lesson:' + nextId)
@@ -25,6 +26,7 @@ function viewHome() {
 
   app.innerHTML = `
     <!-- Профиль и уровень -->
+    <div class="home-topbar-row">
     <section class="home-topbar">
       <div class="home-profile">
         <div class="home-profile-avatar">
@@ -52,7 +54,16 @@ function viewHome() {
           </div>
         </div>
       </div>
-    </section>
+        </section>
+
+    <div class="home-top-actions">
+      <button type="button" class="home-notifications" aria-label="Уведомления">
+        <img src="images/icon-notification.png" class="home-notification-icon" alt="">
+        <img src="images/icon-notification-new.png" class="home-notification-icon home-notification-icon-new" alt="">
+      </button>
+    </div>
+
+    </div>
 
     <!-- Продолжить обучение и Пёри -->
     <section class="home-hero-layout">

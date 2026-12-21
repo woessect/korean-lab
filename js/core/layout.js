@@ -16,12 +16,6 @@ function renderRightRail() {
 
   if (isHomePage) {
     rail.innerHTML = `
-      <div class="home-top-actions">
-        <button type="button" class="home-notifications" aria-label="Уведомления">
-          <img src="images/icon-notification.png" class="home-notification-icon" alt="">
-          <img src="images/icon-notification-new.png" class="home-notification-icon home-notification-icon-new" alt="">
-        </button>
-      </div>
 
       <section class="home-progress">
         <h2 class="home-progress-title">
@@ -95,9 +89,10 @@ function renderRightRail() {
         </div>
       </section>`;
 
-    const notificationBtn = rail.querySelector('.home-notifications');
+        window.setHomeNotificationState = hasUnread => {
+      const notificationBtn = document.querySelector('.home-notifications');
+      if (!notificationBtn) return;
 
-    window.setHomeNotificationState = hasUnread => {
       notificationBtn.classList.toggle('has-unread', hasUnread);
       notificationBtn.querySelector('.home-notification-icon').style.display = hasUnread ? 'none' : 'block';
       notificationBtn.querySelector('.home-notification-icon-new').style.display = hasUnread ? 'block' : 'none';

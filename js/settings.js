@@ -1,22 +1,75 @@
 function viewSettings() {
   const app = document.getElementById('app');
+
+  const totalXP = Progress.getXP();
+let currentLevel = 1, xpIntoLevel = totalXP, xpForNextLevel = 110;
+
+while (xpIntoLevel >= xpForNextLevel && currentLevel < 100) {
+  xpIntoLevel -= xpForNextLevel;
+  currentLevel++;
+  xpForNextLevel = 100 + currentLevel * 10;
+}
+
+const xpPercent = currentLevel >= 100 ? 100 : Math.round(xpIntoLevel / xpForNextLevel * 100);
+
   app.innerHTML = `
-    <h1>Настройки</h1>
-    <div class="card">
-      <h3>Внешний вид</h3>
-      <p style="color:var(--text-muted);font-size:.9rem;margin-bottom:12px;">Настройки транскрипции. Романизация помогает на старте, но может мешать произношению.</p>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;">
-        <button class="btn ghost" id="set-romaja">${showRomaja() ? '🔤 Транскрипция: вкл' : '🔤 Транскрипция: выкл'}</button>
-      </div>
-    </div>
-    <div id="speech-slot"></div>
-    <div class="card">
-      <h3>Сохранение прогресса</h3>
-      <p style="color:var(--text-muted);font-size:.9rem;margin-bottom:12px;">Прогресс хранится в этом браузере. Чтобы перенести его на другое устройство, скачай файл и загрузи там.</p>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;">
-        <button class="btn ghost" id="export-btn">⬇ Скачать прогресс</button>
-        <label class="btn ghost" style="cursor:pointer;">⬆ Загрузить прогресс<input type="file" id="import-input" accept="application/json" style="display:none;"></label>
-        <button class="btn ghost" id="reset-btn" style="color:var(--error);border-color:var(--error);">Сбросить прогресс</button>
+  <div class="home-topbar-row"><section class="home-topbar"><div class="home-profile"><div class="home-profile-avatar"><span class="home-avatar-person">👤</span></div><div class="home-profile-name"><span>Гость</span><span class="home-profile-arrow">⌄</span></div><div class="home-level-capsule"><div class="home-level-badge"><img src="images/icon-rank-star.png" class="home-rank-star" alt=""><span>Уровень ${currentLevel}</span><span class="home-rank-name">Стажёр</span></div><div class="home-xp-bar"><div class="home-xp-fill" style="width:${xpPercent}%"></div></div><div class="home-xp-value">${xpIntoLevel} / ${xpForNextLevel} XP</div></div></div></section><div class="home-top-actions"><button type="button" class="home-notifications" aria-label="Уведомления"><img src="images/icon-notification.png" class="home-notification-icon" alt=""><img src="images/icon-notification-new.png" class="home-notification-icon home-notification-icon-new" alt=""></button></div></div>
+    <div class="settings-page">
+      <h1>Настройки</h1>
+      <p class="settings-description">Настрой Korean Lab под себя.</p>
+
+      <div class="settings-grid">
+
+        <section class="settings-card" id="settings-speech">
+  <div id="speech-slot"></div>
+</section>
+
+        <section class="settings-card" id="settings-transcription">
+          <h2>Транскрипция</h2>
+          <p>Настрой отображение романизации корейских слов.</p>
+          <div class="settings-row">
+            <div><strong>Показывать романизацию</strong><span>Транскрипция под корейским текстом</span></div>
+            <button class="settings-toggle" id="set-romaja" type="button" aria-pressed="${showRomaja()}"><span></span></button>
+          </div>
+          <div class="settings-example"><span>안녕하세요</span><small>annyeonghaseyo</small><span>Здравствуйте</span></div>
+        </section>
+
+        <section class="settings-card" id="settings-notifications">
+          <h2>Уведомления</h2>
+          <p>Управляй напоминаниями о занятиях.</p>
+          <div class="settings-row"><div><strong>Уведомления</strong><span>Разрешить уведомления</span></div><button class="settings-toggle" type="button"><span></span></button></div>
+          <div class="settings-row"><div><strong>Напоминание о занятиях</strong><span>Не забывай заниматься корейским</span></div><button class="settings-toggle" type="button"><span></span></button></div>
+          <div class="settings-row"><div><strong>Время напоминания</strong><span>Выбери удобное время</span></div><input type="time" value="19:00"></div>
+        </section>
+
+        <section class="settings-card" id="settings-learning">
+          <h2>Дополнительные настройки</h2>
+          <div class="settings-row"><div><strong>Автопереход</strong><span>Переходить к следующему заданию</span></div><button class="settings-toggle" type="button"><span></span></button></div>
+          <div class="settings-row"><div><strong>Показывать подсказки</strong><span>Помощь во время выполнения заданий</span></div><button class="settings-toggle" type="button"><span></span></button></div>
+          <div class="settings-row"><div><strong>Показывать перевод</strong><span>Отображать перевод заданий</span></div><button class="settings-toggle" type="button"><span></span></button></div>
+        </section>
+
+        <section class="settings-card" id="settings-sounds">
+          <h2>Звуки</h2>
+          <div class="settings-row"><div><strong>Правильный ответ</strong><span>Звук при правильном выполнении</span></div><button class="settings-toggle" type="button"><span></span></button></div>
+          <div class="settings-row"><div><strong>Неправильный ответ</strong><span>Звук при ошибке</span></div><button class="settings-toggle" type="button"><span></span></button></div>
+        </section>
+
+        <section class="settings-card" id="settings-progress">
+          <h2>Сохранение прогресса</h2>
+          <p>Прогресс хранится в этом браузере. Его можно перенести на другое устройство.</p>
+          <div class="settings-actions">
+            <button class="btn ghost" id="export-btn">⬇ Скачать прогресс</button>
+            <label class="btn ghost" style="cursor:pointer;">⬆ Загрузить прогресс<input type="file" id="import-input" accept="application/json" style="display:none;"></label>
+            <button class="btn ghost" id="reset-btn" style="color:var(--error);border-color:var(--error);">Сбросить прогресс</button>
+          </div>
+        </section>
+
+        <section class="settings-tip">
+          <strong>Совет Пёри</strong>
+          <p>Настрой приложение так, чтобы занятия корейским языком были комфортными и приносили удовольствие!</p>
+        </section>
+
       </div>
     </div>`;
 
@@ -26,10 +79,17 @@ function viewSettings() {
     if (typeof bindSpeechSettings === 'function') bindSpeechSettings();
   }
 
-  document.getElementById('set-romaja').onclick = () => toggleRomaja();
+  const romajaBtn = document.getElementById('set-romaja');
+if (romajaBtn) {
+  romajaBtn.classList.toggle('active', showRomaja());
+  romajaBtn.setAttribute('aria-pressed', String(showRomaja()));
+  romajaBtn.onclick = () => toggleRomaja();
+}
+
   document.getElementById('reset-btn').onclick = () => {
     if (confirm('Удалить весь прогресс?')) { Progress.reset(); viewSettings(); }
   };
+
   document.getElementById('export-btn').onclick = () => {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type:'application/json' });
     const a = document.createElement('a');
@@ -37,6 +97,7 @@ function viewSettings() {
     a.download = 'korean-progress.json';
     a.click();
   };
+
   document.getElementById('import-input').onchange = e => {
     const file = e.target.files[0];
     if (!file) return;
@@ -50,6 +111,7 @@ function viewSettings() {
     };
     reader.readAsText(file);
   };
+
   renderRightRail();
 }
 

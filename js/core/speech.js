@@ -28,62 +28,28 @@ async function fetchAudioUrl(text, voiceId) {
   const key = `${voiceId}|${text}`;
   if (ttsCache.has(key)) return ttsCache.get(key);
 
-  const preferLocal = !voiceId || voiceId === 'ko-KR-SunHiNeural';
+  const base = TTS_PROXY_URL.replace(/\/$/, '');
 
-  async function fromFile() {
-    const res = await fetch(localAudioUrl(text));
-    if (!res.ok) return null;
+  const res = await fetch(`${base}/tts`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      text: text,
+      voice: voiceId
+    })
+  });
 
-    const type = res.headers.get('content-type') || '';
-    if (type.includes('text/html')) return null;
-
-    const blob = await res.blob();
-    if (blob.size < 100) return null;
-
-    const url = URL.createObjectURL(blob);
-    ttsCache.set(key, url);
-    return url;
+  if (!res.ok) {
+    const errorText = await res.text();
+    throw new Error(`TTS Worker error: ${res.status} ${errorText}`);
   }
 
-  async function fromWorker() {
-    const base = TTS_PROXY_URL.replace(/\/$/, '');
-    console.log('Озвучка через Cloudflare Worker:', text);
+  const blob = await res.blob();
+  if (blob.size < 100) throw new Error('Empty audio');
 
-    const res = await fetch(`${base}/tts`, {
-      method:'POST',
-      headers:{ 'Content-Type':'application/json' },
-      body:JSON.stringify({ text, voice:voiceId })
-    });
-
-    console.log('Ответ Worker:', res.status);
-    if (!res.ok) throw new Error('TTS proxy error: ' + res.status);
-
-    const blob = await res.blob();
-    console.log('Размер полученного аудио:', blob.size);
-    console.log('Тип аудио:', blob.type);
-
-    if (blob.size < 100) throw new Error('Empty audio');
-
-    const url = URL.createObjectURL(blob);
-    ttsCache.set(key, url);
-    return url;
-  }
-
-  if (preferLocal) {
-    try {
-      const url = await fromFile();
-      if (url) return url;
-    } catch {}
-    return fromWorker();
-  }
-
-  try {
-    return await fromWorker();
-  } catch (err) {
-    const url = await fromFile();
-    if (url) return url;
-    throw err;
-  }
+  const url = URL.createObjectURL(blob);
+  ttsCache.set(key, url);
+  return url;
 }
 
 function playUrl(url, runId, playbackRate = 1) {

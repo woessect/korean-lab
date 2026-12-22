@@ -2,19 +2,33 @@
 
 function toggleRomaja() {
   const st = Progress.get();
+  if (!st.settings) st.settings = {};
+
   st.settings.showRomaja = !(st.settings.showRomaja !== false);
   saveState();
+
   updateSettingsUI();
   route();
 }
 
 function updateSettingsUI() {
+  const enabled = showRomaja();
+
+  // Старая кнопка
   const rBtn = document.getElementById('romaja-toggle');
 
   if (rBtn) {
-    rBtn.textContent = showRomaja()
+    rBtn.textContent = enabled
       ? '🔤 Транскрипция: Вкл'
       : '🔤 Транскрипция: Выкл';
+  }
+
+  // Переключатель в настройках
+  const settingsBtn = document.getElementById('set-romaja');
+
+  if (settingsBtn) {
+    settingsBtn.classList.toggle('active', enabled);
+    settingsBtn.setAttribute('aria-pressed', String(enabled));
   }
 }
 

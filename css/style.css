@@ -1208,3 +1208,66 @@ img { -webkit-user-drag: none; -webkit-user-select: none; user-select: none; poi
 /* Верхняя панель на странице грамматики */
 .app-shell.no-right-rail #app .home-topbar-row { display: flex !important; }
 .app-shell.no-right-rail #app .home-topbar { display: flex !important; }
+/* ===== SETTINGS PAGE ===== */
+.settings-page { padding: 0 35px 40px; }
+.settings-description { color: var(--text-muted); font-size: 0.9rem; margin: -8px 0 24px; }
+.settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+.settings-card { min-width: 0; padding: 22px; border-radius: 16px; background: linear-gradient(145deg, #211B43, #19172F); border: 1px solid rgba(151, 132, 213, 0.18); box-sizing: border-box; }
+.settings-card h2 { margin: 0 0 16px; color: #F4F0FF; font-size: 1.05rem; }
+.settings-card > p { margin: -5px 0 16px; color: #B8B1D2; font-size: 0.85rem; line-height: 1.5; }
+.settings-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 13px 0; border-bottom: 1px solid rgba(151, 132, 213, 0.13); }
+.settings-row:last-child { border-bottom: none; }
+.settings-row > div { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.settings-row strong { color: #EAE5FF; font-size: 0.88rem; }
+.settings-row span { color: #A9A1C7; font-size: 0.78rem; }
+.settings-row input[type="time"] { padding: 8px 10px; border: 1px solid rgba(151,132,213,0.22); border-radius: 8px; background: #211B43; color: #F5F1FF; }
+.settings-toggle { flex-shrink: 0; width: 44px; height: 24px; padding: 3px; border: 1px solid rgba(151,132,213,0.3); border-radius: 20px; background: #30294B; cursor: pointer; }
+.settings-toggle span { display: block; width: 16px; height: 16px; border-radius: 50%; background: #A9A1C7; transition: transform 0.2s ease; }
+.settings-toggle.active { background: #7658D6; border-color: #9274F5; }
+.settings-toggle.active span { transform: translateX(19px); background: #FFFFFF; }
+.settings-example { display: flex; flex-direction: column; gap: 5px; margin-top: 16px; padding: 15px; border-radius: 10px; background: rgba(255,255,255,0.035); }
+.settings-example span:first-child { color: #F4F0FF; font-size: 1.15rem; }
+.settings-example small { color: #A99AD9; font-size: 0.8rem; }
+.settings-example span:last-child { color: #B8B1D2; font-size: 0.82rem; }
+.settings-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.settings-tip { grid-column: 1 / -1; padding: 20px 22px; border-radius: 16px; background: linear-gradient(110deg, #292052, #1A1833); border: 1px solid rgba(151,132,213,0.2); }
+.settings-tip strong { color: #D3C4FF; font-size: 0.95rem; }
+.settings-tip p { margin: 8px 0 0; color: #B8B1D2; font-size: 0.85rem; line-height: 1.6; }
+/* ===== SETTINGS RESPONSIVE ===== */
+@media (max-width: 900px) { .settings-grid { grid-template-columns: 1fr; } .settings-tip { grid-column: auto; } }
+/* ===== SETTINGS SPEECH ===== */
+.settings-speech-content { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 35px; align-items: center; padding: 8px 0; margin: 0; background: transparent; border: none; box-shadow: none; }
+.settings-speech-content .exercise-input { width: 100%; max-width: 100% !important; }
+/* ===== SETTINGS SPEECH LAYOUT ===== */
+.settings-speech-content { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 28px; align-items: center; padding: 0; margin: 0; background: transparent; border: none; box-shadow: none; }
+.settings-speech-content .exercise-input { width: 100%; max-width: 100% !important; }
+.speech-settings-left { display: grid; grid-template-columns: 48px minmax(0, 1fr); grid-template-rows: auto auto auto auto; column-gap: 12px; row-gap: 5px; align-items: center; min-width: 0; }
+.speech-headphones-icon { grid-column: 1; grid-row: 1 / 3; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; margin: 0; border-radius: 14px; background: rgba(130, 105, 220, 0.16); font-size: 1.6rem; }
+.speech-settings-left h3 { grid-column: 2; grid-row: 1; margin: 0; color: #F4F0FF; font-size: 1.1rem; }
+.speech-settings-left p { grid-column: 2; grid-row: 2; max-width: 240px; margin: 0; color: #B8B1D2; font-size: 0.82rem; line-height: 1.45; }
+.speech-play-button { grid-column: 1 / -1; grid-row: 3; width: 76px; height: 76px; display: flex; align-items: center; justify-content: center; margin-top: 15px; border: 1px solid rgba(177, 153, 255, 0.5); border-radius: 50%; background: linear-gradient(145deg, #8062DF, #5940B3); color: #FFFFFF; font-size: 1.25rem; cursor: pointer; box-shadow: 0 5px 20px rgba(100, 72, 190, 0.28); transition: transform 0.2s ease, box-shadow 0.2s ease; }
+.speech-play-button:hover { transform: scale(1.06); box-shadow: 0 7px 25px rgba(100, 72, 190, 0.4); }
+.speech-play-caption { grid-column: 1 / -1; grid-row: 4; margin-top: 2px; color: #A99AD9; font-size: 0.76rem; }
+.speech-settings-right { display: flex; flex-direction: column; gap: 17px; min-width: 0; }
+.speech-setting-group { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.speech-setting-group > label, .speech-setting-heading label { color: #EAE5FF; font-size: 0.88rem; font-weight: 700; }
+.speech-settings-right .exercise-input { width: 100%; max-width: none !important; min-width: 0; height: 43px; padding: 0 12px; border: 1px solid rgba(151, 132, 213, 0.25); border-radius: 9px; background: #211B43; color: #F5F1FF; box-sizing: border-box; }
+.speech-setting-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.speech-setting-heading strong { color: #C9B9FF; font-size: 0.9rem; }
+.speech-rate-control { display: flex; align-items: center; gap: 12px; }
+.speech-rate-control button { flex-shrink: 0; width: 34px; height: 34px; border: 1px solid rgba(151, 132, 213, 0.25); border-radius: 9px; background: #29224B; color: #EAE5FF; font-size: 1.2rem; cursor: pointer; }
+.speech-rate-control button:hover { background: #40336E; }
+.speech-rate-control input[type="range"] { flex: 1; min-width: 0; accent-color: #9274F5; cursor: pointer; }
+.speech-pitch-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.speech-pitch-option { min-width: 0; padding: 10px 7px; border: 1px solid rgba(151, 132, 213, 0.23); border-radius: 9px; background: #211B43; color: #B8B1D2; font-size: 0.82rem; cursor: pointer; }
+.speech-pitch-option.active { border-color: #9274F5; background: rgba(126, 99, 218, 0.2); color: #D3C4FF; }
+/* ===== SETTINGS SPEECH RESPONSIVE ===== */
+@media (max-width: 700px) {
+  .settings-speech-content { grid-template-columns: 1fr; gap: 28px; }
+  .speech-settings-left { grid-template-columns: 1fr; grid-template-rows: auto auto auto auto auto; justify-items: center; text-align: center; }
+  .speech-headphones-icon { grid-column: 1; grid-row: 1; }
+  .speech-settings-left h3 { grid-column: 1; grid-row: 2; }
+  .speech-settings-left p { grid-column: 1; grid-row: 3; max-width: 420px; }
+  .speech-play-button { grid-column: 1; grid-row: 4; }
+  .speech-play-caption { grid-column: 1; grid-row: 5; }
+}

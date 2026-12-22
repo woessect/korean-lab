@@ -10,6 +10,75 @@ const KOREAN_VOICES = [
 let currentAudio = null, speechRunId = 0, speechTimers = [];
 const ttsCache = new Map();
 
+// ============ ПОСТОЯННЫЙ КЭШ АУДИО ============
+const TTS_DB_NAME = 'korean-lab-tts';
+const TTS_DB_VERSION = 1;
+const TTS_STORE_NAME = 'audio';
+
+let ttsDatabasePromise = null;
+
+function openTTSDatabase() {
+  if (!('indexedDB' in window)) return Promise.resolve(null);
+  if (ttsDatabasePromise) return ttsDatabasePromise;
+
+  ttsDatabasePromise = new Promise(resolve => {
+    try {
+      const request = indexedDB.open(TTS_DB_NAME, TTS_DB_VERSION);
+
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(TTS_STORE_NAME)) {
+          db.createObjectStore(TTS_STORE_NAME, { keyPath: 'key' });
+        }
+      };
+
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => resolve(null);
+      request.onblocked = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+
+  return ttsDatabasePromise;
+}
+
+async function getPersistentAudio(key) {
+  const db = await openTTSDatabase();
+  if (!db) return null;
+
+  return new Promise(resolve => {
+    try {
+      const request = db.transaction(TTS_STORE_NAME, 'readonly')
+        .objectStore(TTS_STORE_NAME)
+        .get(key);
+
+      request.onsuccess = () => resolve(request.result?.blob || null);
+      request.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function savePersistentAudio(key, blob) {
+  const db = await openTTSDatabase();
+  if (!db) return;
+
+  return new Promise(resolve => {
+    try {
+      const request = db.transaction(TTS_STORE_NAME, 'readwrite')
+        .objectStore(TTS_STORE_NAME)
+        .put({ key, blob });
+
+      request.onsuccess = () => resolve();
+      request.onerror = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+}
+
 function clearSpeechTimers() {
   speechRunId++;
   speechTimers.forEach(t => clearTimeout(t));
@@ -26,8 +95,20 @@ function localAudioUrl(text) {
 
 async function fetchAudioUrl(text, voiceId) {
   const key = `${voiceId}|${text}`;
+
+  // 1. Проверяем кэш в оперативной памяти
   if (ttsCache.has(key)) return ttsCache.get(key);
 
+  // 2. Проверяем постоянный кэш IndexedDB
+  const cachedBlob = await getPersistentAudio(key);
+
+  if (cachedBlob) {
+    const url = URL.createObjectURL(cachedBlob);
+    ttsCache.set(key, url);
+    return url;
+  }
+
+  // 3. Если аудио нет в кэше — загружаем через Worker
   const base = TTS_PROXY_URL.replace(/\/$/, '');
 
   const res = await fetch(`${base}/tts`, {
@@ -47,9 +128,31 @@ async function fetchAudioUrl(text, voiceId) {
   const blob = await res.blob();
   if (blob.size < 100) throw new Error('Empty audio');
 
+  // 4. Сохраняем аудио на будущее
+  await savePersistentAudio(key, blob);
+
   const url = URL.createObjectURL(blob);
   ttsCache.set(key, url);
+
   return url;
+}
+
+// ============ ПРЕДВАРИТЕЛЬНАЯ ЗАГРУЗКА АУДИО ============
+async function preloadSpeechTexts(texts) {
+  const uniqueTexts = [...new Set(
+    texts.map(text => String(text).trim()).filter(Boolean)
+  )];
+
+  for (const text of uniqueTexts) {
+    try {
+      await fetchAudioUrl(text, Progress.get().settings?.speechVoice || 'ko-KR-SunHiNeural');
+
+      // Небольшая пауза между запросами
+      await new Promise(resolve => setTimeout(resolve, 120));
+    } catch (e) {
+      console.warn('Не удалось предварительно загрузить аудио:', text, e);
+    }
+  }
 }
 
 function playUrl(url, runId, playbackRate = 1) {

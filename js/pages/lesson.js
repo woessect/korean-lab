@@ -4,6 +4,40 @@ function viewLesson(lessonId) {
   window.lessonExitState ||= {};
   window.lessonExitState[lessonId] ??= false;
 
+  // Собираем корейские фразы для предварительной загрузки
+const preloadTexts = [];
+
+const lessonForPreload = window.LESSONS?.[lessonId];
+
+if (lessonForPreload) {
+  lessonForPreload.steps?.forEach(step => {
+    if (step.type === 'vocab') {
+      step.words?.forEach(wid => {
+        const word = window.VOCABULARY?.[wid];
+        if (word?.ko && !word.isLetter) preloadTexts.push(word.ko);
+      });
+    }
+
+    if (step.type === 'grammar') {
+      step.examples?.forEach(ex => {
+        if (ex.ko) preloadTexts.push(ex.ko);
+      });
+    }
+
+    if (step.type === 'explain' && step.content) {
+      const temp = document.createElement('div');
+      temp.innerHTML = step.content;
+
+      temp.querySelectorAll('[data-speak]').forEach(btn => {
+        if (btn.dataset.speak) preloadTexts.push(btn.dataset.speak);
+      });
+    }
+  });
+
+  // Запускаем загрузку в фоне, не задерживая открытие урока
+  preloadSpeechTexts(preloadTexts);
+}
+
   const app = document.getElementById('app');
   const lesson = window.LESSONS?.[lessonId];
 

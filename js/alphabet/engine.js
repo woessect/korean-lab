@@ -2039,6 +2039,35 @@ if (!isCompletionMode && currentStroke >= letterData.strokes.length) {
   };
 }
 
+// ============ ОЗВУЧКА СОГЛАСНЫХ АЛФАВИТА ============
+function speakAlphabetTarget(ko) {
+  const consonantSounds = {
+    'ㄱ': '그',
+    'ㄴ': '느',
+    'ㄷ': '드',
+    'ㄹ': '르',
+    'ㅁ': '므',
+    'ㅂ': '브',
+    'ㅅ': '스',
+    'ㅇ': '',
+    'ㅈ': '즈',
+    'ㅊ': '츠',
+    'ㅋ': '크',
+    'ㅌ': '트',
+    'ㅍ': '프',
+    'ㅎ': '흐',
+    'ㄲ': '끄',
+    'ㄸ': '뜨',
+    'ㅃ': '쁘',
+    'ㅆ': '쓰',
+    'ㅉ': '쯔'
+  };
+
+  const text = consonantSounds[ko] ?? ko;
+
+  if (text) speak(text);
+}
+
 // Отрисовка задания
 function renderAlphabetQuestion() {
   const question = document.querySelector('.alphabet-question');
@@ -2106,11 +2135,11 @@ function renderAlphabetQuestion() {
 
   // Повторное прослушивание
   document.getElementById('alphabet-audio').onclick = () => {
-    speak(target.ko);
+  speakAlphabetTarget(target.ko);
   };
 
   // Автоматическое воспроизведение
-  speak(target.ko);
+  speakAlphabetTarget(target.ko);
 }
 
 
@@ -2124,7 +2153,7 @@ function bindAlphabetLessonButtons() {
 
   if (audioButton) {
     audioButton.onclick = () => {
-      speak(alphabetLesson.target.ko);
+      speakAlphabetTarget(alphabetLesson.target.ko);
     };
   }
 

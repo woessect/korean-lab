@@ -67,7 +67,7 @@ function viewAlphabetPage() {
     </div>`;
 
   app.querySelectorAll('[data-speak]').forEach(tile => {
-    tile.onclick = () => speak(tile.dataset.speak);
+  tile.onclick = () => speakAlphabetTarget(tile.dataset.speak);
   });
 
   document.getElementById('start-alphabet').onclick = startAlphabetLesson;

@@ -15,7 +15,7 @@ function route() {
 
 shell?.classList.toggle('course-page', view === 'course');
 
-shell?.classList.toggle('no-right-rail', ['course', 'lesson', 'settings'].includes(view));
+shell?.classList.toggle('no-right-rail', ['course', 'lesson', 'settings', 'grammar'].includes(view));
 
   document.querySelectorAll('.side-nav a').forEach(a => {
     const r = a.dataset.route;

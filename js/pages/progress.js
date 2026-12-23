@@ -144,5 +144,4 @@ function viewProgress(levelParam) {
     };
   });
 
-  renderRightRail();
 }

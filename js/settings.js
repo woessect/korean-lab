@@ -111,8 +111,6 @@ if (romajaBtn) {
     };
     reader.readAsText(file);
   };
-
-  renderRightRail();
 }
 
 function viewStreak() {
@@ -170,7 +168,6 @@ function viewStreak() {
       <p style="color:var(--text-muted);margin:8px 0 14px;">Достаточно одного урока или одной тренировки в день. Рекорд не сбрасывается, даже если текущая серия прервётся.</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;">${continueButton}<a class="btn ghost" href="#/practice">Практика слов</a></div>
     </div>`;
-  renderRightRail();
 }
 
 function dayWord(n) {

@@ -43,7 +43,6 @@ if (lessonForPreload) {
 
   if (!lesson) {
     app.innerHTML = '<p>Урок не найден. <a href="#/course">К списку уроков</a></p>';
-    renderRightRail();
     return;
   }
 
@@ -433,7 +432,6 @@ function viewLessonQuiz(lessonId) {
         <p>В этом уроке нет тестовых вопросов — урок засчитан.</p>
         <a class="btn" href="#/course">К урокам</a>
       </div>`;
-    renderRightRail();
     return;
   }
 

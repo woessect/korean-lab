@@ -402,9 +402,6 @@ function runQuizWizard(opts) {
       bindRestart();
     }
 
-    if (typeof window.renderRightRail === 'function') {
-      window.renderRightRail();
-    }
   }
 
   function renderResult(buttons, heading, description, lesson = false) {

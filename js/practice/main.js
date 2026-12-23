@@ -101,7 +101,6 @@ function renderPracticeRoot() {
         </div>
       </div>`;
 
-    if (typeof window.renderRightRail === 'function') window.renderRightRail();
     return;
   }
 
@@ -138,7 +137,6 @@ function renderPracticeRoot() {
       grid.appendChild(card);
     });
 
-    if (typeof window.renderRightRail === 'function') window.renderRightRail();
     return;
   }
 
@@ -197,7 +195,6 @@ function renderPracticeRoot() {
       list.appendChild(card);
     });
 
-    if (typeof window.renderRightRail === 'function') window.renderRightRail();
     return;
   }
 
@@ -280,8 +277,6 @@ function renderPracticeRoot() {
       onFinish: (correct, total) => window.recordSessionStats(practiceMode, correct, total)
     });
   }
-
-  if (typeof window.renderRightRail === 'function') window.renderRightRail();
 }
 
 // ============ ФОЛБЭК МАРШРУТА #/practice ============

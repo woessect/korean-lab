@@ -17,7 +17,6 @@ function renderPracticeResult(container, opts) {
   container.querySelector('#res-other-pack').onclick = actions.otherPack;
   container.querySelector('#res-other-mode').onclick = actions.otherMode;
 
-  if (typeof window.renderRightRail === 'function') window.renderRightRail();
 }
 
 function startPracticeCards(container, words, actions) {

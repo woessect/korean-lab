@@ -16,7 +16,6 @@ function viewTopik() {
   ];
 
   questions.forEach((q, i) => renderMCQ({ ...q, _exId:`topik:demo:${i}` }, quiz));
-  renderRightRail();
 }
 
 // ============ REFERENCES ============
@@ -40,5 +39,4 @@ function viewReferences() {
       </div>
     </div>`;
 
-  renderRightRail();
 }

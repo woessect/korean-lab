@@ -146,8 +146,4 @@ function renderVocabStudyWizard(packId) {
       }
     });
   };
-
-  if (typeof window.renderRightRail === 'function') {
-    window.renderRightRail();
-  }
 }

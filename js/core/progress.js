@@ -4,6 +4,7 @@ const STORAGE_KEY = 'korean-progress-v1';
 const DEFAULT = {
   lastOpenedSection:'alphabet',
   wordsLearned:[],
+  favoriteWords:[],
   lessonsCompleted:[],
   exercisesCompleted:[],
   customWords:[],
@@ -55,6 +56,7 @@ function normalizeState(data = {}) {
 
   [
     'wordsLearned',
+    'favoriteWords',
     'lessonsCompleted',
     'exercisesCompleted',
     'customWords',
@@ -135,6 +137,8 @@ const Progress = {
 
   isLessonComplete:id => state.lessonsCompleted.includes(id),
   isWordLearned:id => state.wordsLearned.includes(id),
+  isWordFavorite:id => state.favoriteWords.includes(id),
+  toggleWordFavorite(id) { if (!id) return; state.favoriteWords = state.favoriteWords.includes(id) ? state.favoriteWords.filter(wid => wid !== id) : [...state.favoriteWords, id]; saveState(); },
   isPackStudied:id => state.packsStudied.includes(id),
   getAlphabetProgress:id => state.alphabetProgress[id] || 0,
   getAlphabetDrawingProgress:id => state.alphabetDrawingProgress[id] || 0,

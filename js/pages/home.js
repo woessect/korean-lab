@@ -38,7 +38,7 @@ function viewHome() {
 
   app.innerHTML = `
     <!-- Профиль и уровень -->
-    <div class="home-topbar-row">
+    <div class="home-topbar-row home-page-topbar-row">
     <section class="home-topbar">
       <div class="home-profile">
         <div class="home-profile-avatar">

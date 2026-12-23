@@ -53,6 +53,8 @@ a { color: inherit; text-decoration: none; }
 /* Верхняя панель на страницах без правого блока */
 .app-shell.no-right-rail .home-topbar { flex: 1; width: auto; max-width: none; }
 .app-shell.no-right-rail .home-level-capsule { flex: 0 0 745px; }
+.app-shell.no-right-rail .home-page-topbar-row .home-level-capsule { flex: 1 1 0; min-width: 0; }
+.home-page-topbar-row .home-level-capsule { flex: 0 0 745px !important; }
 /* ===== CARDS & BUTTONS ===== */
 .card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; margin-bottom: 18px; box-shadow: var(--shadow); }
 h1 { font-size: 1.9rem; margin-bottom: 0.8rem; }

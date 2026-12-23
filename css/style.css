@@ -257,10 +257,6 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
 .level-tab.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
 
 /* ===== VOCAB PACKS & STUDY ===== */
-.pack-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
-.pack-card { background: var(--panel-soft); border: 1px solid var(--border); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
-.pack-title { font-weight: 700; font-size: 1rem; }
-.pack-meta { font-size: 0.85rem; color: var(--text-muted); }
 .study-step-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; font-size: 0.9rem; color: var(--text-muted); }
 .study-step { padding: 4px 10px; border-radius: 99px; background: var(--panel-soft); }
 .study-step.active { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
@@ -410,12 +406,10 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
   .practice-hero h1 { font-size: 1.45rem; }
   .hero-stat { font-size: 1.8rem; }
   .lesson-grid,
-  .pack-list,
   .mode-grid,
   .dash-grid { grid-template-columns: 1fr !important; gap: 12px; }
   .quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .lesson-card,
-  .pack-card,
   .mode-card,
   .quick-card { border-radius: 22px; padding: 18px; min-height: 96px; position: relative; overflow: hidden; }
   .lesson-card:nth-child(4n/**/+1),
@@ -1272,4 +1266,86 @@ img { -webkit-user-drag: none; -webkit-user-select: none; user-select: none; poi
   .speech-settings-left p { grid-column: 1; grid-row: 3; max-width: 420px; }
   .speech-play-button { grid-column: 1; grid-row: 4; }
   .speech-play-caption { grid-column: 1; grid-row: 5; }
+}
+/* ============ DICTIONARY PAGE ============ */
+.dict-tabs { display:flex; gap:8px; padding:5px; background:var(--panel-soft); border:1px solid var(--border); border-radius:13px; width:max-content; max-width:100%; }
+.dict-tab { padding:9px 22px; border:0; border-radius:9px; background:transparent; color:var(--text-muted); font:700 .9rem inherit; cursor:pointer; transition:var(--transition); }
+.dict-tab.active { background:var(--accent); color:#fff; box-shadow:0 3px 12px rgba(117,69,245,.3); }
+.dict-divider { height:1px; background:var(--border); margin:18px 0; }
+
+.dict-page-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-bottom:18px; }
+.dict-stat { padding:16px 18px; background:var(--panel); border:1px solid var(--border); border-radius:15px; }
+.dict-stat-label { color:var(--text-muted); font-size:.82rem; }
+.dict-stat-value { margin-top:4px; font-size:1.45rem; font-weight:900; }
+
+.dict-toolbar { display:flex; flex-direction:column; gap:14px; padding:18px; margin-bottom:16px; background:var(--panel); border:1px solid var(--border); border-radius:16px; }
+.dict-search-row { display:flex; gap:10px; align-items:center; }
+.dict-search { width:100%; min-width:0; height:44px; padding:0 14px; background:#211B43; border:1px solid rgba(151,132,213,.22); border-radius:10px; color:var(--text); font:inherit; font-size:.9rem; outline:none; }
+.dict-search::placeholder { color:#9990BA; }
+.dict-search:focus,.dict-field:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+.dict-filter-row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+.dict-select { height:40px; min-width:135px; padding:0 12px; background:#211B43; border:1px solid rgba(151,132,213,.22); border-radius:9px; color:var(--text); font:inherit; font-size:.85rem; outline:none; }
+.dict-view-switch { display:flex; gap:4px; padding:4px; margin-left:auto; background:#211B43; border:1px solid rgba(151,132,213,.22); border-radius:10px; }
+.dict-view-btn { padding:7px 12px; border:0; border-radius:7px; background:transparent; color:var(--text-muted); cursor:pointer; font:inherit; font-size:.82rem; }
+.dict-view-btn.active { background:var(--accent); color:#fff; }
+
+.dict-word-container { overflow:hidden; background:var(--panel); border:1px solid var(--border); border-radius:16px; }
+.dict-word-header { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:17px 20px; border-bottom:1px solid var(--border); }
+.dict-word-count { color:var(--text-muted); font-size:.82rem; }
+
+.dict-word-list { display:flex; flex-direction:column; }
+.dict-word-row { display:grid; grid-template-columns:minmax(130px,1fr) minmax(100px,.8fr) minmax(130px,1.2fr) minmax(70px,.5fr) auto; align-items:center; gap:14px; min-height:68px; padding:11px 18px; border-bottom:1px solid rgba(151,132,213,.13); transition:var(--transition); }
+.dict-word-row:last-child { border-bottom:0; }
+.dict-word-row:hover { background:rgba(255,255,255,.025); }
+.dict-word-ko { font-size:1.05rem; font-weight:800; }
+.dict-word-rom { color:var(--text-muted); font-size:.84rem; }
+.dict-word-ru { font-size:.9rem; }
+.dict-word-level { color:var(--text-muted); font-size:.8rem; }
+.dict-word-actions { display:flex; align-items:center; gap:5px; }
+.dict-action-btn { display:flex; align-items:center; justify-content:center; width:34px; height:34px; border:1px solid transparent; border-radius:9px; background:transparent; color:var(--text-muted); cursor:pointer; font-size:1rem; transition:var(--transition); }
+.dict-action-btn:hover { background:var(--panel-soft); border-color:var(--border); color:var(--text); }
+.dict-action-btn.favorite { color:var(--accent-gold); }
+
+.dict-table-wrap { width:100%; overflow-x:auto; }
+.dict-table { width:100%; border-collapse:collapse; white-space:nowrap; }
+.dict-table th { padding:13px 16px; color:var(--text-muted); text-align:left; font-size:.78rem; font-weight:700; }
+.dict-table td { padding:13px 16px; border-top:1px solid rgba(151,132,213,.13); font-size:.9rem; }
+.dict-table tbody tr:hover { background:rgba(255,255,255,.025); }
+
+.dict-empty { padding:48px 18px; text-align:center; }
+.dict-empty-icon { margin-bottom:12px; font-size:2rem; }
+.dict-empty-title { font-size:1.05rem; font-weight:800; }
+.dict-empty-text { max-width:420px; margin:7px auto 0; color:var(--text-muted); font-size:.88rem; }
+
+.dict-pagination { display:flex; justify-content:center; align-items:center; gap:12px; padding:18px; }
+.dict-pagination span { color:var(--text-muted); font-size:.85rem; }
+
+#dict-word-modal { backdrop-filter:blur(7px); }
+#dict-word-modal .card { border:1px solid rgba(151,132,213,.3); box-shadow:0 20px 70px rgba(0,0,0,.45); }
+#dict-word-modal h2 { margin-bottom:20px; }
+.add-word-grid { display:grid; grid-template-columns:1fr 1fr; gap:13px; }
+.add-word-grid label { display:flex; flex-direction:column; gap:6px; color:var(--text-muted); font-size:.82rem; font-weight:700; }
+.dict-field { width:100%; min-width:0; height:42px; padding:0 12px; background:#211B43; border:1px solid rgba(151,132,213,.22); border-radius:9px; color:var(--text); font:inherit; font-size:.88rem; outline:none; }
+.add-word-grid .btn { min-height:42px; }
+
+@media(max-width:850px) {
+  .dict-word-row { grid-template-columns:minmax(110px,1fr) minmax(100px,1fr) auto; }
+  .dict-word-row .dict-word-level { display:none; }
+  .dict-page-stats { gap:8px; }
+}
+
+@media(max-width:600px) {
+  .dict-page-stats { grid-template-columns:1fr 1fr; }
+  .dict-search-row { flex-direction:column; align-items:stretch; }
+  .dict-search-row .btn { width:100%; }
+  .dict-filter-row { display:grid; grid-template-columns:1fr 1fr; }
+  .dict-select { width:100%; min-width:0; }
+  .dict-view-switch { margin-left:0; grid-column:span 2; justify-content:center; }
+  .dict-word-row { grid-template-columns:minmax(0,1fr) auto; gap:5px 10px; padding:13px; }
+  .dict-word-row .dict-word-rom { grid-column:1; }
+  .dict-word-row .dict-word-ru { grid-column:1; }
+  .dict-word-row .dict-word-actions { grid-column:2; grid-row:1/4; }
+  .add-word-grid { grid-template-columns:1fr; }
+  .add-word-grid label { grid-column:span 1 !important; }
+  .add-word-grid .btn { grid-column:span 1; width:100%; }
 }

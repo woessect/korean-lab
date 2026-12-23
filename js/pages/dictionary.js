@@ -1,249 +1,414 @@
-let dictAddTab = 'word';
-let dictSelectedSetId = '';
-let dictLastError = '';
-
 // ============ DICTIONARY ============
-function viewDictionary() {
-  const app = document.getElementById('app');
+
+let dictTab = 'words';
+let dictView = 'list';
+let dictSearch = '';
+let dictLevel = 'all';
+let dictFilter = 'all';
+let dictPage = 1;
+let dictEditId = null;
+const DICT_PAGE_SIZE = 20;
+
+// ============ HELPERS ============
+
+function dictEscape(value) {
+  return String(value ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[c]);
+}
+
+function dictArg(value) {
+  return encodeURIComponent(String(value ?? ''));
+}
+
+function dictGetWords() {
   const st = Progress.get();
-  const customSets = st.customPacks || [];
+  const courseWords = (window.DICTIONARY_WORDS || []).filter(w => !w.isLetter);
   const customWords = st.customWords || [];
-  const packsByLevel = [];
 
-  window.CURRICULUM.levels.forEach((lvl, lIdx) => {
-    const levelPacks = [];
-    lvl.blocks.forEach(blk => blk.lessons.forEach(lid => {
-      const lesson = window.LESSONS?.[lid];
-      if (!lesson) return;
-      const ids = lessonRealWordIds(lid);
-      if (!ids.length) return;
-      const learnedCount = ids.filter(id => st.wordsLearned.includes(id)).length;
-      levelPacks.push({ packId: 'lesson:' + lid, lessonId: lid, title: `${lIdx}급 · ${lesson.title}`, levelTitle: lvl.title, total: ids.length, learned: learnedCount });
-    }));
-    if (levelPacks.length) packsByLevel.push({ levelNum: lIdx, lvl, packs: levelPacks });
-  });
+  return [
+    ...courseWords.map(w => ({ ...w, source: 'course' })),
+    ...customWords.map(w => ({ ...w, source: 'custom' }))
+  ];
+}
 
-  const courseWordIds = new Set();
-  packsByLevel.forEach(group => group.packs.forEach(pack => lessonRealWordIds(pack.lessonId).forEach(id => courseWordIds.add(id))));
-  const learnedFromCourse = [...courseWordIds].filter(id => st.wordsLearned.includes(id)).length;
+function dictIsFavorite(id) {
+  return Progress.isWordFavorite(id);
+}
+
+// ============ FILTERS ============
+
+function dictGetFilteredWords() {
+  let words = dictGetWords();
+
+  if (dictSearch.trim()) {
+    const q = dictSearch.toLowerCase().trim();
+    words = words.filter(w =>
+      [w.ko, w.rom, w.ru].some(v => String(v || '').toLowerCase().includes(q))
+    );
+  }
+
+  if (dictLevel !== 'all') {
+    words = words.filter(w => String(w.level || '') === dictLevel);
+  }
+
+  if (dictFilter === 'favorites') words = words.filter(w => dictIsFavorite(w.id));
+  if (dictFilter === 'custom') words = words.filter(w => w.source === 'custom');
+  if (dictFilter === 'course') words = words.filter(w => w.source === 'course');
+
+  return words.sort((a, b) => String(a.ko || '').localeCompare(String(b.ko || ''), 'ko'));
+}
+
+// ============ MAIN PAGE ============
+
+function viewDictionary() {
+  dictTab = 'words';
+  dictPage = 1;
+  dictRender();
+}
+
+function dictRender() {
+  const app = document.getElementById('app');
+  if (!app) return;
+
+  const words = dictGetWords();
+  const favorites = words.filter(w => dictIsFavorite(w.id)).length;
+  const custom = words.filter(w => w.source === 'custom').length;
 
   app.innerHTML = `
-    <h1>Мой словарь</h1>
-    <div class="card">
-      <div class="stat-grid">
-        <div class="stat"><div class="value">${learnedFromCourse}/${courseWordIds.size}</div><div class="label">Слов из уроков изучено</div></div>
-        <div class="stat"><div class="value">${customWords.length}</div><div class="label">Своих слов</div></div>
-        <div class="stat"><div class="value">${customSets.length}</div><div class="label">Моих наборов</div></div>
+    <div class="page-header">
+      <h1>Словарь</h1>
+      <p style="color:var(--text-muted);">Все изучаемые и добавленные тобой слова в одном месте.</p>
+    </div>
+
+    <div class="dict-tabs">
+      <button class="dict-tab ${dictTab === 'words' ? 'active' : ''}" onclick="dictSwitchTab('words')">Слова</button>
+      <button class="dict-tab ${dictTab === 'practice' ? 'active' : ''}" onclick="dictSwitchTab('practice')">Практика</button>
+    </div>
+
+    ${dictTab === 'words' ? dictRenderWordsPage(words, favorites, custom) : dictRenderPractice()}
+  `;
+}
+
+// ============ WORDS PAGE ============
+
+function dictRenderWordsPage(allWords, favorites, custom) {
+  const words = dictGetFilteredWords();
+  const totalPages = Math.max(1, Math.ceil(words.length / DICT_PAGE_SIZE));
+  dictPage = Math.min(dictPage, totalPages);
+
+  const start = (dictPage - 1) * DICT_PAGE_SIZE;
+  const pageWords = words.slice(start, start + DICT_PAGE_SIZE);
+  const levels = [...new Set(allWords.map(w => w.level).filter(Boolean))].sort();
+
+  return `
+    <div class="dict-page-stats">
+      <div class="dict-stat">
+        <div class="dict-stat-label">Всего слов</div>
+        <div class="dict-stat-value">${allWords.length}</div>
+      </div>
+      <div class="dict-stat">
+        <div class="dict-stat-label">Избранное</div>
+        <div class="dict-stat-value">${favorites}</div>
+      </div>
+      <div class="dict-stat">
+        <div class="dict-stat-label">Мои слова</div>
+        <div class="dict-stat-value">${custom}</div>
       </div>
     </div>
 
-    <div class="card">
-      <h3 style="margin-bottom:8px;">📖 Как читать пометки у слов?</h3>
-      <p style="color:var(--text-muted);font-size:.9rem;margin-bottom:14px;">Некоторые корейские слова имеют пометки, которые помогают понять, в каких ситуациях их лучше использовать.</p>
-      <div style="display:grid;gap:12px;">
-        <div><span class="badge">Нейтральное</span><p style="font-size:.88rem;color:var(--text-muted);margin:5px 0 0;">Обычное слово, которое подходит для большинства повседневных ситуаций.</p></div>
-        <div><span class="badge">Вежливое</span><p style="font-size:.88rem;color:var(--text-muted);margin:5px 0 0;">Вежливая форма, подходящая для общения с незнакомыми людьми, старшими и в официальных ситуациях.</p></div>
-        <div><span class="badge">Неформальное</span><p style="font-size:.88rem;color:var(--text-muted);margin:5px 0 0;">Используется в общении с друзьями, близкими и людьми, с которыми допустима неформальная речь. Само по себе не означает грубость.</p></div>
-        <div><span class="badge">Разговорное</span><p style="font-size:.88rem;color:var(--text-muted);margin:5px 0 0;">Часто встречается в повседневной устной речи.</p></div>
-        <div><span class="badge" style="background:var(--error);color:white;">Грубое</span><p style="font-size:.88rem;color:var(--text-muted);margin:5px 0 0;">Может звучать резко или невежливо. Следует избегать таких выражений при общении с незнакомыми людьми и старшими.</p></div>
+    <div class="dict-toolbar">
+      <div class="dict-search-row">
+        <input class="dict-search" type="text" value="${dictEscape(dictSearch)}" placeholder="Поиск по корейскому, переводу или ромадзи..." oninput="dictSearchWords(this.value)">
+        <button class="btn" onclick="dictOpenForm()">＋ Добавить слово</button>
+      </div>
+
+      <div class="dict-filter-row">
+        <select class="dict-select" onchange="dictSetLevel(this.value)">
+          <option value="all">Все уровни</option>
+          ${levels.map(l => `<option value="${dictEscape(l)}" ${String(l) === dictLevel ? 'selected' : ''}>${dictEscape(l)}</option>`).join('')}
+        </select>
+
+        <select class="dict-select" onchange="dictSetFilter(this.value)">
+          <option value="all" ${dictFilter === 'all' ? 'selected' : ''}>Все слова</option>
+          <option value="favorites" ${dictFilter === 'favorites' ? 'selected' : ''}>Избранное</option>
+          <option value="course" ${dictFilter === 'course' ? 'selected' : ''}>Из курса</option>
+          <option value="custom" ${dictFilter === 'custom' ? 'selected' : ''}>Мои слова</option>
+        </select>
+
+        <div class="dict-view-switch">
+          <button class="dict-view-btn ${dictView === 'list' ? 'active' : ''}" onclick="dictSetView('list')">Список</button>
+          <button class="dict-view-btn ${dictView === 'table' ? 'active' : ''}" onclick="dictSetView('table')">Таблица</button>
+        </div>
       </div>
     </div>
 
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
-        <h2 style="margin:0;">Подборки слов по урокам</h2>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;"><a class="btn ghost" href="#/practice">🎮 Практика</a><a class="btn" href="#/vocab-study/all">Изучить все слова</a></div>
+    <div class="dict-word-container">
+      <div class="dict-word-header">
+        <strong>Список слов</strong>
+        <span class="dict-word-count">Найдено: ${words.length}</span>
       </div>
-      <div id="packs-list"></div>
+
+      ${pageWords.length
+        ? (dictView === 'table' ? dictRenderTable(pageWords) : dictRenderList(pageWords))
+        : `
+          <div class="dict-empty">
+            <div class="dict-empty-icon">📖</div>
+            <div class="dict-empty-title">${allWords.length ? 'Слова не найдены' : 'Словарь пока пуст'}</div>
+            <p class="dict-empty-text">${allWords.length ? 'Попробуй изменить поиск или фильтры.' : 'Слова из курса появятся здесь, когда мы добавим учебные материалы. Ты уже можешь добавлять свои.'}</p>
+          </div>
+        `
+      }
+
+      ${words.length > DICT_PAGE_SIZE ? dictRenderPagination(totalPages) : ''}
     </div>
+  `;
+}
 
-    <div class="card" id="my-words-unified">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
-        <div><h2 style="margin:0;">Мои слова и наборы</h2><p style="color:var(--text-muted);font-size:.9rem;margin-top:4px;">Добавляй слова (в набор или без) и создавай свои наборы слов в одном месте.</p></div>
-        ${customWords.length ? '<a class="btn ghost" href="#/vocab-study/custom">Изучить все свои слова</a>' : ''}
-      </div>
-      <div class="dict-tabs">
-        <button class="dict-tab ${dictAddTab === 'word' ? 'active' : ''}" data-dtab="word">➕ Добавить слово</button>
-        <button class="dict-tab ${dictAddTab === 'set' ? 'active' : ''}" data-dtab="set">📦 Создать набор слов</button>
-      </div>
-      <div id="dict-form-area" style="margin-top:12px;"></div>
-      <div class="dict-divider"></div>
-      <div style="margin-bottom:16px;"><h3 style="margin-bottom:8px;">Мои наборы слов (${customSets.length})</h3><div class="pack-list" id="custom-sets-list"></div></div>
-      <div><h3 style="margin-bottom:8px;">Мои слова (${customWords.length})</h3><div id="custom-words-list"></div></div>
-    </div>`;
+// ============ LIST VIEW ============
 
-  const packsList = document.getElementById('packs-list');
+function dictRenderList(words) {
+  return `
+    <div class="dict-word-list">
+      ${words.map(w => `
+        <div class="dict-word-row">
+          <div class="dict-word-ko">${dictEscape(w.ko)}</div>
+          <div class="dict-word-rom">${dictEscape(w.rom)}</div>
+          <div class="dict-word-ru">${dictEscape(w.ru)}</div>
+          <div class="dict-word-level">${dictEscape(w.level || '—')}</div>
+          ${dictWordActions(w)}
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
 
-  if (!packsByLevel.length) {
-    packsList.innerHTML = '<p style="color:var(--text-muted);">Пока нет подборок со словами.</p>';
-  } else {
-    packsByLevel.forEach(group => {
-      const levelHeader = document.createElement('div');
-      levelHeader.style.margin = '14px 0 8px';
-      levelHeader.innerHTML = `<h3 style="margin:0;font-size:1.05rem;">${group.levelNum}급</h3>`;
-      packsList.appendChild(levelHeader);
+// ============ TABLE VIEW ============
 
-      const grid = document.createElement('div');
-      grid.className = 'pack-list';
+function dictRenderTable(words) {
+  return `
+    <div class="dict-table-wrap">
+      <table class="dict-table">
+        <thead>
+          <tr>
+            <th>Корейский</th>
+            <th>Ромадзи</th>
+            <th>Перевод</th>
+            <th>Уровень</th>
+            <th>Действия</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${words.map(w => `
+            <tr>
+              <td><strong>${dictEscape(w.ko)}</strong></td>
+              <td>${dictEscape(w.rom)}</td>
+              <td>${dictEscape(w.ru)}</td>
+              <td>${dictEscape(w.level || '—')}</td>
+              <td>${dictWordActions(w)}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
 
-      group.packs.forEach(p => {
-        const pct = p.total ? Math.round((p.learned / p.total) * 100) : 0;
-        const div = document.createElement('div');
-        div.className = 'pack-card';
-        div.innerHTML = `<div class="pack-title">${p.title}</div><div class="pack-meta">изучено ${p.learned} из ${p.total}</div><div class="dash-bar"><div class="dash-bar-fill" style="width:${pct}%"></div></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;"><a class="btn" href="#/vocab-study/${p.packId}" style="padding:6px 12px;font-size:.85rem;">${p.learned > 0 ? 'Повторить' : 'Изучить'}</a><a class="btn ghost" href="#/lesson/${p.lessonId}" style="padding:6px 12px;font-size:.85rem;">К уроку</a></div>`;
-        grid.appendChild(div);
-      });
+// ============ WORD ACTIONS ============
 
-      packsList.appendChild(grid);
-    });
-  }
+function dictWordActions(w) {
+  const favorite = dictIsFavorite(w.id);
+  const id = dictArg(w.id);
 
-  function fillSetSelect(sel, selectedId, includeCreate) {
-    let html = '<option value="">Без набора</option>';
-    customSets.forEach(p => { html += `<option value="${p.id}" ${p.id === selectedId ? 'selected' : ''}>${escapeHtml(p.title)}</option>`; });
-    if (includeCreate) html += `<option value="__new__" ${selectedId === '__new__' ? 'selected' : ''}>➕ Создать новый набор…</option>`;
-    sel.innerHTML = html;
-  }
+  return `
+    <div class="dict-word-actions">
+      <button class="dict-action-btn ${favorite ? 'favorite' : ''}" title="${favorite ? 'Убрать из избранного' : 'В избранное'}" onclick="dictToggleFavorite(decodeURIComponent('${id}'))">${favorite ? '★' : '☆'}</button>
+      ${w.source === 'custom' ? `
+        <button class="dict-action-btn" title="Редактировать" onclick="dictOpenForm(decodeURIComponent('${id}'))">✎</button>
+        <button class="dict-action-btn" title="Удалить" onclick="dictDeleteWord(decodeURIComponent('${id}'))">×</button>
+      ` : ''}
+    </div>
+  `;
+}
 
-  const formArea = document.getElementById('dict-form-area');
+// ============ PAGINATION ============
 
-  function renderAddForm() {
-    const errHtml = dictLastError ? `<div style="color:var(--error);font-size:.88rem;margin-top:8px;">${escapeHtml(dictLastError)}</div>` : '';
+function dictRenderPagination(totalPages) {
+  return `
+    <div class="dict-pagination">
+      <button class="btn ghost" onclick="dictChangePage(-1)" ${dictPage <= 1 ? 'disabled' : ''}>←</button>
+      <span>${dictPage} / ${totalPages}</span>
+      <button class="btn ghost" onclick="dictChangePage(1)" ${dictPage >= totalPages ? 'disabled' : ''}>→</button>
+    </div>
+  `;
+}
 
-    if (dictAddTab === 'word') {
-      formArea.innerHTML = `<div class="add-word-grid"><input class="exercise-input" id="new-ko" placeholder="Корейское слово (только хангыль, напр. 사과)" autocomplete="off"><input class="exercise-input" id="new-ru" placeholder="Перевод (по-русски)" autocomplete="off"><select class="exercise-input" id="new-pack-select"></select><div id="inline-new-pack-wrap" style="display:none;"><input class="exercise-input" id="new-pack-inline" placeholder="Название нового набора" autocomplete="off"></div><button class="btn" id="add-btn">Добавить слово</button></div>${errHtml}`;
+// ============ CONTROLS ============
 
-      const sel = document.getElementById('new-pack-select');
-      fillSetSelect(sel, dictSelectedSetId, true);
+function dictSearchWords(value) {
+  dictSearch = value;
+  dictPage = 1;
 
-      const inlineWrap = document.getElementById('inline-new-pack-wrap');
-      const syncInline = () => { inlineWrap.style.display = sel.value === '__new__' ? 'block' : 'none'; };
-      syncInline();
+  const app = document.getElementById('app');
+  const input = app.querySelector('.dict-search');
+  const pos = input?.selectionStart;
 
-      sel.onchange = () => { dictSelectedSetId = sel.value; syncInline(); };
+  dictRender();
 
-      const HANGUL_RE = /^[\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F\s]+$/;
+  const newInput = app.querySelector('.dict-search');
+  newInput?.focus();
+  if (pos !== undefined) newInput?.setSelectionRange(pos, pos);
+}
 
-      document.getElementById('add-btn').onclick = () => {
-        const koInput = document.getElementById('new-ko');
-        const ruInput = document.getElementById('new-ru');
-        const ko = koInput.value.trim();
-        const ru = ruInput.value.trim();
-        let packId = sel.value && sel.value !== '__new__' ? sel.value : null;
-        dictLastError = '';
+function dictSetLevel(value) {
+  dictLevel = value;
+  dictPage = 1;
+  dictRender();
+}
 
-        if (!ko || !ru) {
-          dictLastError = 'Заполни и корейское слово, и перевод.';
-          renderAddForm();
-          return;
-        }
+function dictSetFilter(value) {
+  dictFilter = value;
+  dictPage = 1;
+  dictRender();
+}
 
-        if (!HANGUL_RE.test(ko)) {
-          dictLastError = 'В поле корейского слова можно вводить только символы хангыля (без латиницы, кириллицы и цифр).';
-          renderAddForm();
-          return;
-        }
+function dictSetView(value) {
+  dictView = value;
+  dictRender();
+}
 
-        if (sel.value === '__new__') {
-          const inlineInput = document.getElementById('new-pack-inline');
-          const title = inlineInput ? inlineInput.value.trim() : '';
+function dictChangePage(delta) {
+  dictPage += delta;
+  dictRender();
+}
 
-          if (!title) {
-            dictLastError = 'Впиши название нового набора или выбери «Без набора».';
-            renderAddForm();
-            return;
-          }
+function dictSwitchTab(tab) {
+  dictTab = tab;
+  dictRender();
+}
 
-          const newSet = Progress.addCustomPack(title);
-          packId = newSet.id;
-        }
+// ============ FAVORITES ============
 
-        Progress.addCustomWord({ ko, ru, packId });
-        dictLastError = '';
-        dictSelectedSetId = '';
-        viewDictionary();
-      };
-    } else {
-      formArea.innerHTML = `<div class="add-set-row"><input class="exercise-input" id="new-pack-title" placeholder="Название нового набора (например, Еда или Глаголы)" style="flex:1;min-width:200px;" autocomplete="off"><button class="btn" id="add-pack-btn">+ Создать набор</button></div>${errHtml}`;
+function dictToggleFavorite(id) {
+  Progress.toggleWordFavorite(id);
+  dictRender();
+}
 
-      document.getElementById('add-pack-btn').onclick = () => {
-        const input = document.getElementById('new-pack-title');
-        const title = input.value.trim();
+// ============ DELETE WORD ============
 
-        if (!title) {
-          dictLastError = 'Впиши название набора.';
-          renderAddForm();
-          return;
-        }
+function dictDeleteWord(id) {
+  if (!confirm('Удалить это слово?')) return;
+  Progress.deleteCustomWord(id);
+  dictRender();
+}
 
-        Progress.addCustomPack(title);
-        dictLastError = '';
-        viewDictionary();
-      };
-    }
-  }
+// ============ ADD / EDIT WORD ============
 
-  formArea.parentElement.querySelectorAll('.dict-tab').forEach(btn => {
-    btn.onclick = () => {
-      dictAddTab = btn.dataset.dtab;
-      dictLastError = '';
-      formArea.parentElement.querySelectorAll('.dict-tab').forEach(b => b.classList.toggle('active', b.dataset.dtab === dictAddTab));
-      renderAddForm();
-    };
+function dictOpenForm(id = null) {
+  dictEditId = id;
+  const word = id ? dictGetWords().find(w => String(w.id) === String(id)) : null;
+
+  if (id && (!word || word.source !== 'custom')) return;
+
+  document.getElementById('dict-word-modal')?.remove();
+
+  const modal = document.createElement('div');
+  modal.id = 'dict-word-modal';
+
+  modal.innerHTML = `
+    <div class="card" style="width:100%;max-width:480px;max-height:90vh;overflow:auto;">
+      <h2>${word ? 'Редактировать слово' : 'Новое слово'}</h2>
+
+      <form onsubmit="dictSaveWord(event)">
+        <div class="add-word-grid">
+          <label>Корейский
+            <input class="dict-field" name="ko" required value="${dictEscape(word?.ko || '')}" placeholder="학교">
+          </label>
+
+          <label>Ромадзи
+            <input class="dict-field" name="rom" value="${dictEscape(word?.rom || '')}" placeholder="hakgyo">
+          </label>
+
+          <label style="grid-column:span 2;">Перевод
+            <input class="dict-field" name="ru" required value="${dictEscape(word?.ru || '')}" placeholder="школа">
+          </label>
+
+          <label>Уровень
+            <input class="dict-field" name="level" value="${dictEscape(word?.level || '')}" placeholder="1급">
+          </label>
+
+          <label>Часть речи
+            <input class="dict-field" name="type" value="${dictEscape(word?.type || '')}" placeholder="Существительное">
+          </label>
+
+          <label style="grid-column:span 2;">Пример на корейском
+            <input class="dict-field" name="exampleKo" value="${dictEscape(word?.example?.ko || '')}" placeholder="학교에 가요.">
+          </label>
+
+          <label style="grid-column:span 2;">Перевод примера
+            <input class="dict-field" name="exampleRu" value="${dictEscape(word?.example?.ru || '')}" placeholder="Я иду в школу.">
+          </label>
+
+          <button class="btn" type="submit">${word ? 'Сохранить' : 'Добавить слово'}</button>
+          <button class="btn ghost" type="button" onclick="dictCloseForm()">Отмена</button>
+        </div>
+      </form>
+    </div>
+  `;
+
+  modal.addEventListener('click', e => {
+    if (e.target === modal) dictCloseForm();
   });
 
-  renderAddForm();
+  document.body.appendChild(modal);
+}
 
-  const setsList = document.getElementById('custom-sets-list');
+function dictSaveWord(event) {
+  event.preventDefault();
 
-  if (!customSets.length) {
-    setsList.innerHTML = '<p style="color:var(--text-muted);">Наборов пока нет. Создай первый на вкладке «Создать набор слов».</p>';
+  const data = new FormData(event.target);
+  const ko = String(data.get('ko') || '').trim();
+  const ru = String(data.get('ru') || '').trim();
+
+  if (!ko || !ru) return;
+
+  const word = {
+    ko,
+    rom: String(data.get('rom') || '').trim(),
+    ru,
+    level: String(data.get('level') || '').trim(),
+    type: String(data.get('type') || '').trim(),
+    example: {
+      ko: String(data.get('exampleKo') || '').trim(),
+      ru: String(data.get('exampleRu') || '').trim()
+    }
+  };
+
+  if (dictEditId) {
+    Progress.updateCustomWord(dictEditId, word);
   } else {
-    customSets.forEach(set => {
-      const setWords = customWords.filter(w => w.packId === set.id);
-      const div = document.createElement('div');
-      div.className = 'pack-card';
-      div.innerHTML = `<div class="pack-title">📦 ${escapeHtml(set.title)}</div><div class="pack-meta">Набор слов · ${setWords.length} слов</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">${setWords.length ? `<a class="btn" href="#/vocab-study/custompack:${set.id}" style="padding:6px 12px;font-size:.85rem;">Изучить</a>` : '<span class="badge">Пусто</span>'}<button class="btn ghost" data-del-set="${set.id}" style="padding:6px 12px;font-size:.85rem;color:var(--error);border-color:var(--error);">Удалить набор</button></div>`;
-      setsList.appendChild(div);
-    });
-
-    setsList.querySelectorAll('[data-del-set]').forEach(btn => {
-      btn.onclick = () => {
-        if (confirm('Удалить этот набор слов? Слова из него останутся в списке «Мои слова» без набора.')) {
-          Progress.deleteCustomPack(btn.dataset.delSet);
-          viewDictionary();
-        }
-      };
-    });
+    Progress.addCustomWord(word);
   }
 
-  const wordsList = document.getElementById('custom-words-list');
+  dictCloseForm();
+  dictRender();
+}
 
-  if (!customWords.length) {
-    wordsList.innerHTML = '<p style="color:var(--text-muted);">Ты ещё не добавил(а) свои слова.</p>';
-  } else {
-    customWords.forEach(w => {
-      const row = document.createElement('div');
-      row.className = 'pack-card';
-      row.style.flexDirection = 'row';
-      row.style.alignItems = 'center';
-      row.style.justifyContent = 'space-between';
-      row.style.flexWrap = 'wrap';
-      row.style.gap = '10px';
-      row.innerHTML = `<div style="min-width:140px;"><div style="font-size:1.25rem;font-weight:800;">${escapeHtml(w.ko)}</div><div style="color:var(--text-muted);font-size:.92rem;">${escapeHtml(w.ru)}</div></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><select class="exercise-input" data-pack-for="${w.id}" style="max-width:180px;padding:6px 10px;"></select><button class="btn ghost" data-del-word="${w.id}" style="padding:6px 10px;color:var(--error);border-color:var(--error);">🗑 Удалить</button></div>`;
+function dictCloseForm() {
+  document.getElementById('dict-word-modal')?.remove();
+  dictEditId = null;
+}
 
-      const sel = row.querySelector('[data-pack-for]');
-      fillSetSelect(sel, w.packId || '', false);
-      sel.onchange = () => { Progress.updateCustomWordPack(w.id, sel.value || null); viewDictionary(); };
+// ============ PRACTICE ============
 
-      row.querySelector('[data-del-word]').onclick = () => {
-        if (confirm(`Удалить слово «${w.ko}»?`)) {
-          Progress.deleteCustomWord(w.id);
-          viewDictionary();
-        }
-      };
-
-      wordsList.appendChild(row);
-    });
-  }
+function dictRenderPractice() {
+  return `
+    <div class="dict-word-container">
+      <div class="dict-empty">
+        <div class="dict-empty-icon">✏️</div>
+        <div class="dict-empty-title">Практика слов</div>
+        <p class="dict-empty-text">Здесь появятся упражнения для запоминания слов. Сначала подготовим список слов, а затем добавим тренировочные режимы.</p>
+      </div>
+    </div>
+  `;
 }

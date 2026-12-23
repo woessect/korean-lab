@@ -3,35 +3,14 @@ const STORAGE_KEY = 'korean-progress-v1';
 
 const DEFAULT = {
   lastOpenedSection:'alphabet',
-  wordsLearned:[],
-  favoriteWords:[],
-  lessonsCompleted:[],
-  exercisesCompleted:[],
-  customWords:[],
-  customPacks:[],
-  packsStudied:[],
-  alphabetProgress:{},
-  alphabetDrawingProgress:{},
-  knownAlphabetLetters:[],
-  alphabetLessonNumber:0,
-  settings:{
-    showRomaja:true,
-    speechVoice:'ko-KR-SunHiNeural',
-    speechRate:0.8,
-    syllablePause:150
-  },
+  wordsLearned:[], favoriteWords:[], lessonsCompleted:[], exercisesCompleted:[],
+  customWords:[], customPacks:[], packsStudied:[],
+  alphabetProgress:{}, alphabetDrawingProgress:{}, knownAlphabetLetters:[], alphabetLessonNumber:0,
+  settings:{ showRomaja:true, speechVoice:'ko-KR-SunHiNeural', speechRate:0.8, syllablePause:150 },
   stats:{
-    sessions:0,
-    scoreSum:0,
-    bestScore:0,
-    bestStreak:0,
-    streak:0,
-    correctAnswerStreak:0,
-    totalXP:0,
-    lastDate:null,
-    lastWeekStart:null,
-    week:[false,false,false,false,false,false,false],
-    modes:{}
+    sessions:0, scoreSum:0, bestScore:0, bestStreak:0, streak:0, correctAnswerStreak:0,
+    totalXP:0, lastDate:null, lastWeekStart:null,
+    week:[false,false,false,false,false,false,false], modes:{}
   }
 };
 
@@ -42,40 +21,25 @@ function normalizeState(data = {}) {
   st.settings = { ...DEFAULT.settings, ...(data.settings || {}) };
   st.stats = { ...DEFAULT.stats, ...(data.stats || {}) };
 
-  if (
-    st.settings.syllablePause === undefined ||
-    Number(st.settings.syllablePause) < 0 ||
-    Number(st.settings.syllablePause) > 300
-  ) st.settings.syllablePause = 150;
+  if (st.settings.syllablePause === undefined || Number(st.settings.syllablePause) < 0 || Number(st.settings.syllablePause) > 300) {
+    st.settings.syllablePause = 150;
+  }
 
-  st.stats.week = Array.isArray(data.stats?.week) && data.stats.week.length === 7
-    ? data.stats.week
-    : [...DEFAULT.stats.week];
-
+  st.stats.week = Array.isArray(data.stats?.week) && data.stats.week.length === 7 ? data.stats.week : [...DEFAULT.stats.week];
   st.stats.modes = data.stats?.modes || {};
 
   [
-    'wordsLearned',
-    'favoriteWords',
-    'lessonsCompleted',
-    'exercisesCompleted',
-    'customWords',
-    'customPacks',
-    'packsStudied',
-    'knownAlphabetLetters'
+    'wordsLearned', 'favoriteWords', 'lessonsCompleted', 'exercisesCompleted',
+    'customWords', 'customPacks', 'packsStudied', 'knownAlphabetLetters'
   ].forEach(key => {
     st[key] = Array.isArray(data[key]) ? data[key] : [];
   });
 
   ['alphabetProgress', 'alphabetDrawingProgress'].forEach(key => {
-    st[key] = data[key] && typeof data[key] === 'object' && !Array.isArray(data[key])
-      ? data[key]
-      : {};
+    st[key] = data[key] && typeof data[key] === 'object' && !Array.isArray(data[key]) ? data[key] : {};
   });
 
-  st.alphabetLessonNumber = Number.isInteger(data.alphabetLessonNumber) && data.alphabetLessonNumber >= 0
-    ? data.alphabetLessonNumber
-    : 0;
+  st.alphabetLessonNumber = Number.isInteger(data.alphabetLessonNumber) && data.alphabetLessonNumber >= 0 ? data.alphabetLessonNumber : 0;
 
   return st;
 }
@@ -97,7 +61,6 @@ function saveState() {
 const Progress = {
   get:() => state,
 
-  // Последний открытый учебный раздел
   getLastOpenedSection() {
     return state.lastOpenedSection || 'alphabet';
   },
@@ -108,15 +71,12 @@ const Progress = {
     saveState();
   },
 
-  // Серия правильных ответов
   getCorrectAnswerStreak() {
     return state.stats.correctAnswerStreak || 0;
   },
 
   recordAnswer(isCorrect) {
-    state.stats.correctAnswerStreak = isCorrect
-      ? (state.stats.correctAnswerStreak || 0) + 1
-      : 0;
+    state.stats.correctAnswerStreak = isCorrect ? (state.stats.correctAnswerStreak || 0) + 1 : 0;
     saveState();
   },
 
@@ -125,7 +85,6 @@ const Progress = {
     saveState();
   },
 
-  // Опыт
   getXP() {
     return state.stats.totalXP || 0;
   },
@@ -138,7 +97,11 @@ const Progress = {
   isLessonComplete:id => state.lessonsCompleted.includes(id),
   isWordLearned:id => state.wordsLearned.includes(id),
   isWordFavorite:id => state.favoriteWords.includes(id),
-  toggleWordFavorite(id) { if (!id) return; state.favoriteWords = state.favoriteWords.includes(id) ? state.favoriteWords.filter(wid => wid !== id) : [...state.favoriteWords, id]; saveState(); },
+  toggleWordFavorite(id) {
+    if (!id) return;
+    state.favoriteWords = state.favoriteWords.includes(id) ? state.favoriteWords.filter(wid => wid !== id) : [...state.favoriteWords, id];
+    saveState();
+  },
   isPackStudied:id => state.packsStudied.includes(id),
   getAlphabetProgress:id => state.alphabetProgress[id] || 0,
   getAlphabetDrawingProgress:id => state.alphabetDrawingProgress[id] || 0,
@@ -197,22 +160,31 @@ const Progress = {
   },
 
   addCustomWord(w) {
-    state.customWords.push({ ...w, id:'custom-' + Date.now() });
+    const word = { ...w, id:'custom-' + Date.now() };
+    state.customWords.push(word);
+    saveState();
+    return word;
+  },
+
+  updateCustomWord(id, data) {
+    const word = state.customWords.find(w => w.id === id);
+    if (!word) return;
+    Object.assign(word, data);
     saveState();
   },
 
   deleteCustomWord(id) {
     state.customWords = state.customWords.filter(w => w.id !== id);
     state.wordsLearned = state.wordsLearned.filter(wid => wid !== id);
+    state.favoriteWords = state.favoriteWords.filter(wid => wid !== id);
     saveState();
   },
 
   updateCustomWordPack(wordId, packId) {
-    const w = state.customWords.find(x => x.id === wordId);
-    if (w) {
-      w.packId = packId || null;
-      saveState();
-    }
+    const word = state.customWords.find(w => w.id === wordId);
+    if (!word) return;
+    word.packId = packId || null;
+    saveState();
   },
 
   addCustomPack(title) {
@@ -246,11 +218,7 @@ function showRomaja() {
 
 function escapeHtml(s) {
   return String(s ?? '').replace(/[&<>"']/g, ch => ({
-    '&':'&amp;',
-    '<':'&lt;',
-    '>':'&gt;',
-    '"':'&quot;',
-    "'":'&#39;'
+    '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
   }[ch]));
 }
 
@@ -280,9 +248,7 @@ function recordSessionStats(mode, correct, total) {
   if (stats.lastDate !== today) {
     if (stats.lastDate) {
       const [y, mo, d] = stats.lastDate.split('-').map(Number);
-      const diff = Math.round(
-        (new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(y, mo - 1, d)) / 86400000
-      );
+      const diff = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(y, mo - 1, d)) / 86400000);
       stats.streak = diff === 1 ? (stats.streak || 0) + 1 : 1;
     } else {
       stats.streak = 1;

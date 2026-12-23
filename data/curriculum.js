@@ -1,299 +1,127 @@
-window.CURRICULUM = {
-  levels: []
-};
+window.CURRICULUM = { levels: [] };
 
 window.GRAMMAR_INDEX = [
   // ========== 1급 · MODULE 1 ==========
 
   {
-    id: 'g-eun-neun',
-    level: 1,
-    ko: '은 / 는',
-    rom: 'eun / neun',
+    id: 'g-eun-neun', level: 1, ko: '은 / 는', rom: 'eun / neun',
     meaning: 'Используется для выделения главного слова в предложении.',
     desc: '받침 O ⇒ 은 | 받침 X ⇒ 는',
     examples: [
-      {
-        ko: '저는 박민수예요.',
-        rom: 'jeoneun Bak Minsu-yeyo.',
-        ru: 'Я Пак Минсу.'
-      },
-      {
-        ko: '제 이름은 김민준이에요.',
-        rom: 'je ireumeun Gim Minjun-ieyo.',
-        ru: 'Меня зовут Ким Минджун.'
-      }
+      { ko: '저는 박민수예요.', rom: 'jeoneun Bak Minsu-yeyo.', ru: 'Я Пак Минсу.' },
+      { ko: '제 이름은 김민준이에요.', rom: 'je ireumeun Gim Minjun-ieyo.', ru: 'Меня зовут Ким Минджун.' }
     ]
   },
-
   {
-    id: 'g-ieyo',
-    level: 1,
-    ko: '이에요 / 예요',
-    rom: 'ieyo / yeyo',
+    id: 'g-ieyo', level: 1, ko: '이에요 / 예요', rom: 'ieyo / yeyo',
     meaning: 'Используется в конце предложения.',
     desc: '받침 O ⇒ 이에요 | 받침 X ⇒ 예요',
     examples: [
-      {
-        ko: '그 사람은 학생이에요.',
-        rom: 'geu sarameun haksaeng-ieyo.',
-        ru: 'Этот человек — студент.'
-      },
-      {
-        ko: '그 사람은 의사예요?',
-        rom: 'geu sarameun uisa-yeyo?',
-        ru: 'Этот человек — врач?'
-      }
+      { ko: '그 사람은 학생이에요.', rom: 'geu sarameun haksaeng-ieyo.', ru: 'Этот человек — студент.' },
+      { ko: '그 사람은 의사예요?', rom: 'geu sarameun uisa-yeyo?', ru: 'Этот человек — врач?' }
     ]
   },
-
   {
-    id: 'g-i-ga',
-    level: 1,
-    ko: '이 / 가',
-    rom: 'i / ga',
+    id: 'g-i-ga', level: 1, ko: '이 / 가', rom: 'i / ga',
     meaning: 'Используется в предложении в качестве подлежащего.',
     desc: '받침 O ⇒ 이 | 받침 X ⇒ 가',
     examples: [
-      {
-        ko: '제 가방이 어디에 있어요?',
-        rom: 'je gabangi eodie isseoyo?',
-        ru: 'Где моя сумка?'
-      },
-      {
-        ko: '방에 의자가 없어요.',
-        rom: 'bange uijaga eopseoyo.',
-        ru: 'В комнате нет стула.'
-      }
+      { ko: '제 가방이 어디에 있어요?', rom: 'je gabangi eodie isseoyo?', ru: 'Где моя сумка?' },
+      { ko: '방에 의자가 없어요.', rom: 'bange uijaga eopseoyo.', ru: 'В комнате нет стула.' }
     ]
   },
-
   {
-    id: 'g-e-location',
-    level: 1,
-    ko: '에',
-    rom: 'e',
+    id: 'g-e-location', level: 1, ko: '에', rom: 'e',
     meaning: 'Указывает на местоположение, отвечает на вопрос «где?».',
     desc: 'Прибавляется вне зависимости от последнего слога.',
     examples: [
-      {
-        ko: '선생님이 학교에 있어요.',
-        rom: 'seonsaengnimi hakgyoe isseoyo.',
-        ru: 'Учитель находится в школе.'
-      },
-      {
-        ko: '사무실에 사람이 없어요.',
-        rom: 'samusire sarami eopseoyo.',
-        ru: 'В офисе нет людей.'
-      }
+      { ko: '선생님이 학교에 있어요.', rom: 'seonsaengnimi hakgyoe isseoyo.', ru: 'Учитель находится в школе.' },
+      { ko: '사무실에 사람이 없어요.', rom: 'samusire sarami eopseoyo.', ru: 'В офисе нет людей.' }
     ]
   },
-
   {
-    id: 'g-do',
-    level: 1,
-    ko: '도',
-    rom: 'do',
+    id: 'g-do', level: 1, ko: '도', rom: 'do',
     meaning: 'Переводится как «также, тоже».',
     desc: 'Частицу -도 можно использовать после других окончаний.',
     examples: [
-      {
-        ko: '집 근처에 병원이 있어요. 마트도 있어요.',
-        rom: 'jip geuncheoe byeongwoni isseoyo. mateudo isseoyo.',
-        ru: 'Рядом с домом есть больница. Супермаркет тоже есть.'
-      },
-      {
-        ko: '한국에도 친구가 있어요?',
-        rom: 'hangugedo chinguga isseoyo?',
-        ru: 'В Корее тоже есть друзья?'
-      }
+      { ko: '집 근처에 병원이 있어요. 마트도 있어요.', rom: 'jip geuncheoe byeongwoni isseoyo. mateudo isseoyo.', ru: 'Рядом с домом есть больница. Супермаркет тоже есть.' },
+      { ko: '한국에도 친구가 있어요?', rom: 'hangugedo chinguga isseoyo?', ru: 'В Корее тоже есть друзья?' }
     ]
   },
-
   {
-    id: 'g-ayo-eoyo',
-    level: 1,
-    ko: '아요 / 어요',
-    rom: 'ayo / eoyo',
+    id: 'g-ayo-eoyo', level: 1, ko: '아요 / 어요', rom: 'ayo / eoyo',
     meaning: 'Используется для выражения настоящего времени.',
     desc: 'Если основа глагола или прилагательного оканчивается на ㅏ / ㅗ (светлые гласные), добавляется 아요, на все остальные гласные (тёмные гласные) — 어요.',
     examples: [
-      {
-        ko: '선물을 받아요.',
-        rom: 'seonmureul badayo.',
-        ru: 'Получаю подарок.'
-      },
-      {
-        ko: '친구가 우리 집에 자주 와요.',
-        rom: 'chinguga uri jibe jaju wayo.',
-        ru: 'Друг часто приходит к нам домой.'
-      },
-      {
-        ko: '밥을 먹어요.',
-        rom: 'babeul meogeoyo.',
-        ru: 'Ем.'
-      },
-      {
-        ko: '선생님을 기다려요.',
-        rom: 'seonsaengnimeul gidaryeoyo.',
-        ru: 'Жду учителя.'
-      },
-      {
-        ko: '저는 공부해요.',
-        rom: 'jeoneun gongbuhaeyo.',
-        ru: 'Я учусь.'
-      }
+      { ko: '선물을 받아요.', rom: 'seonmureul badayo.', ru: 'Получаю подарок.' },
+      { ko: '친구가 우리 집에 자주 와요.', rom: 'chinguga uri jibe jaju wayo.', ru: 'Друг часто приходит к нам домой.' },
+      { ko: '밥을 먹어요.', rom: 'babeul meogeoyo.', ru: 'Ем.' },
+      { ko: '선생님을 기다려요.', rom: 'seonsaengnimeul gidaryeoyo.', ru: 'Жду учителя.' },
+      { ko: '저는 공부해요.', rom: 'jeoneun gongbuhaeyo.', ru: 'Я учусь.' }
     ]
   },
-
   {
-    id: 'g-eul-reul',
-    level: 1,
-    ko: '을 / 를',
-    rom: 'eul / reul',
+    id: 'g-eul-reul', level: 1, ko: '을 / 를', rom: 'eul / reul',
     meaning: 'Соответствует винительному падежу русского языка (кого? что?).',
     desc: '받침 O ⇒ 을 | 받침 X ⇒ 를',
     examples: [
-      {
-        ko: '저는 노래를 들어요.',
-        rom: 'jeoneun noraereul deureoyo.',
-        ru: 'Я слушаю песню.'
-      },
-      {
-        ko: '친구는 물을 마셔요.',
-        rom: 'chinguneun mureul masyeoyo.',
-        ru: 'Друг пьёт воду.'
-      }
+      { ko: '저는 노래를 들어요.', rom: 'jeoneun noraereul deureoyo.', ru: 'Я слушаю песню.' },
+      { ko: '친구는 물을 마셔요.', rom: 'chinguneun mureul masyeoyo.', ru: 'Друг пьёт воду.' }
     ]
   },
-
   {
-    id: 'g-e-direction',
-    level: 1,
-    ko: '에',
-    rom: 'e',
+    id: 'g-e-direction', level: 1, ko: '에', rom: 'e',
     meaning: 'Указывает на направление, отвечает на вопрос «куда?».',
     desc: 'Прибавляется вне зависимости от последнего слога.',
     examples: [
-      {
-        ko: '학교에 가요.',
-        rom: 'hakgyoe gayo.',
-        ru: 'Иду в школу.'
-      },
-      {
-        ko: '집에 와요.',
-        rom: 'jibe wayo.',
-        ru: 'Прихожу домой.'
-      }
+      { ko: '학교에 가요.', rom: 'hakgyoe gayo.', ru: 'Иду в школу.' },
+      { ko: '집에 와요.', rom: 'jibe wayo.', ru: 'Прихожу домой.' }
     ]
   },
-
   {
-    id: 'g-an',
-    level: 1,
-    ko: '안',
-    rom: 'an',
+    id: 'g-an', level: 1, ko: '안', rom: 'an',
     meaning: 'Используется в отрицательных предложениях, переводится как «не».',
     desc: 'Ставится перед глаголом или прилагательным.',
     examples: [
-      {
-        ko: '영어를 안 배워요.',
-        rom: 'yeongeoreul an baewoyo.',
-        ru: 'Я не учу английский язык.'
-      },
-      {
-        ko: '요즘 공부 안 해요.',
-        rom: 'yojeum gongbu an haeyo.',
-        ru: 'В последнее время я не занимаюсь.'
-      },
-      {
-        ko: '저는 안 피곤해요.',
-        rom: 'jeoneun an pigonhaeyo.',
-        ru: 'Я не устаю.'
-      },
-      {
-        ko: '친구는 커피를 안 좋아해요.',
-        rom: 'chinguneun keopireul an joahaeyo.',
-        ru: 'Друг не любит кофе.'
-      }
+      { ko: '영어를 안 배워요.', rom: 'yeongeoreul an baewoyo.', ru: 'Я не учу английский язык.' },
+      { ko: '요즘 공부 안 해요.', rom: 'yojeum gongbu an haeyo.', ru: 'В последнее время я не занимаюсь.' },
+      { ko: '저는 안 피곤해요.', rom: 'jeoneun an pigonhaeyo.', ru: 'Я не устаю.' },
+      { ko: '친구는 커피를 안 좋아해요.', rom: 'chinguneun keopireul an joahaeyo.', ru: 'Друг не любит кофе.' }
     ]
   },
-
   {
-    id: 'g-eseo',
-    level: 1,
-    ko: '에서',
-    rom: 'eseo',
+    id: 'g-eseo', level: 1, ko: '에서', rom: 'eseo',
     meaning: 'Переводится на русский «в, на, из», отвечает на вопросы «где?» или «откуда?».',
     desc: 'Прибавляется вне зависимости от последнего слога.',
     examples: [
-      {
-        ko: '집에서 숙제를 해요.',
-        rom: 'jibeseo sukjereul haeyo.',
-        ru: 'Я делаю домашнее задание дома.'
-      },
-      {
-        ko: '친구가 러시아에서 와요.',
-        rom: 'chinguga reosiaeseo wayo.',
-        ru: 'Друг приезжает из России.'
-      }
+      { ko: '집에서 숙제를 해요.', rom: 'jibeseo sukjereul haeyo.', ru: 'Я делаю домашнее задание дома.' },
+      { ko: '친구가 러시아에서 와요.', rom: 'chinguga reosiaeseo wayo.', ru: 'Друг приезжает из России.' }
     ]
   },
-
   {
-    id: 'g-e-time',
-    level: 1,
-    ko: '에',
-    rom: 'e',
+    id: 'g-e-time', level: 1, ko: '에', rom: 'e',
     meaning: 'Указывает на время, отвечает на вопрос «когда?».',
     desc: 'Прибавляется вне зависимости от последнего слога.\nИсключение: НЕ добавляется к таким словам, как 그저께, 어제, 오늘, 내일, 모레.',
     examples: [
-      {
-        ko: '저녁에 한국어를 배워요.',
-        rom: 'jeonyeoge hangugeoreul baewoyo.',
-        ru: 'Вечером я учу корейский язык.'
-      },
-      {
-        ko: '여름에 눈이 와요.',
-        rom: 'yeoreume nuni wayo.',
-        ru: 'Летом идёт снег.'
-      }
+      { ko: '저녁에 한국어를 배워요.', rom: 'jeonyeoge hangugeoreul baewoyo.', ru: 'Вечером я учу корейский язык.' },
+      { ko: '여름에 눈이 와요.', rom: 'yeoreume nuni wayo.', ru: 'Летом идёт снег.' }
     ]
   },
-
   {
-    id: 'g-past',
-    level: 1,
-    ko: '았어요 / 었어요',
-    rom: 'asseoyo / eosseoyo',
+    id: 'g-past', level: 1, ko: '았어요 / 었어요', rom: 'asseoyo / eosseoyo',
     meaning: 'Используется для выражения прошедшего времени.',
     desc: 'Если основа глагола или прилагательного оканчивается на ㅏ / ㅗ (светлые гласные), добавляется 았어요, на все остальные гласные (тёмные гласные) — 었어요.',
     examples: [
-      {
-        ko: '어제 저녁에 책을 읽었어요.',
-        rom: 'eoje jeonyeoge chaegeul ilgeosseoyo.',
-        ru: 'Вчера вечером я читал(а) книгу.'
-      },
-      {
-        ko: '김치를 안 좋아했어요.',
-        rom: 'gimchireul an joahaesseoyo.',
-        ru: 'Я не любил(а) кимчи.'
-      },
-      {
-        ko: '언제 친구를 만났어요?',
-        rom: 'eonje chingureul mannasseoyo?',
-        ru: 'Когда ты встретил(а) друга?'
-      }
+      { ko: '어제 저녁에 책을 읽었어요.', rom: 'eoje jeonyeoge chaegeul ilgeosseoyo.', ru: 'Вчера вечером я читал(а) книгу.' },
+      { ko: '김치를 안 좋아했어요.', rom: 'gimchireul an joahaesseoyo.', ru: 'Я не любил(а) кимчи.' },
+      { ko: '언제 친구를 만났어요?', rom: 'eonje chingureul mannasseoyo?', ru: 'Когда ты встретил(а) друга?' }
     ]
   },
 
   // ========== 1급 · MODULE 2 ==========
 
   {
-    id: 'g-euro',
-    level: 1,
-    ko: '(으)로',
-    rom: '(eu)ro',
+    id: 'g-euro', level: 1, ko: '(으)로', rom: '(eu)ro',
     meaning: 'Указывает на направление; отвечает на вопрос «куда?». Соответствует творительному падежу русского языка (кем? чем?).',
     desc: '받침 O ⇒ 으로 | 받침 X ⇒ 로',
     examples: [
@@ -302,26 +130,18 @@ window.GRAMMAR_INDEX = [
       { ko: '숙초에 자동차로 가요.', rom: 'sukchoe jadongcharo gayo.', ru: 'Еду в Сокчхо на машине.' }
     ]
   },
-
   {
-    id: 'g-buteo-kkaji',
-    level: 1,
-    ko: '부터 / 까지',
-    rom: 'buteo / kkaji',
+    id: 'g-buteo-kkaji', level: 1, ko: '부터 / 까지', rom: 'buteo / kkaji',
     meaning: 'Используется, когда говорят о промежутке времени. Переводится как «с ... до / по ...».',
     desc: 'Прибавляется вне зависимости от последнего слога.',
     examples: [
       { ko: '월요일부터 금요일까지 일해요.', rom: 'woryoilbuteo geumyoilkkaji ilhaeyo.', ru: 'Работаю с понедельника по пятницу.' },
-      { ko: '며칠부터 며칠까지 한국에 있어요?', rom: 'myeochilbuteo myeochilkkaji hanguge isseoyo?', ru: 'С какого по какое число ты будешь в Корее?' },
+      { ko: '며칠부터 며칠까지 한국에 있어요?', rom: 'myeochilbuteo myeochilkkaji hanguge isseoyo.', ru: 'С какого по какое число ты будешь в Корее?' },
       { ko: '오늘부터 한국어를 배워요.', rom: 'oneulbuteo hangugeoreul baewoyo.', ru: 'С сегодняшнего дня учу корейский язык.' }
     ]
   },
-
   {
-    id: 'g-eseo-kkaji',
-    level: 1,
-    ko: '에서 / 까지',
-    rom: 'eseo / kkaji',
+    id: 'g-eseo-kkaji', level: 1, ko: '에서 / 까지', rom: 'eseo / kkaji',
     meaning: 'Используется, когда говорят о расстоянии. Переводится как «от / из ... до ...».',
     desc: 'Прибавляется вне зависимости от последнего слога.',
     examples: [
@@ -330,12 +150,8 @@ window.GRAMMAR_INDEX = [
       { ko: '보통 헬스장까지 오래 안 걸려요.', rom: 'botong helseujangkkaji orae an geollyeoyo.', ru: 'Обычно дорога до спортзала занимает немного времени.' }
     ]
   },
-
   {
-    id: 'g-seyo',
-    level: 1,
-    ko: '(으)세요',
-    rom: '(eu)seyo',
+    id: 'g-seyo', level: 1, ko: '(으)세요', rom: '(eu)seyo',
     meaning: 'Повелительное наклонение: приказ, побуждение, совет, просьба. Переводится как «сделайте что-либо».',
     desc: '받침 O ⇒ 으세요 | 받침 X ⇒ 세요',
     examples: [
@@ -344,12 +160,8 @@ window.GRAMMAR_INDEX = [
       { ko: '저기에 앉으세요.', rom: 'jeogie anjeuseyo.', ru: 'Садитесь туда.' }
     ]
   },
-
   {
-    id: 'g-ege-hante',
-    level: 1,
-    ko: '에게 / 한테',
-    rom: 'ege / hante',
+    id: 'g-ege-hante', level: 1, ko: '에게 / 한테', rom: 'ege / hante',
     meaning: 'Соответствует дательному падежу русского языка (кому?). 에게 используется в письменной речи. 한테 используется в разговорной речи.',
     desc: '',
     examples: [
@@ -358,12 +170,8 @@ window.GRAMMAR_INDEX = [
       { ko: '방금 형한테 전화했어요.', rom: 'banggeum hyeonghante jeonhwahaesseoyo.', ru: 'Я только что позвонил(а) старшему брату.' }
     ]
   },
-
   {
-    id: 'g-egeseo-hanteseo',
-    level: 1,
-    ko: '에게서 / 한테서',
-    rom: 'egeseo / hanteseo',
+    id: 'g-egeseo-hanteseo', level: 1, ko: '에게서 / 한테서', rom: 'egeseo / hanteseo',
     meaning: 'Отвечает на вопрос «от кого?». 에게서 используется в письменной речи. 한테서 используется в разговорной речи.',
     desc: '',
     examples: [
@@ -371,12 +179,8 @@ window.GRAMMAR_INDEX = [
       { ko: '민수한테서 들었어요.', rom: 'Minsuhanteseo deureosseoyo.', ru: 'Я услышал(а) это от Минсу.' }
     ]
   },
-
   {
-    id: 'g-hago',
-    level: 1,
-    ko: '하고',
-    rom: 'hago',
+    id: 'g-hago', level: 1, ko: '하고', rom: 'hago',
     meaning: 'Используется для перечисления двух и более предметов. Соответствует союзу «и».',
     desc: 'Прибавляется вне зависимости от последнего слога.',
     examples: [
@@ -385,12 +189,8 @@ window.GRAMMAR_INDEX = [
       { ko: '지난주 토요일하고 일요일에 일했어요.', rom: 'jinanju toyoilhago iryoire ilhaesseoyo.', ru: 'Я работал(а) в прошлую субботу и воскресенье.' }
     ]
   },
-
   {
-    id: 'g-ji-anta',
-    level: 1,
-    ko: '지 않다',
-    rom: 'ji anta',
+    id: 'g-ji-anta', level: 1, ko: '지 않다', rom: 'ji anta',
     meaning: 'Отрицательная форма: действие или состояние + 지 않다. Переводится как «не».',
     desc: 'Прибавляется вне зависимости от последнего слога.',
     examples: [
@@ -399,12 +199,8 @@ window.GRAMMAR_INDEX = [
       { ko: '이번 여름은 덥지 않아요.', rom: 'ibeon yeoreumeun deopji anayo.', ru: 'Этим летом не жарко.' }
     ]
   },
-
   {
-    id: 'g-go',
-    level: 1,
-    ko: '고',
-    rom: 'go',
+    id: 'g-go', level: 1, ko: '고', rom: 'go',
     meaning: 'Используется для перечисления двух и более действий или состояний.',
     desc: 'Последовательность действий — переводится «потом, затем». Противопоставление — соответствует союзу «а, и». Прибавляется вне зависимости от последнего слога.',
     examples: [
@@ -414,12 +210,8 @@ window.GRAMMAR_INDEX = [
       { ko: '한국어는 어렵고 재미없어요.', rom: 'hangugeoneun eoryeopgo jaemieopseoyo.', ru: 'Корейский язык сложный и неинтересный.' }
     ]
   },
-
   {
-    id: 'g-a-eo-juda',
-    level: 1,
-    ko: '아 / 어 주다',
-    rom: 'a / eo juda',
+    id: 'g-a-eo-juda', level: 1, ko: '아 / 어 주다', rom: 'a / eo juda',
     meaning: 'В корейском языке нет слова «пожалуйста», поэтому вежливую просьбу можно выразить с помощью этой грамматики.',
     desc: 'Если в последнем слоге основы глагола стоит ㅏ / ㅗ, прибавляем 아 주다, если другие гласные — 어 주다.',
     examples: [
@@ -429,12 +221,8 @@ window.GRAMMAR_INDEX = [
       { ko: '언니가 밥을 만들어 주고 숙제도 도와 줬어요.', rom: 'eonniga babeul mandeureo jugo sukjedo dowa jwosseoyo.', ru: 'Старшая сестра приготовила мне еду и помогла с домашним заданием.' }
     ]
   },
-
   {
-    id: 'g-ui',
-    level: 1,
-    ko: '의',
-    rom: 'ui',
+    id: 'g-ui', level: 1, ko: '의', rom: 'ui',
     meaning: 'Используется для обозначения принадлежности. Отвечает на вопросы «чей, чья, чьё» и т. д.',
     desc: 'Прибавляется вне зависимости от последнего слога.',
     examples: [
@@ -443,12 +231,8 @@ window.GRAMMAR_INDEX = [
       { ko: '누구의 핸드폰이에요?', rom: 'nuguui haendeupon-ieyo?', ru: 'Чей это телефон?' }
     ]
   },
-
   {
-    id: 'g-ji-malda',
-    level: 1,
-    ko: '지 말다',
-    rom: 'ji malda',
+    id: 'g-ji-malda', level: 1, ko: '지 말다', rom: 'ji malda',
     meaning: 'Используется для выражения отрицания в повелительных и побудительных предложениях. Переводится как «не делайте что-либо».',
     desc: 'Прибавляется вне зависимости от последнего слога.',
     examples: [
@@ -461,10 +245,7 @@ window.GRAMMAR_INDEX = [
   // ========== 1급 · MODULE 3 ==========
 
   {
-    id: 'g-eul-geoyeyo',
-    level: 1,
-    ko: '(으)ㄹ 거예요',
-    rom: '(eu)l geoyeyo',
+    id: 'g-eul-geoyeyo', level: 1, ko: '(으)ㄹ 거예요', rom: '(eu)l geoyeyo',
     meaning: 'Используется для обозначения будущего времени.',
     desc: '받침 O ⇒ 을 거예요 | 받침 X ⇒ ㄹ 거예요',
     examples: [
@@ -472,12 +253,8 @@ window.GRAMMAR_INDEX = [
       { ko: '오늘 점심에 라면하고 김밥을 먹을 거예요.', rom: 'oneul jeomsime ramyeonhago gimbabeul meogeul geoyeyo.', ru: 'Сегодня на обед я буду есть рамён и кимпаб.' }
     ]
   },
-
   {
-    id: 'g-il-geoyeyo',
-    level: 1,
-    ko: '일 거예요',
-    rom: 'il geoyeyo',
+    id: 'g-il-geoyeyo', level: 1, ko: '일 거예요', rom: 'il geoyeyo',
     meaning: 'Используется для обозначения предположения. Присоединяется к существительным.',
     desc: 'Прибавляется вне зависимости от последнего слога.',
     examples: [
@@ -485,12 +262,8 @@ window.GRAMMAR_INDEX = [
       { ko: '그 사람은 학생일 거예요.', rom: 'geu sarameun haksaeng-il geoyeyo.', ru: 'Наверное, этот человек — студент.' }
     ]
   },
-
   {
-    id: 'g-eureo-gada',
-    level: 1,
-    ko: '(으)러 가다 / 오다 / 다니다',
-    rom: '(eu)reo gada / oda / danida',
+    id: 'g-eureo-gada', level: 1, ko: '(으)러 가다 / 오다 / 다니다', rom: '(eu)reo gada / oda / danida',
     meaning: 'Используется для указания цели. Во второй части предложения обязательно должен стоять глагол движения.',
     desc: '받침 O ⇒ 으러 | 받침 X ⇒ 러',
     examples: [
@@ -499,12 +272,8 @@ window.GRAMMAR_INDEX = [
       { ko: '매일 아침에 커피를 마시러 와요.', rom: 'maeil achime keopireul masireo wayo.', ru: 'Каждое утро прихожу выпить кофе.' }
     ]
   },
-
   {
-    id: 'g-go-sipda',
-    level: 1,
-    ko: '고 싶다 / 싶어 하다',
-    rom: 'go sipda / sipeo hada',
+    id: 'g-go-sipda', level: 1, ko: '고 싶다 / 싶어 하다', rom: 'go sipda / sipeo hada',
     meaning: 'Используется для выражения желания.',
     desc: 'Прибавляется вне зависимости от последнего слога. В 3-м лице употребляется форма 고 싶어 하다.',
     examples: [
@@ -512,12 +281,8 @@ window.GRAMMAR_INDEX = [
       { ko: '디마가 해물을 먹고 싶어 해요.', rom: 'Dimaga haemureul meokgo sipeo haeyo.', ru: 'Дима хочет есть морепродукты.' }
     ]
   },
-
   {
-    id: 'g-boda',
-    level: 1,
-    ko: '보다',
-    rom: 'boda',
+    id: 'g-boda', level: 1, ko: '보다', rom: 'boda',
     meaning: 'Используется для сравнения двух объектов. Переводится как «чем...».',
     desc: 'Прибавляется вне зависимости от последнего слога.',
     examples: [
@@ -525,12 +290,8 @@ window.GRAMMAR_INDEX = [
       { ko: '오늘은 어제보다 (더) 더워요.', rom: 'oneureun eojeboda (deo) deowoyo.', ru: 'Сегодня жарче, чем вчера.' }
     ]
   },
-
   {
-    id: 'g-e-daeheseo',
-    level: 1,
-    ko: '에 대해(서) / 에 대한',
-    rom: 'e daehae(seo) / e daehan',
+    id: 'g-e-daeheseo', level: 1, ko: '에 대해(서) / 에 대한', rom: 'e daehae(seo) / e daehan',
     meaning: 'Переводится как «о, об, про кого / что».',
     desc: 'Перед глаголами используется 에 대해(서). Перед существительными используется 에 대한. Прибавляется к слову вне зависимости от последнего слога.',
     examples: [
@@ -538,12 +299,8 @@ window.GRAMMAR_INDEX = [
       { ko: '한국 문화에 대한 뉴스를 봤어요.', rom: 'hanguk munhwa-e daehan nyuseureul bwasseoyo.', ru: 'Я посмотрел(а) новости о корейской культуре.' }
     ]
   },
-
   {
-    id: 'g-wa-gwa-gachi',
-    level: 1,
-    ko: '하고 / 와 / 과 같이 / 함께',
-    rom: 'hago / wa / gwa gachi / hamkke',
+    id: 'g-wa-gwa-gachi', level: 1, ko: '하고 / 와 / 과 같이 / 함께', rom: 'hago / wa / gwa gachi / hamkke',
     meaning: 'Переводится как «и, с». Можно использовать со словами 같이 / 함께, которые имеют значение «вместе».',
     desc: '받침 O ⇒ 과 | 받침 X ⇒ 와',
     examples: [
@@ -553,12 +310,8 @@ window.GRAMMAR_INDEX = [
       { ko: '치킨과 맥주를 주문했어요.', rom: 'chikigwa maekjureul jumunhaesseoyo.', ru: 'Я заказал(а) курицу и пиво.' }
     ]
   },
-
   {
-    id: 'g-eulkkayo',
-    level: 1,
-    ko: '(으)ㄹ까요?',
-    rom: '(eu)lkkayo?',
+    id: 'g-eulkkayo', level: 1, ko: '(으)ㄹ까요?', rom: '(eu)lkkayo?',
     meaning: 'Используется только в вопросительных предложениях, когда хотим узнать мнение собеседника.',
     desc: '받침 O ⇒ 을까요? | 받침 X ⇒ ㄹ까요?',
     examples: [
@@ -566,12 +319,8 @@ window.GRAMMAR_INDEX = [
       { ko: '여기서 사진을 찍을까요?', rom: 'yeogiseo sajineul jjigeulkkayo?', ru: 'Может, сфотографируемся здесь?' }
     ]
   },
-
   {
-    id: 'g-eupsida',
-    level: 1,
-    ko: '(으)ㅂ시다',
-    rom: '(eu)psida',
+    id: 'g-eupsida', level: 1, ko: '(으)ㅂ시다', rom: '(eu)psida',
     meaning: 'Переводится на русский «давайте сделаем».',
     desc: '받침 O ⇒ 읍시다 | 받침 X ⇒ ㅂ시다',
     examples: [
@@ -583,10 +332,7 @@ window.GRAMMAR_INDEX = [
   // ========== 1급 · MODULE 4 ==========
 
   {
-    id: 'g-man',
-    level: 1,
-    ko: '만',
-    rom: 'man',
+    id: 'g-man', level: 1, ko: '만', rom: 'man',
     meaning: 'Переводится на русский как «только / всего лишь».',
     desc: 'Присоединяется к слову вне зависимости от того, на какой слог оно заканчивается.',
     examples: [
@@ -594,12 +340,8 @@ window.GRAMMAR_INDEX = [
       { ko: '아침에 물만 마셨어요.', rom: 'achime mulman masyeosseoyo.', ru: 'Утром я пил(а) только воду.' }
     ]
   },
-
   {
-    id: 'g-myeon',
-    level: 1,
-    ko: '(으)면',
-    rom: '(eu)myeon',
+    id: 'g-myeon', level: 1, ko: '(으)면', rom: '(eu)myeon',
     meaning: 'Переводится на русский как «если».',
     desc: '받침 O ⇒ 으면 | 받침 X ⇒ 면 | 받침 ㄹ ⇒ 면',
     examples: [
@@ -608,12 +350,8 @@ window.GRAMMAR_INDEX = [
       { ko: '돈을 많이 벌면 뭐 하고 싶어요?', rom: 'doneul mani beolmyeon mwo hago sipeoyo?', ru: 'Если бы ты много зарабатывал(а), что бы хотел(а) делать?' }
     ]
   },
-
   {
-    id: 'g-myeon-joketda',
-    level: 1,
-    ko: '(으)면 좋겠다',
-    rom: '(eu)myeon joketda',
+    id: 'g-myeon-joketda', level: 1, ko: '(으)면 좋겠다', rom: '(eu)myeon joketda',
     meaning: 'Используется для выражения желания или надежды. Переводится на русский как «хотелось бы... / желаю, чтобы... / надеюсь...».',
     desc: '받침 O ⇒ 으면 좋겠다 | 받침 X ⇒ 면 좋겠다 | 받침 ㄹ ⇒ 면 좋겠다',
     examples: [
@@ -622,12 +360,8 @@ window.GRAMMAR_INDEX = [
       { ko: '돈을 많이 벌면 좋겠어요.', rom: 'doneul mani beolmyeon jokesseoyo.', ru: 'Хотелось бы много зарабатывать.' }
     ]
   },
-
   {
-    id: 'g-jiyo',
-    level: 1,
-    ko: '지요',
-    rom: 'jiyo',
+    id: 'g-jiyo', level: 1, ko: '지요', rom: 'jiyo',
     meaning: 'Переводится на русский как «не так ли / ведь / же».',
     desc: 'Присоединяется к слову вне зависимости от того, на какой слог оно заканчивается. Сокращённая форма — 죠.',
     examples: [
@@ -637,12 +371,8 @@ window.GRAMMAR_INDEX = [
       { ko: '주말에 쉴 거지요?', rom: 'jumare swil geojiyo?', ru: 'На выходных ведь будешь отдыхать?' }
     ]
   },
-
   {
-    id: 'g-ina',
-    level: 1,
-    ko: '(이)나',
-    rom: '(i)na',
+    id: 'g-ina', level: 1, ko: '(이)나', rom: '(i)na',
     meaning: 'Переводится на русский как «или / либо». Присоединяется только к существительным.',
     desc: '받침 O ⇒ 이나 | 받침 X ⇒ 나',
     examples: [
@@ -650,12 +380,8 @@ window.GRAMMAR_INDEX = [
       { ko: '아들이나 딸이 있어요?', rom: 'adeurina ttari isseoyo?', ru: 'У вас есть сын или дочь?' }
     ]
   },
-
   {
-    id: 'g-geona',
-    level: 1,
-    ko: '거나',
-    rom: 'geona',
+    id: 'g-geona', level: 1, ko: '거나', rom: 'geona',
     meaning: 'Переводится на русский как «или / либо». Присоединяется к глаголу и прилагательному.',
     desc: 'Присоединяется к слову вне зависимости от того, на какой слог оно заканчивается.',
     examples: [
@@ -663,12 +389,8 @@ window.GRAMMAR_INDEX = [
       { ko: '우리 저녁을 먹거나 영화 보러 갈까요?', rom: 'uri jeonyeogeul meokgeona yeonghwa boreo galkkayo?', ru: 'Может, поужинаем или пойдём смотреть фильм?' }
     ]
   },
-
   {
-    id: 'g-mot',
-    level: 1,
-    ko: '못',
-    rom: 'mot',
+    id: 'g-mot', level: 1, ko: '못', rom: 'mot',
     meaning: 'Переводится на русский как «не могу сделать что-либо». Используется только с глаголами.',
     desc: 'С глаголами на 하다 ставится перед словом 하다.',
     examples: [
@@ -676,12 +398,8 @@ window.GRAMMAR_INDEX = [
       { ko: '저는 수영을 못 해요.', rom: 'jeoneun suyeongeul mot haeyo.', ru: 'Я не умею плавать.' }
     ]
   },
-
   {
-    id: 'g-aseo-eoseo',
-    level: 1,
-    ko: '아서 / 어서',
-    rom: 'aseo / eoseo',
+    id: 'g-aseo-eoseo', level: 1, ko: '아서 / 어서', rom: 'aseo / eoseo',
     meaning: 'Имеет два значения: причина и последовательность. Переводится на русский как «поэтому».',
     desc: 'Если основа глагола или прилагательного оканчивается на ㅏ / ㅗ (светлые гласные), добавляется 아서, на все остальные гласные (тёмные гласные) — 어서.',
     examples: [
@@ -693,12 +411,8 @@ window.GRAMMAR_INDEX = [
       { ko: '전화해서 말해 주세요.', rom: 'jeonhwahaeseo malhae juseyo.', ru: 'Позвоните и скажите, пожалуйста.' }
     ]
   },
-
   {
-    id: 'g-ji-mot-hada',
-    level: 1,
-    ko: '지 못 하다',
-    rom: 'ji mot hada',
+    id: 'g-ji-mot-hada', level: 1, ko: '지 못 하다', rom: 'ji mot hada',
     meaning: 'Переводится на русский как «не могу сделать что-либо». Используется в формальном стиле речи.',
     desc: 'Присоединяется к слову вне зависимости от того, на какой слог оно заканчивается.',
     examples: [
@@ -706,12 +420,8 @@ window.GRAMMAR_INDEX = [
       { ko: '다시 한번 말해 주세요. 듣지 못 했어요.', rom: 'dasi hanbeon malhae juseyo. deutji mot haesseoyo.', ru: 'Повторите ещё раз, пожалуйста. Я не расслышал(а).' }
     ]
   },
-
   {
-    id: 'g-eunikka',
-    level: 1,
-    ko: '(으)니까',
-    rom: '(eu)nikka',
+    id: 'g-eunikka', level: 1, ko: '(으)니까', rom: '(eu)nikka',
     meaning: 'Используется для выражения причины. Переводится на русский как «поэтому / так как / из-за того, что».',
     desc: '받침 O ⇒ 으니까 | 받침 X ⇒ 니까. С существительными используется форма (이)니까.',
     examples: [
@@ -721,12 +431,8 @@ window.GRAMMAR_INDEX = [
       { ko: '숙제니까 집에서 하세요.', rom: 'sukjenikka jibeseo haseyo.', ru: 'Это домашнее задание, поэтому делайте его дома.' }
     ]
   },
-
   {
-    id: 'g-gi-silta',
-    level: 1,
-    ko: '기 싫다',
-    rom: 'gi silta',
+    id: 'g-gi-silta', level: 1, ko: '기 싫다', rom: 'gi silta',
     meaning: 'Используется, чтобы выразить нежелание что-либо делать. Переводится на русский как «не хочу».',
     desc: 'Присоединяется к слову вне зависимости от того, на какой слог оно заканчивается. В 3-м лице употребляется 기 싫어하다.',
     examples: [
@@ -734,6 +440,5 @@ window.GRAMMAR_INDEX = [
       { ko: '지금 차가 막히니까 운전하기 싫어요.', rom: 'jigeum chaga makhinikka unjeonhagi sireoyo.', ru: 'Сейчас пробки, поэтому не хочется вести машину.' },
       { ko: '남동생이 주사를 맞기 싫어할 거예요.', rom: 'namdongsaengi jusareul matgi sireohal geoyeyo.', ru: 'Младший брат, наверное, не захочет делать укол.' }
     ]
-  },
-
-]
+  }
+];

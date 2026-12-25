@@ -6,6 +6,7 @@ const DEFAULT = {
   wordsLearned:[], favoriteWords:[], lessonsCompleted:[], exercisesCompleted:[],
   customWords:[], customPacks:[], packsStudied:[],
   alphabetProgress:{}, alphabetDrawingProgress:{}, knownAlphabetLetters:[], alphabetLessonNumber:0,
+  alphabetCourse: { lessons: {} },
   settings:{ showRomaja:true, speechVoice:'ko-KR-SunHiNeural', speechRate:0.8, syllablePause:150 },
   stats:{
     sessions:0, scoreSum:0, bestScore:0, bestStreak:0, streak:0, correctAnswerStreak:0,
@@ -40,6 +41,15 @@ function normalizeState(data = {}) {
   });
 
   st.alphabetLessonNumber = Number.isInteger(data.alphabetLessonNumber) && data.alphabetLessonNumber >= 0 ? data.alphabetLessonNumber : 0;
+
+  const courseData = data.alphabetCourse && typeof data.alphabetCourse === 'object' && !Array.isArray(data.alphabetCourse) ? data.alphabetCourse : {};
+const courseLessons = courseData.lessons && typeof courseData.lessons === 'object' && !Array.isArray(courseData.lessons) ? courseData.lessons : {};
+st.alphabetCourse = { ...courseData, lessons: {} };
+Object.entries(courseLessons).forEach(([id, lesson]) => {
+  if (!lesson || typeof lesson !== 'object' || Array.isArray(lesson)) return;
+  const status = ['not_started', 'in_progress', 'completed'].includes(lesson.status) ? lesson.status : 'not_started';
+  st.alphabetCourse.lessons[id] = { ...lesson, status };
+});
 
   return st;
 }
@@ -130,6 +140,42 @@ const Progress = {
     state.alphabetProgress[id] = Math.max(0, Math.min(100, Number(value) || 0));
     saveState();
   },
+
+  getAlphabetCourseLesson(id) {
+  const lessonId = String(id ?? '').trim();
+  if (!lessonId) return { status: 'not_started' };
+  const lesson = this.get().alphabetCourse?.lessons?.[lessonId];
+  return lesson && typeof lesson === 'object' && !Array.isArray(lesson) ? { ...lesson } : { status: 'not_started' };
+},
+setAlphabetCourseLessonStatus(id, status, extraData = {}) {
+  const lessonId = String(id ?? '').trim();
+  const validStatuses = ['not_started', 'in_progress', 'completed'];
+  if (!lessonId || !validStatuses.includes(status)) return false;
+  const current = this.get();
+  if (!current.alphabetCourse || typeof current.alphabetCourse !== 'object') current.alphabetCourse = { lessons: {} };
+  if (!current.alphabetCourse.lessons || typeof current.alphabetCourse.lessons !== 'object') current.alphabetCourse.lessons = {};
+  const previous = current.alphabetCourse.lessons[lessonId] || {};
+  const extra = extraData && typeof extraData === 'object' && !Array.isArray(extraData) ? extraData : {};
+  const safeExtra = Object.fromEntries(Object.entries(extra).filter(([key]) => key !== 'id' && key !== 'status'));
+  current.alphabetCourse.lessons[lessonId] = { ...previous, ...safeExtra, status };
+  saveState();
+  return true;
+},
+isAlphabetCourseLessonComplete(id) {
+  return this.getAlphabetCourseLesson(id).status === 'completed';
+},
+getAlphabetCourseProgress(totalLessons = 22) {
+  const lessons = Object.values(this.get().alphabetCourse?.lessons || {});
+  const completed = lessons.filter(lesson => lesson.status === 'completed').length;
+  const inProgress = lessons.filter(lesson => lesson.status === 'in_progress').length;
+  const total = Number.isFinite(Number(totalLessons)) ? Math.max(0, Math.floor(Number(totalLessons))) : 22;
+  return {
+    completed,
+    inProgress,
+    total,
+    percentage: total ? Math.min(100, Math.round(completed / total * 100)) : 0
+  };
+},
 
   markLessonComplete(id) {
     if (!state.lessonsCompleted.includes(id)) {

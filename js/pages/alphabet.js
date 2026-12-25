@@ -1,8 +1,10 @@
 // ============ ALPHABET COURSE DATA ============
 const ALPHABET_COURSE_STAGES = [
-  { id: 1, title: 'Знакомство с хангылем', description: 'Изучаем корейский алфавит, устройство слогов, гласные и согласные. Учимся читать первые слова.', lessons: [{ id: 1, title: 'Знакомство с хангылем' }, { id: 2, title: 'Как устроен корейский слог' }, { id: 3, title: 'Простые гласные' }, { id: 4, title: 'Гласные с элементом «й»' }, { id: 5, title: 'Составные гласные' }, { id: 6, title: 'Основные согласные' }, { id: 7, title: 'Придыхательные согласные' }, { id: 8, title: 'Напряжённые согласные' }, { id: 9, title: 'Читаем первые слоги' }, { id: 10, title: 'Читаем первые слова' }] },
-  { id: 2, title: 'Конечные согласные — 받침', description: 'Разбираемся, как работают конечные согласные, учимся распознавать их звуки и читать слова с 받침.', lessons: [{ id: 11, title: 'Что такое 받침' }, { id: 12, title: 'Основные звуки 받침' }, { id: 13, title: 'Читаем слова с 받침' }, { id: 14, title: 'Двойной 받침 — 겹받침' }, { id: 15, title: 'Перенос звука — 연음' }] },
-  { id: 3, title: 'Правила изменения произношения', description: 'Изучаем, как звуки меняются при соединении слогов, и осваиваем основные правила корейского чтения.', lessons: [{ id: 16, title: 'Носовое уподобление — 비음화' }, { id: 17, title: 'Произношение ㄹ — 유음화' }, { id: 18, title: 'Правила с ㅎ' }, { id: 19, title: 'Палатализация — 구개음화' }, { id: 20, title: 'Усиление согласных — 된소리되기' }, { id: 21, title: 'Дополнительные правила чтения' }, { id: 22, title: 'Итоговый урок: читаем по-корейски' }] }
+  { id: 1, title: 'Основы хангыля', description: 'Знакомимся с корейской письменностью, изучаем первые гласные и согласные, учимся собирать и читать слоги.', lessons: [{ id: 1, title: 'Знакомство с хангылем' }, { id: 2, title: 'Как устроен корейский слог' }, { id: 3, title: 'Шесть простых гласных' }, { id: 4, title: 'Первые согласные: ㄱ, ㄴ, ㄷ, ㄹ' }, { id: 5, title: 'Ещё шесть согласных: ㅁ, ㅂ, ㅅ, ㅇ, ㅈ, ㅎ' }, { id: 6, title: 'Собираем первые слоги' }, { id: 7, title: 'Слушаем и различаем слоги' }, { id: 8, title: 'Читаем слоги с изученными буквами' }, { id: 9, title: 'Читаем первые слова' }] },
+  { id: 2, title: 'Расширяем алфавит', description: 'Изучаем остальные гласные, придыхательные и напряжённые согласные, учимся различать похожие звуки.', lessons: [{ id: 10, title: 'Гласные с элементом «й»: ㅑ, ㅕ, ㅛ, ㅠ' }, { id: 11, title: 'Гласные ㅐ и ㅔ' }, { id: 12, title: 'Гласные ㅒ и ㅖ' }, { id: 13, title: 'Составные гласные ㅘ, ㅙ и ㅚ' }, { id: 14, title: 'Составные гласные ㅝ, ㅞ и ㅟ' }, { id: 15, title: 'Гласная ㅢ и особенности её произношения' }, { id: 16, title: 'Придыхательные согласные: ㅋ, ㅌ, ㅍ, ㅊ' }, { id: 17, title: 'Сравниваем обычные и придыхательные согласные' }, { id: 18, title: 'Напряжённые согласные: ㄲ, ㄸ, ㅃ, ㅆ, ㅉ' }, { id: 19, title: 'Сравниваем три группы согласных' }, { id: 20, title: 'Собираем слоги с новыми буквами' }, { id: 21, title: 'Читаем слова с расширенным алфавитом' }] },
+  { id: 3, title: 'Конечные согласные — 받침', description: 'Разбираемся, как работают конечные согласные, изучаем основные звуки и сочетания двойного 받침.', lessons: [{ id: 22, title: 'Знакомство с 받침' }, { id: 23, title: 'Конечный звук [к]: ㄱ, ㄲ, ㅋ' }, { id: 24, title: 'Конечные звуки [н] и [л]' }, { id: 25, title: 'Конечные звуки [м] и [нг]' }, { id: 26, title: 'Конечный звук [т]: варианты написания' }, { id: 27, title: 'Конечный звук [п]: ㅂ и ㅍ' }, { id: 28, title: 'Семь основных конечных звуков' }, { id: 29, title: 'Двойной 받침: первая группа' }, { id: 30, title: 'Двойной 받침: вторая группа' }, { id: 31, title: 'Читаем слова с 받침 и 겹받침' }] },
+  { id: 4, title: 'Правила произношения', description: 'Изучаем, как соседние звуки влияют друг на друга, и учимся правильно произносить корейские слова.', lessons: [{ id: 32, title: 'Перенос звука — 연음' }, { id: 33, title: 'Носовое уподобление — 비음화' }, { id: 34, title: 'Произношение ㄹ — 유음화' }, { id: 35, title: 'Правила произношения с ㅎ' }, { id: 36, title: 'Усиление согласных — 된소리되기' }, { id: 37, title: 'Палатализация — 구개음화' }, { id: 38, title: 'Сочетание нескольких правил произношения' }] },
+  { id: 5, title: 'Практика чтения', description: 'Закрепляем изученный материал и переходим от отдельных слогов к самостоятельному чтению.', lessons: [{ id: 39, title: 'Читаем слова с разными правилами' }, { id: 40, title: 'Читаем короткие фразы и предложения' }, { id: 41, title: 'Итоговая проверка: читаем по-корейски' }] }
 ];
 
 // ============ LESSON PREVIEWS ============
@@ -10,24 +12,51 @@ const ALPHABET_LESSON_PREVIEWS = {
   1: { description: 'Познакомься с корейской письменностью, узнай, как устроен хангыль, и сделай первые шаги к самостоятельному чтению.', topics: ['История создания хангыля', 'Основные согласные и гласные', 'Устройство корейских слоговых блоков', 'Первые корейские слова'], outcomes: ['Понимать, что такое хангыль', 'Различать согласные и гласные', 'Понимать, как собираются слоговые блоки', 'Считать слоги и читать простые слова'], xp: 10 },
   2: { description: 'Разберись, как корейские буквы объединяются в слоговые блоки, научись определять расположение гласных и понимать роль начальной и конечной согласных.', topics: ['Из чего состоит слоговой блок', 'Горизонтальные и вертикальные гласные', 'Роль начальной согласной ㅇ', 'Конечная согласная — 받침', 'Разные способы построения слогов'], outcomes: ['Понимать структуру корейского слога', 'Различать типы расположения гласных', 'Правильно собирать простые слоговые блоки', 'Распознавать начальные и конечные согласные'], xp: 10 },
   3: { description: 'Познакомься с шестью простыми гласными корейского алфавита, научись различать их по форме и читать первые слоги с этими буквами.', topics: ['Шесть простых гласных: ㅏ, ㅓ, ㅗ, ㅜ, ㅡ, ㅣ', 'Вертикальные и горизонтальные гласные', 'Направление коротких штрихов', 'Чтение гласных в слогах с ㅇ'], outcomes: ['Узнавать все шесть простых гласных', 'Различать гласные по написанию', 'Понимать расположение коротких штрихов', 'Читать простые слоги 아, 어, 오, 우, 으, 이'], xp: 10 },
-  4: { description: 'Познакомься с четырьмя новыми гласными, научись замечать дополнительный короткий штрих, различать их звучание и читать первые слоги и слова.', topics: ['Четыре гласные: ㅑ, ㅕ, ㅛ и ㅠ', 'Связь новых гласных с ㅏ, ㅓ, ㅗ и ㅜ', 'Вертикальное и горизонтальное расположение', 'Начальный звук [j], похожий на «й»', 'Чтение слогов 야, 여, 요, 유 и первых слов'], outcomes: ['Узнавать четыре новые гласные', 'Различать пары похожих букв', 'Распознавать новые звуки на слух', 'Читать слоги с новыми гласными', 'Читать простые слова с 여 и 유'], xp: 10 },
-  5: { description: 'Познакомься с одиннадцатью составными гласными, научись понимать, из каких элементов они образуются, различать их написание и учитывать особенности произношения.', topics: ['Одиннадцать составных гласных', 'Гласные ㅐ, ㅔ, ㅒ и ㅖ', 'Сочетания с ㅗ: ㅘ, ㅙ и ㅚ', 'Сочетания с ㅜ: ㅝ, ㅞ и ㅟ', 'Особенности произношения ㅢ и ㅚ', 'Чтение новых гласных в словах'], outcomes: ['Узнавать все одиннадцать составных гласных', 'Понимать, из каких элементов образуется каждая буква', 'Распознавать составные гласные в слогах', 'Знать основные особенности произношения ㅢ и ㅚ', 'Читать слова с новыми гласными'], xp: 10 },
-  6: { description: 'Познакомься с четырнадцатью основными согласными корейского алфавита, научись узнавать их по форме, различать звучание и читать первые слоги и слова.', topics: ['14 основных согласных хангыля', 'Согласные ㄱ, ㄴ, ㄷ и ㄹ', 'Согласные ㅁ, ㅂ, ㅅ, ㅇ и ㅈ', 'Согласные ㅊ, ㅋ, ㅌ, ㅍ и ㅎ', 'Разница между обычными и придыхательными согласными', 'Чтение слогов и первых слов'], outcomes: ['Узнавать все 14 основных согласных', 'Различать согласные по форме и звучанию', 'Понимать роль ㅇ в начале слога', 'Понимать разницу между придыхательными и непридыхательными согласными', 'Читать простые слоги и слова с новыми согласными'], xp: 10 }
+  4: { description: 'Познакомься с четырьмя первыми согласными хангыля, научись различать их по форме и звучанию и читать первые слоги.', topics: ['Четыре согласные: ㄱ, ㄴ, ㄷ и ㄹ', 'Особенности произношения каждой согласной', 'Различия между ㄱ и ㄷ, ㄴ и ㄹ', 'Сочетание согласных с шестью знакомыми гласными', 'Чтение первых слогов'], outcomes: ['Узнавать четыре согласные по написанию', 'Различать их звучание на слух', 'Понимать особенности произношения ㄱ, ㄴ, ㄷ и ㄹ', 'Читать простые слоги с изученными буквами'], xp: 10 }
 };
+
+// ============ ALPHABET COURSE V2 PROGRESS ============
+
+const ALPHABET_COURSE_STORAGE_KEY = 'korean-alphabet-course-v2';
+
+function alphabetCourseLoadState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(ALPHABET_COURSE_STORAGE_KEY));
+    if (saved && saved.version === 2 && saved.lessons) return saved;
+  } catch (error) {
+    console.warn('Не удалось загрузить прогресс алфавита:', error);
+  }
+  return { version: 2, lessons: {} };
+}
+
+let alphabetCourseState = alphabetCourseLoadState();
+
+function alphabetCourseSaveState() {
+  localStorage.setItem(ALPHABET_COURSE_STORAGE_KEY, JSON.stringify(alphabetCourseState));
+}
+
+function alphabetCourseGetLessonState(id) {
+  return alphabetCourseState.lessons[String(id)] || { status: 'not_started', practice: { current: 0, answers: {} } };
+}
+
+function alphabetCourseGetProgress() {
+  const lessons = alphabetCourseGetAllLessons();
+  const completed = lessons.filter(lesson => alphabetCourseGetStatus(lesson.id) === 'completed').length;
+  return { completed, total: lessons.length, percentage: lessons.length ? Math.round(completed / lessons.length * 100) : 0 };
+}
 
 // ============ ALPHABET COURSE HELPERS ============
 function alphabetCourseGetAllLessons() { return ALPHABET_COURSE_STAGES.flatMap(stage => stage.lessons); }
-function alphabetCourseGetStatus(id) { return Progress.getAlphabetCourseLesson(id).status; }
+function alphabetCourseGetStatus(id) { return alphabetCourseGetLessonState(id).status; }
 function alphabetCourseGetStatusLabel(status) { return ({ completed: 'Пройден', in_progress: 'В процессе', not_started: 'Не начат' })[status] || 'Не начат'; }
 function alphabetCourseGetNextLesson() { const lessons = alphabetCourseGetAllLessons(); return lessons.find(lesson => alphabetCourseGetStatus(lesson.id) === 'in_progress') || lessons.find(lesson => alphabetCourseGetStatus(lesson.id) !== 'completed') || lessons[0]; }
-function alphabetCourseSetStatus(id, status, extra = {}) { const current = Progress.getAlphabetCourseLesson(id); if (current.status === 'completed' && status !== 'completed') return; Progress.setAlphabetCourseLessonStatus(id, status, extra); }
+function alphabetCourseSetStatus(id, status, extra = {}) { const current = alphabetCourseGetLessonState(id); if (current.status === 'completed' && status !== 'completed') return; alphabetCourseState.lessons[String(id)] = { ...current, ...extra, status }; alphabetCourseSaveState(); }
 function alphabetCourseGetLesson(id) { return alphabetCourseGetAllLessons().find(item => item.id === Number(id)); }
 function alphabetCourseNavigate(path) { location.hash = path; }
 function alphabetCourseSpeak(text, voice = 'ko-KR-SunHiNeural') { if (typeof speak === 'function') speak(text, 'ko-KR', { voice, forceNormal: true }); }
-function alphabetCourseAudioButton(text, variant = 'inline', recorded = false) {
-  const player = recorded ? 'speakAlphabetTarget' : 'alphabetCourseSpeak';
-  return `<button type="button" class="alphabet-audio-word alphabet-audio-word-${variant}" title="Прослушать ${text}" aria-label="Прослушать ${text}" onclick="${player}('${text}')">${text}</button>`;
-}
+window.speakAlphabetTarget = function(ko) { const file = `alphabet/hyejin-normal/hyejin-normal-${ko}.mp3`; const audio = new Audio(`https://korean-lab-audio.igisiver.workers.dev/?file=${encodeURIComponent(file)}`); audio.play().catch(error => console.warn(`Не удалось воспроизвести букву ${ko}:`, error)); };
+function alphabetCoursePlayAudio(value) { const text = String(value || '').trim(); if (!text) return; if (/^[ㄱ-ㅎㅏ-ㅣ]$/u.test(text)) return speakAlphabetTarget(text); alphabetCourseSpeak(text); }
+function alphabetCourseAudioButton(text, variant = 'inline', recorded = false) { const player = recorded ? 'speakAlphabetTarget' : 'alphabetCoursePlayAudio'; return `<button type="button" class="alphabet-audio-word alphabet-audio-word-${variant}" title="Прослушать ${text}" aria-label="Прослушать ${text}" onclick="${player}('${text}')">${text}</button>`; }
 function alphabetCourseRenderNotFound() { document.getElementById('app').innerHTML = `<div class="alphabet-course-page"><div class="alphabet-course-empty"><h2>Урок не найден</h2><a href="#/alphabet">Вернуться к программе</a></div></div>`; }
 function alphabetCourseRenderPlaceholder(lesson) { const number = String(lesson.id).padStart(2, '0'); document.getElementById('app').innerHTML = `<div class="alphabet-course-page"><a class="alphabet-course-back" href="#/alphabet">← Вернуться к программе</a><section class="alphabet-course-lesson-placeholder"><span class="alphabet-course-eyebrow">УРОК ${number}</span><h1>${escapeHtml(lesson.title)}</h1><p>Материалы этого урока пока готовятся.</p></section></div>`; }
 
@@ -45,11 +74,11 @@ function alphabetCourseRenderStage(stage) {
 
 // ============ ALPHABET COURSE OVERVIEW ============
 function alphabetCourseRenderOverview() {
-  const app = document.getElementById('app'), progress = Progress.getAlphabetCourseProgress(22), nextLesson = alphabetCourseGetNextLesson(), totalXP = Progress.getXP();
+  const app = document.getElementById('app'), progress = alphabetCourseGetProgress(), nextLesson = alphabetCourseGetNextLesson(), totalXP = Progress.getXP();
   let currentLevel = 1, xpIntoLevel = totalXP, xpForNextLevel = 110;
   while (xpIntoLevel >= xpForNextLevel && currentLevel < 100) { xpIntoLevel -= xpForNextLevel; currentLevel++; xpForNextLevel = 100 + currentLevel * 10; }
   const xpPercent = currentLevel >= 100 ? 100 : Math.round(xpIntoLevel / xpForNextLevel * 100);
-  app.innerHTML = `<div class="home-topbar-row"><section class="home-topbar"><div class="home-profile"><div class="home-profile-avatar"><span class="home-avatar-person">👤</span></div><div class="home-profile-name"><span>Гость</span><span class="home-profile-arrow">⌄</span></div><div class="home-level-capsule"><div class="home-level-badge"><img src="images/icon-rank-star.png" class="home-rank-star" alt=""><span>Уровень ${currentLevel}</span><span class="home-rank-name">Стажёр</span></div><div class="home-xp-bar"><div class="home-xp-fill" style="width:${xpPercent}%"></div></div><div class="home-xp-value">${xpIntoLevel} / ${xpForNextLevel} XP</div></div></div></section><div class="home-top-actions"><button type="button" class="home-notifications" aria-label="Уведомления"><img src="images/icon-notification.png" class="home-notification-icon" alt=""><img src="images/icon-notification-new.png" class="home-notification-icon home-notification-icon-new" alt=""></button></div></div><div class="alphabet-course-page"><header class="alphabet-course-hero"><div class="alphabet-course-hero-copy"><span class="alphabet-course-eyebrow">КУРС КОРЕЙСКОГО АЛФАВИТА</span><h1>한글 — Хангыль и правила чтения</h1><p>От первых букв до уверенного чтения корейских слов. Последовательно изучай теорию, выполняй задания и открывай новые темы.</p><a class="alphabet-course-continue" href="#/alphabet/lesson/${nextLesson.id}/preview">${progress.completed ? 'Продолжить обучение' : 'Начать обучение'}<span>→</span></a></div><div class="alphabet-course-overall"><span class="alphabet-course-overall-label">ОБЩИЙ ПРОГРЕСС</span><div class="alphabet-course-overall-count"><strong>${progress.completed}</strong><span>/ 22 уроков</span></div><div class="alphabet-course-progress-track"><div class="alphabet-course-progress-fill" style="width:${progress.percentage}%"></div></div><span class="alphabet-course-overall-percent">${progress.percentage}% завершено</span></div></header><div class="alphabet-course-section-heading"><div><span class="alphabet-course-eyebrow">ТВОЙ УЧЕБНЫЙ ПУТЬ</span><h2>Программа обучения</h2></div><span class="alphabet-course-total">3 этапа · 22 урока</span></div><div class="alphabet-course-stages">${ALPHABET_COURSE_STAGES.map(alphabetCourseRenderStage).join('')}</div></div>`;
+  app.innerHTML = `<div class="home-topbar-row"><section class="home-topbar"><div class="home-profile"><div class="home-profile-avatar"><span class="home-avatar-person">👤</span></div><div class="home-profile-name"><span>Гость</span><span class="home-profile-arrow">⌄</span></div><div class="home-level-capsule"><div class="home-level-badge"><img src="images/icon-rank-star.png" class="home-rank-star" alt=""><span>Уровень ${currentLevel}</span><span class="home-rank-name">Стажёр</span></div><div class="home-xp-bar"><div class="home-xp-fill" style="width:${xpPercent}%"></div></div><div class="home-xp-value">${xpIntoLevel} / ${xpForNextLevel} XP</div></div></div></section><div class="home-top-actions"><button type="button" class="home-notifications" aria-label="Уведомления"><img src="images/icon-notification.png" class="home-notification-icon" alt=""><img src="images/icon-notification-new.png" class="home-notification-icon home-notification-icon-new" alt=""></button></div></div><div class="alphabet-course-page"><header class="alphabet-course-hero"><div class="alphabet-course-hero-copy"><span class="alphabet-course-eyebrow">КУРС КОРЕЙСКОГО АЛФАВИТА</span><h1>한글 — Хангыль и правила чтения</h1><p>От первых букв до уверенного чтения корейских слов. Последовательно изучай теорию, выполняй задания и открывай новые темы.</p><a class="alphabet-course-continue" href="#/alphabet/lesson/${nextLesson.id}/preview">${progress.completed ? 'Продолжить обучение' : 'Начать обучение'}<span>→</span></a></div><div class="alphabet-course-overall"><span class="alphabet-course-overall-label">ОБЩИЙ ПРОГРЕСС</span><div class="alphabet-course-overall-count"><strong>${progress.completed}</strong><span>/ ${progress.total} уроков</span></div><div class="alphabet-course-progress-track"><div class="alphabet-course-progress-fill" style="width:${progress.percentage}%"></div></div><span class="alphabet-course-overall-percent">${progress.percentage}% завершено</span></div></header><div class="alphabet-course-section-heading"><div><span class="alphabet-course-eyebrow">ТВОЙ УЧЕБНЫЙ ПУТЬ</span><h2>Программа обучения</h2></div><span class="alphabet-course-total">${ALPHABET_COURSE_STAGES.length} этапа · ${progress.total} уроков</span></div><div class="alphabet-course-stages">${ALPHABET_COURSE_STAGES.map(alphabetCourseRenderStage).join('')}</div></div>`;
 }
 
 // ============ LESSON PREVIEW WINDOW ============
@@ -59,26 +88,8 @@ function alphabetCourseClosePreview() { alphabetCourseNavigate('#/alphabet'); }
 const ALPHABET_LESSON_VISUALS = {
   1: { label: '한글', letters: ['ㄱ', 'ㅏ', '가'], caption: 'ЗНАКОМСТВО С ХАНГЫЛЕМ' },
   2: { label: '음절', letters: ['ㄱ', 'ㅏ', 'ㄴ'], caption: 'СТРОЕНИЕ КОРЕЙСКОГО СЛОГА' },
-  3: { label: '모음', letters: ['ㅏ', 'ㅓ', 'ㅗ'], caption: 'ПРОСТЫЕ ГЛАСНЫЕ' },
-  4: { label: 'ㅑ · ㅕ · ㅛ · ㅠ', letters: ['ㅑ', 'ㅕ', 'ㅛ', 'ㅠ'], caption: 'ГЛАСНЫЕ С ЭЛЕМЕНТОМ «Й»' },
-  5: { label: '복합', letters: ['ㅘ', 'ㅝ', 'ㅢ'], caption: 'СОСТАВНЫЕ ГЛАСНЫЕ' },
-  6: { label: '기본 자음', letters: ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ'], caption: 'ОСНОВНЫЕ КОРЕЙСКИЕ СОГЛАСНЫЕ' },
-  7: { label: '거센소리', letters: ['ㅋ', 'ㅌ', 'ㅍ'], caption: 'ПРИДЫХАТЕЛЬНЫЕ СОГЛАСНЫЕ' },
-  8: { label: '된소리', letters: ['ㄲ', 'ㄸ', 'ㅃ'], caption: 'НАПРЯЖЁННЫЕ СОГЛАСНЫЕ' },
-  9: { label: '음절', letters: ['가', '나', '다'], caption: 'ЧИТАЕМ ПЕРВЫЕ СЛОГИ' },
-  10: { label: '단어', letters: ['나무', '바다', '우유'], caption: 'ЧИТАЕМ ПЕРВЫЕ СЛОВА' },
-  11: { label: '받침', letters: ['한', '국', '밥'], caption: 'ЗНАКОМИМСЯ С 받침' },
-  12: { label: '종성', letters: ['각', '간', '갇'], caption: 'ОСНОВНЫЕ ЗВУКИ 받침' },
-  13: { label: '읽기', letters: ['책', '밥', '문'], caption: 'ЧИТАЕМ СЛОВА С 받침' },
-  14: { label: '겹받침', letters: ['읽', '앉', '값'], caption: 'ДВОЙНЫЕ КОНЕЧНЫЕ СОГЛАСНЫЕ' },
-  15: { label: '연음', letters: ['옷이', '한국어', '꽃을'], caption: 'ПЕРЕНОС ЗВУКА' },
-  16: { label: '비음화', letters: ['국물', '밥만', '앞문'], caption: 'НОСОВОЕ УПОДОБЛЕНИЕ' },
-  17: { label: '유음화', letters: ['신라', '설날', '칼날'], caption: 'ПРАВИЛА ПРОИЗНОШЕНИЯ ㄹ' },
-  18: { label: 'ㅎ 규칙', letters: ['좋다', '놓고', '많다'], caption: 'ПРАВИЛА ПРОИЗНОШЕНИЯ ㅎ' },
-  19: { label: '구개음화', letters: ['같이', '굳이', '닫히다'], caption: 'ПАЛАТАЛИЗАЦИЯ' },
-  20: { label: '된소리되기', letters: ['학교', '국밥', '먹다'], caption: 'УСИЛЕНИЕ СОГЛАСНЫХ' },
-  21: { label: '발음 규칙', letters: ['읽고', '넓다', '값이'], caption: 'ДОПОЛНИТЕЛЬНЫЕ ПРАВИЛА ЧТЕНИЯ' },
-  22: { label: '한글 읽기', letters: ['한글', '한국', '안녕'], caption: 'ЧИТАЕМ ПО-КОРЕЙСКИ' }
+  3: { label: '모음', letters: ['ㅏ', 'ㅓ', 'ㅗ'], caption: 'ШЕСТЬ ПРОСТЫХ ГЛАСНЫХ' },
+  4: { label: '기본 자음', letters: ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ'], caption: 'ПЕРВЫЕ ЧЕТЫРЕ СОГЛАСНЫЕ' }
 };
 
 function alphabetCourseRenderPreview(lessonId) {
@@ -92,7 +103,7 @@ function alphabetCourseRenderPreview(lessonId) {
 // ============ THEORY AUDIO BOARD ============
 function alphabetCourseRenderTheoryAudioBoard(title, items, hint = '', columnsOverride = null) {
   const columns = columnsOverride || (items.length === 1 ? 1 : items.length >= 5 ? 3 : 2);
-  return `<div class="alphabet-theory-audio-board"><div class="alphabet-theory-audio-board-heading"><span>${title}</span><small>АУДИОПРИМЕРЫ</small></div><div class="alphabet-theory-audio-board-grid" style="--audio-columns:${columns}">${items.map(([audio, label]) => `<button type="button" onclick="alphabetCourseSpeak('${audio}')" aria-label="Прослушать ${audio}"><strong>${escapeHtml(audio)}</strong><span>${escapeHtml(label)}</span><i>▶</i></button>`).join('')}</div>${hint ? `<p class="alphabet-theory-audio-board-hint">${hint}</p>` : ''}</div>`;
+  return `<div class="alphabet-theory-audio-board"><div class="alphabet-theory-audio-board-heading"><span>${title}</span><small>АУДИОПРИМЕРЫ</small></div><div class="alphabet-theory-audio-board-grid" style="--audio-columns:${columns}">${items.map(([audio, label]) => `<button type="button" onclick="alphabetCoursePlayAudio('${audio}')" aria-label="Прослушать ${audio}"><strong>${escapeHtml(audio)}</strong><span>${escapeHtml(label)}</span><i>▶</i></button>`).join('')}</div>${hint ? `<p class="alphabet-theory-audio-board-hint">${hint}</p>` : ''}</div>`;
 }
 
 // ============ LESSON 1: THEORY DATA ============
@@ -124,11 +135,12 @@ const ALPHABET_LESSON_3_THEORY = [
 
 // ============ LESSON 4: THEORY DATA ============
 const ALPHABET_LESSON_4_THEORY = [
-  { id: 'intro', eyebrow: 'НОВЫЕ КОРЕЙСКИЕ ГЛАСНЫЕ', title: 'Откуда появляется звук «й»?', lead: `Перед основным гласным звуком появляется короткий звук, похожий на русское «й».`, content: `<p>Он плавно соединяется с гласной и не произносится отдельно.</p><div class="alphabet-theory-keyline"><span>ГЛАВНЫЙ ПРИЗНАК</span><strong>Два коротких штриха</strong></div>`, visual: `<div class="alphabet-vowel-board"><div class="alphabet-vowel-board-heading"><span>ЧЕТЫРЕ НОВЫЕ ГЛАСНЫЕ</span><span>01 — 04</span></div><div class="alphabet-vowel-grid"><button type="button" class="alphabet-vowel-tile" onclick="alphabetCourseSpeak('야')" aria-label="Прослушать 야"><span class="alphabet-vowel-glyph">ㅑ</span><span class="alphabet-vowel-translit">ya</span><span class="alphabet-vowel-play">▶ <b>야</b></span></button><button type="button" class="alphabet-vowel-tile" onclick="alphabetCourseSpeak('여')" aria-label="Прослушать 여"><span class="alphabet-vowel-glyph">ㅕ</span><span class="alphabet-vowel-translit">yeo</span><span class="alphabet-vowel-play">▶ <b>여</b></span></button><button type="button" class="alphabet-vowel-tile" onclick="alphabetCourseSpeak('요')" aria-label="Прослушать 요"><span class="alphabet-vowel-glyph">ㅛ</span><span class="alphabet-vowel-translit">yo</span><span class="alphabet-vowel-play">▶ <b>요</b></span></button><button type="button" class="alphabet-vowel-tile" onclick="alphabetCourseSpeak('유')" aria-label="Прослушать 유"><span class="alphabet-vowel-glyph">ㅠ</span><span class="alphabet-vowel-translit">yu</span><span class="alphabet-vowel-play">▶ <b>유</b></span></button></div><div class="alphabet-vowel-board-hint"><span>↗</span> Нажми на букву, чтобы услышать её в слоге</div></div>` },
-  { id: 'vertical', eyebrow: 'ВЕРТИКАЛЬНЫЕ ГЛАСНЫЕ', title: 'Две вертикальные пары', lead: `У этих гласных основная линия расположена вертикально.`, content: `<p>У новых букв появляется второй короткий штрих. Он обозначает дополнительный начальный звук, похожий на «й».</p><div class="alphabet-theory-keyline"><span>КАК ЗАПОМНИТЬ</span><strong>Два штриха вместо одного</strong></div>`, visual: alphabetCourseRenderTheoryAudioBoard('СРАВНИ ДВЕ ПАРЫ', [['아', 'ㅏ · один штрих'], ['야', 'ㅑ · два штриха'], ['어', 'ㅓ · один штрих'], ['여', 'ㅕ · два штриха']], 'Каждый слог можно прослушать отдельно.') },
-  { id: 'horizontal', eyebrow: 'ГОРИЗОНТАЛЬНЫЕ ГЛАСНЫЕ', title: 'Две горизонтальные пары', lead: `У этих гласных основная линия расположена горизонтально.`, content: `<p>Здесь дополнительные штрихи тоже помогают узнать новую гласную и отличить её от знакомой.</p><div class="alphabet-theory-keyline"><span>КАК ЗАПОМНИТЬ</span><strong>Смотри, где расположены штрихи</strong></div>`, visual: alphabetCourseRenderTheoryAudioBoard('СРАВНИ ДВЕ ПАРЫ', [['오', 'ㅗ · один штрих'], ['요', 'ㅛ · два штриха'], ['우', 'ㅜ · один штрих'], ['유', 'ㅠ · два штриха']], 'Слушай каждый слог отдельно.') },
-  { id: 'compare', eyebrow: 'СРАВНИВАЕМ ЗВУЧАНИЕ', title: 'Не путай похожие гласные', lead: `Одинаковое количество штрихов ещё не означает одинаковое звучание.`, content: `<p>Важно услышать не только начальный звук, похожий на «й», но и сам основной гласный звук.</p><div class="alphabet-theory-keyline"><span>ПОМНИ</span><strong>Форма помогает узнать букву, слух — различить звук</strong></div>`, visual: alphabetCourseRenderTheoryAudioBoard('ПОСЛУШАЙ И СРАВНИ', [['여', 'основа ㅓ'], ['요', 'основа ㅗ']], 'Это два разных корейских звука.') },
-  { id: 'reading', eyebrow: 'ПЕРВЫЕ КОРЕЙСКИЕ СЛОВА', title: 'Читаем новые слова', lead: `Новые гласные встречаются и в повседневных корейских словах.`, content: `<p>Попробуй узнать знакомые звуки внутри слов. Каждая кнопка произносит слово целиком.</p><div class="alphabet-theory-keyline"><span>ТВОЙ РЕЗУЛЬТАТ</span><strong>Четыре новые гласные — первые слова</strong></div>`, visual: alphabetCourseRenderTheoryAudioBoard('ПОПРОБУЙ ПРОЧИТАТЬ', [['여우', 'лиса'], ['우유', 'молоко'], ['이유', 'причина'], ['여유', 'свободное время']], 'Слова озвучиваются целиком, не по отдельным слогам.') }
+  { id: 'intro', eyebrow: 'ПЕРВЫЕ СОГЛАСНЫЕ', title: 'Знакомство с четырьмя буквами', lead: 'Теперь, когда мы знаем простые гласные, познакомимся с первыми четырьмя согласными хангыля.', content: '<p>В этом уроке изучим ㄱ, ㄴ, ㄷ и ㄹ. Обратим внимание на форму каждой буквы и особенности её звучания.</p><div class="alphabet-theory-keyline"><span>НАША ЦЕЛЬ</span><strong>Узнавать и различать четыре согласные</strong></div>', visual: `<div class="alphabet-vowel-board"><div class="alphabet-vowel-board-heading"><span>ЧЕТЫРЕ НОВЫЕ СОГЛАСНЫЕ</span><span>01 — 04</span></div><div class="alphabet-vowel-grid" style="grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">${['ㄱ','ㄴ','ㄷ','ㄹ'].map(letter => `<button type="button" class="alphabet-vowel-tile" onclick="event.preventDefault();event.stopPropagation();speakAlphabetTarget('${letter}')" aria-label="Прослушать ${letter}"><span class="alphabet-vowel-glyph">${letter}</span></button>`).join('')}</div><div class="alphabet-vowel-board-hint"><span>↗</span> Нажми на каждую букву, чтобы услышать её звучание</div></div>` },
+  { id: 'g', eyebrow: 'ПЕРВАЯ СОГЛАСНАЯ', title: 'Буква ㄱ', lead: 'Эта согласная образуется в задней части ротовой полости при помощи языка.', content: '<p>В начале слова её звучание обычно ближе к непридыхательному [к]. Между гласными она может звучать звонче, ближе к [г].</p><p>Не нужно воспринимать ㄱ как две разные буквы: особенности звучания зависят от положения в слове.</p><div class="alphabet-theory-keyline"><span>ЗАПОМНИ</span><strong>ㄱ — без сильного выдоха</strong></div>', visual: alphabetCourseRenderTheoryAudioBoard('ПОСЛУШАЙ СЛОГИ С ㄱ', [['가', 'ㄱ + ㅏ'], ['고', 'ㄱ + ㅗ'], ['구', 'ㄱ + ㅜ']], 'Каждая кнопка воспроизводит целый слог.') },
+  { id: 'n', eyebrow: 'ВТОРАЯ СОГЛАСНАЯ', title: 'Буква ㄴ', lead: 'Эта согласная обозначает носовой звук [н].', content: '<p>При произношении кончик языка касается области за верхними передними зубами, а воздух проходит через нос.</p><p>Звук ㄴ достаточно близок к русскому «н», поэтому его удобно использовать как ориентир.</p><div class="alphabet-theory-keyline"><span>ЗАПОМНИ</span><strong>ㄴ — носовой звук [н]</strong></div>', visual: alphabetCourseRenderTheoryAudioBoard('ПОСЛУШАЙ СЛОГИ С ㄴ', [['나', 'ㄴ + ㅏ'], ['너', 'ㄴ + ㅓ'], ['누', 'ㄴ + ㅜ']], 'Каждый слог можно прослушать отдельно.') },
+  { id: 'd', eyebrow: 'ТРЕТЬЯ СОГЛАСНАЯ', title: 'Буква ㄷ', lead: 'Эта согласная образуется при кратком смыкании языка с областью за верхними передними зубами.', content: '<p>В начале слова ㄷ обычно звучит ближе к непридыхательному [т]. Между гласными она может становиться звонче, ближе к [д].</p><p>Как и ㄱ, эта буква не сопровождается сильным выдохом.</p><div class="alphabet-theory-keyline"><span>ЗАПОМНИ</span><strong>ㄷ — звук между [т] и [д] в зависимости от позиции</strong></div>', visual: alphabetCourseRenderTheoryAudioBoard('ПОСЛУШАЙ СЛОГИ С ㄷ', [['다', 'ㄷ + ㅏ'], ['도', 'ㄷ + ㅗ'], ['두', 'ㄷ + ㅜ']], 'Слушай каждый слог как единое целое.') },
+  { id: 'r', eyebrow: 'ЧЕТВЁРТАЯ СОГЛАСНАЯ', title: 'Буква ㄹ', lead: 'Эта согласная отличается от привычных русских звуков «р» и «л».', content: '<p>В начале слога ㄹ обычно произносится с коротким касанием кончиком языка области за верхними передними зубами.</p><p>Не нужно раскатывать звук, как русское «р». Особенности ㄹ в конце слога мы отдельно изучим при знакомстве с 받침.</p><div class="alphabet-theory-keyline"><span>ЗАПОМНИ</span><strong>ㄹ — короткое касание языка, без раскатистого «р»</strong></div>', visual: alphabetCourseRenderTheoryAudioBoard('ПОСЛУШАЙ СЛОГИ С ㄹ', [['라', 'ㄹ + ㅏ'], ['러', 'ㄹ + ㅓ'], ['루', 'ㄹ + ㅜ']], 'Обрати внимание на короткий характер звука.') },
+  { id: 'compare', eyebrow: 'ЗАКРЕПЛЯЕМ МАТЕРИАЛ', title: 'Сравниваем четыре согласные', lead: 'Теперь послушаем похожие по структуре слоги и научимся замечать разницу в их начальных звуках.', content: '<p>Сравнивай слоги с одинаковой гласной: так легче сосредоточиться именно на согласной.</p><p>Например, в парах 가 и 나, 다 и 라 меняется только начальная согласная.</p><div class="alphabet-theory-keyline"><span>ГЛАВНЫЙ ПРИЁМ</span><strong>Сравнивай согласные в одинаковых слогах</strong></div>', visual: alphabetCourseRenderTheoryAudioBoard('ПОСЛУШАЙ И СРАВНИ', [['가', 'ㄱ'], ['나', 'ㄴ'], ['다', 'ㄷ'], ['라', 'ㄹ']], 'Каждый слог звучит отдельно.') }
 ];
 
 // ============ LESSON 5: THEORY DATA ============
@@ -158,7 +170,7 @@ const ALPHABET_LESSON_6_THEORY = [
 // ============ ALPHABET COURSE: THEORY PAGE ============
 let alphabetCourseTheorySlide = 0;
 
-function alphabetCourseGetTheory(lessonId) { return ({ 1: ALPHABET_LESSON_1_THEORY, 2: ALPHABET_LESSON_2_THEORY, 3: ALPHABET_LESSON_3_THEORY, 4: ALPHABET_LESSON_4_THEORY, 5: ALPHABET_LESSON_5_THEORY, 6: ALPHABET_LESSON_6_THEORY })[Number(lessonId)] || null; }
+function alphabetCourseGetTheory(lessonId) { return ({ 1: ALPHABET_LESSON_1_THEORY, 2: ALPHABET_LESSON_2_THEORY, 3: ALPHABET_LESSON_3_THEORY, 4: ALPHABET_LESSON_4_THEORY })[Number(lessonId)] || null; }
 
 function alphabetCourseTheoryChangeSlide(lessonId, direction) {
   const theory = alphabetCourseGetTheory(lessonId);
@@ -216,18 +228,18 @@ const ALPHABET_LESSON_3_TASKS = [
 
 // ============ LESSON 4: PRACTICE DATA ============
 const ALPHABET_LESSON_4_TASKS = [
-  { id: 1, title: 'Знакомимся с новыми гласными', description: 'Выбери правильный ответ.', type: 'choice', question: 'Сколько новых гласных мы изучаем в этом уроке?', options: ['Две', 'Четыре', 'Шесть', 'Восемь'], correct: 1, explanation: 'Мы изучаем четыре гласные: ㅑ, ㅕ, ㅛ и ㅠ.' },
-  { id: 2, title: 'Вертикальные и горизонтальные', description: 'Определи расположение каждой гласной.', type: 'select', fields: [{ id: 'a', label: 'К какой группе относится ㅑ?', options: ['Вертикальные', 'Горизонтальные'], correct: 0 }, { id: 'b', label: 'К какой группе относится ㅕ?', options: ['Вертикальные', 'Горизонтальные'], correct: 0 }, { id: 'c', label: 'К какой группе относится ㅛ?', options: ['Вертикальные', 'Горизонтальные'], correct: 1 }, { id: 'd', label: 'К какой группе относится ㅠ?', options: ['Вертикальные', 'Горизонтальные'], correct: 1 }], explanation: 'ㅑ и ㅕ имеют вертикальную основу, а ㅛ и ㅠ — горизонтальную.' },
-  { id: 3, title: 'Что добавляют короткие штрихи?', description: 'Вспомни главное правило урока.', type: 'choice', question: 'Что обозначают дополнительные короткие штрихи в этих гласных?', options: ['Начальное скольжение [j], похожее на «й»', 'Более долгий звук', 'Конечную согласную', 'Звук становится беззвучным'], correct: 0, explanation: 'Дополнительные короткие штрихи указывают на начальное скольжение [j], похожее на русское «й».' },
-  { id: 4, title: 'Узнаём ㅑ на слух', description: 'Прослушай звук и выбери соответствующую букву.', type: 'sound-choice', question: 'Какую гласную ты слышишь?', audio: '야', options: ['ㅏ', 'ㅑ', 'ㅕ', 'ㅗ'], correct: 1, explanation: 'В слоге 야 используется гласная ㅑ.' },
-  { id: 5, title: 'Узнаём ㅕ на слух', description: 'Внимательно послушай произношение.', type: 'sound-choice', question: 'Какую гласную ты слышишь?', audio: '여', options: ['ㅓ', 'ㅕ', 'ㅛ', 'ㅠ'], correct: 1, explanation: 'В слоге 여 используется гласная ㅕ.' },
-  { id: 6, title: 'Узнаём ㅛ на слух', description: 'Сравни звучание знакомой и новой гласной.', type: 'sound-choice', question: 'Какую гласную ты слышишь?', audio: '요', options: ['ㅗ', 'ㅜ', 'ㅛ', 'ㅠ'], correct: 2, explanation: 'В слоге 요 используется гласная ㅛ.' },
-  { id: 7, title: 'Узнаём ㅠ на слух', description: 'Определи гласную по звучанию.', type: 'sound-choice', question: 'Какую гласную ты слышишь?', audio: '유', options: ['ㅜ', 'ㅠ', 'ㅕ', 'ㅑ'], correct: 1, explanation: 'В слоге 유 используется гласная ㅠ.' },
-  { id: 8, title: 'Как звучит ㅕ?', description: 'Прослушай варианты и найди нужное произношение.', type: 'letter-sound', question: 'Какой вариант звучит как эта гласная?', letter: 'ㅕ', audioOptions: ['어', '여', '요', '유'], correct: 1, explanation: 'ㅕ звучит в слоге 여. Не путай его с ㅛ в слоге 요.' },
-  { id: 9, title: 'Как звучит ㅛ?', description: 'Внимательно прослушай все варианты.', type: 'letter-sound', question: 'Какой вариант звучит как эта гласная?', letter: 'ㅛ', audioOptions: ['오', '우', '요', '유'], correct: 2, explanation: 'ㅛ звучит в слоге 요.' },
-  { id: 10, title: 'Находим лишнюю букву', description: 'Выбери гласную, которая не относится к новой группе.', type: 'choice', question: 'Какая буква НЕ относится к гласным с элементом «й»?', options: ['ㅑ', 'ㅕ', 'ㅓ', 'ㅠ'], correct: 2, explanation: 'ㅓ — простая гласная. Остальные три буквы относятся к изученной сегодня группе.' },
-  { id: 11, title: 'Читаем первое слово', description: 'Вспомни значение изученных слов.', type: 'choice', question: 'Какое слово означает «молоко»?', options: ['여우', '이유', '우유', '여유'], correct: 2, explanation: '우유 означает «молоко». В этом слове используется гласная ㅠ.' },
-  { id: 12, title: 'Итоговая проверка', description: 'Проверь, насколько хорошо тебе знакомы новые гласные.', type: 'select', fields: [{ id: 'q1', label: 'Какая гласная образует пару с ㅏ?', options: ['ㅑ', 'ㅕ', 'ㅛ'], correct: 0 }, { id: 'q2', label: 'Какая гласная образует пару с ㅓ?', options: ['ㅛ', 'ㅕ', 'ㅠ'], correct: 1 }, { id: 'q3', label: 'Какая гласная образует пару с ㅗ?', options: ['ㅠ', 'ㅛ', 'ㅑ'], correct: 1 }, { id: 'q4', label: 'Какая гласная образует пару с ㅜ?', options: ['ㅕ', 'ㅠ', 'ㅛ'], correct: 1 }, { id: 'q5', label: 'Какой слог содержит гласную ㅕ?', options: ['요', '여', '유'], correct: 1 }], explanation: 'Отлично! Теперь тебе знакомы все четыре гласные с элементом «й», ты можешь различать их и читать простые слоги.' },
+  { id: 1, title: 'Сколько новых букв?', description: 'Вспомни материал презентации.', type: 'choice', question: 'Сколько согласных мы изучили в этом уроке?', options: ['Две', 'Три', 'Четыре', 'Шесть'], correct: 2, explanation: 'Мы познакомились с четырьмя согласными: ㄱ, ㄴ, ㄷ и ㄹ.' },
+  { id: 2, title: 'Находим согласные', description: 'Отличи согласные от уже знакомых гласных.', type: 'select', fields: [{ id: 'a', label: 'Какая буква является согласной?', options: ['ㅏ', 'ㄱ', 'ㅗ'], correct: 1 }, { id: 'b', label: 'Какая буква является согласной?', options: ['ㅡ', 'ㄴ', 'ㅣ'], correct: 1 }, { id: 'c', label: 'Какая буква является согласной?', options: ['ㄷ', 'ㅜ', 'ㅓ'], correct: 0 }, { id: 'd', label: 'Какая буква является согласной?', options: ['ㅏ', 'ㄹ', 'ㅗ'], correct: 1 }], explanation: 'ㄱ, ㄴ, ㄷ и ㄹ — согласные. ㅏ, ㅗ, ㅡ, ㅣ и другие знакомые буквы относятся к гласным.' },
+  { id: 3, title: 'Сравниваем ㄱ и ㄷ', description: 'Вспомни особенности произношения.', type: 'choice', question: 'Что общего у ㄱ и ㄷ в начале слога?', options: ['Обе произносятся с сильным выдохом', 'Обе произносятся без сильного придыхания', 'Обе являются гласными', 'Обе не имеют собственного звучания'], correct: 1, explanation: 'ㄱ и ㄷ относятся к непридыхательным согласным. Не добавляй к ним сильный выдох.' },
+  { id: 4, title: 'Узнаём ㄱ на слух', description: 'Прослушай слог и определи его начальную согласную.', type: 'sound-choice', question: 'Какая согласная звучит в начале слога?', audio: '가', options: ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ'], correct: 0, explanation: 'Слог 가 начинается с согласной ㄱ.' },
+  { id: 5, title: 'Узнаём ㄴ на слух', description: 'Внимательно послушай произношение.', type: 'sound-choice', question: 'Какая согласная звучит в начале слога?', audio: '너', options: ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ'], correct: 1, explanation: 'Слог 너 начинается с согласной ㄴ.' },
+  { id: 6, title: 'Узнаём ㄷ на слух', description: 'Определи согласную по звучанию.', type: 'sound-choice', question: 'Какая согласная звучит в начале слога?', audio: '도', options: ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ'], correct: 2, explanation: 'Слог 도 начинается с согласной ㄷ.' },
+  { id: 7, title: 'Узнаём ㄹ на слух', description: 'Прослушай слог и выбери начальную согласную.', type: 'sound-choice', question: 'Какая согласная звучит в начале слога?', audio: '루', options: ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ'], correct: 3, explanation: 'Слог 루 начинается с согласной ㄹ.' },
+  { id: 8, title: 'Как звучит ㄱ?', description: 'Прослушай варианты и найди слог с нужной согласной.', type: 'letter-sound', question: 'Какой вариант начинается с этой согласной?', letter: 'ㄱ', audioOptions: ['고', '노', '도', '로'], correct: 0, explanation: '고 начинается с ㄱ. В каждом варианте звучит целый слог.' },
+  { id: 9, title: 'Как звучит ㄹ?', description: 'Сравни звучание предложенных вариантов.', type: 'letter-sound', question: 'Какой вариант начинается с этой согласной?', letter: 'ㄹ', audioOptions: ['가', '나', '다', '라'], correct: 3, explanation: '라 начинается с ㄹ.' },
+  { id: 10, title: 'Определяем согласную в слоге', description: 'Выбери начальную согласную каждого слога.', type: 'select', fields: [{ id: 'a', label: 'Какая согласная стоит в начале 구?', options: ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ'], correct: 0 }, { id: 'b', label: 'Какая согласная стоит в начале 누?', options: ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ'], correct: 1 }, { id: 'c', label: 'Какая согласная стоит в начале 두?', options: ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ'], correct: 2 }, { id: 'd', label: 'Какая согласная стоит в начале 루?', options: ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ'], correct: 3 }], explanation: 'Начальная согласная располагается в начале слогового блока: 구 — ㄱ, 누 — ㄴ, 두 — ㄷ, 루 — ㄹ.' },
+  { id: 11, title: 'Особенность ㄹ', description: 'Вспомни, как произносится эта согласная.', type: 'choice', question: 'Как лучше описать произношение ㄹ в начале слога?', options: ['Долгое раскатистое русское «р»', 'Короткое касание кончиком языка', 'Звук «м»', 'Звук «н»'], correct: 1, explanation: 'В начале слога ㄹ обычно произносится с коротким касанием кончиком языка. Не нужно раскатывать его, как русское «р».' },
+  { id: 12, title: 'Итоговая проверка', description: 'Проверь, насколько хорошо ты запомнила четыре согласные.', type: 'select', fields: [{ id: 'q1', label: 'Какой слог начинается с ㄷ?', options: ['가', '다', '라'], correct: 1 }, { id: 'q2', label: 'Какая согласная стоит в начале 나?', options: ['ㄱ', 'ㄴ', 'ㄷ'], correct: 1 }, { id: 'q3', label: 'Какая согласная обозначает носовой звук [н]?', options: ['ㄱ', 'ㄴ', 'ㄹ'], correct: 1 }, { id: 'q4', label: 'Какая из букв является согласной?', options: ['ㅏ', 'ㄹ', 'ㅜ'], correct: 1 }, { id: 'q5', label: 'Как удобнее сравнивать звучание согласных?', options: ['Слушать слоги с одинаковой гласной', 'Сравнивать только форму букв', 'Не обращать внимания на гласные'], correct: 0 }], explanation: 'Отлично! Теперь ты узнаёшь четыре первые согласные и можешь различать их в простых слогах.' }
 ];
 
 // ============ LESSON 5: PRACTICE DATA ============
@@ -267,8 +279,8 @@ const ALPHABET_LESSON_6_TASKS = [
 ];
 
 // ============ PRACTICE HELPERS ============
-function alphabetCourseGetTasks(lessonId) { return ({ 1: ALPHABET_LESSON_1_TASKS, 2: ALPHABET_LESSON_2_TASKS, 3: ALPHABET_LESSON_3_TASKS, 4: ALPHABET_LESSON_4_TASKS, 5: ALPHABET_LESSON_5_TASKS, 6: ALPHABET_LESSON_6_TASKS })[Number(lessonId)] || null; }
-function alphabetCourseGetPracticeData(lessonId) { return Progress.getAlphabetCourseLesson(lessonId).practice || { current: 0, answers: {} }; }
+function alphabetCourseGetTasks(lessonId) { return ({ 1: ALPHABET_LESSON_1_TASKS, 2: ALPHABET_LESSON_2_TASKS, 3: ALPHABET_LESSON_3_TASKS, 4: ALPHABET_LESSON_4_TASKS })[Number(lessonId)] || null; }
+function alphabetCourseGetPracticeData(lessonId) { return alphabetCourseGetLessonState(lessonId).practice || { current: 0, answers: {} }; }
 
 // ============ PRACTICE REPLAY ============
 let alphabetCoursePracticeMode = 'normal';
@@ -280,7 +292,7 @@ function alphabetCourseGetActivePracticeData(lessonId) { return alphabetCoursePr
 
 function alphabetCourseSaveActivePracticeData(lessonId, practice) {
   if (alphabetCoursePracticeMode === 'replay') { alphabetCourseReplayPractice[lessonId] = practice; return; }
-  Progress.setAlphabetCourseLessonStatus(lessonId, alphabetCoursePracticeMode === 'expanded' ? 'completed' : 'in_progress', { practice });
+  alphabetCourseSetStatus(lessonId, alphabetCoursePracticeMode === 'expanded' ? 'completed' : 'in_progress', { practice });
 }
 
 function alphabetCourseStartReplay(lessonId = alphabetCourseActiveLessonId) {
@@ -297,7 +309,7 @@ function alphabetCourseStartExpandedPractice(lessonId) {
   if (current < 0) return alphabetCourseNavigate(`#/alphabet/lesson/${lessonId}/result`);
   alphabetCourseActiveLessonId = lessonId;
   alphabetCoursePracticeMode = 'expanded';
-  Progress.setAlphabetCourseLessonStatus(lessonId, 'completed', { practice: { ...previous, current, answers } });
+  alphabetCourseSetStatus(lessonId, 'completed', { practice: { ...previous, current, answers } });
   alphabetCourseNavigate(`#/alphabet/lesson/${lessonId}/expanded`);
 }
 
@@ -314,35 +326,7 @@ function alphabetCourseCheckTask(task, form) {
 }
 
 function alphabetCoursePlayRecordedTaskAudio(value) {
-  const text = String(value || '').trim();
-  if (!text) return;
-
-  const first = Array.from(text)[0];
-  const consonants = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
-  const code = first.codePointAt(0);
-
-  const consonant = consonants.includes(first)
-    ? first
-    : code >= 0xAC00 && code <= 0xD7A3
-      ? consonants[Math.floor((code - 0xAC00) / 588)]
-      : null;
-
-  if (consonant) speakAlphabetTarget(consonant);
-}
-
-function alphabetCoursePlayRecordedTaskAudio(value) {
-  const text = String(value || '').trim();
-  if (!text) return;
-
-  const first = Array.from(text)[0];
-  const initials = Array.from('ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ');
-  const code = first.codePointAt(0);
-  const index = code >= 0xAC00 && code <= 0xD7A3 ? Math.floor((code - 0xAC00) / 588) : -1;
-  const consonant = index >= 0 ? initials[index] : first;
-
-  if ('ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅎ'.includes(consonant)) {
-    speakAlphabetTarget(consonant);
-  }
+  alphabetCoursePlayAudio(value);
 }
 
 // ============ TASK RENDERER ============

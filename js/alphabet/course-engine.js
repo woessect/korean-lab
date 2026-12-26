@@ -30,17 +30,205 @@ function alphabetCoursePlayRecordedTaskAudio(value) { alphabetCoursePlayAudio(va
 function alphabetCourseRenderNotFound() { document.getElementById('app').innerHTML = `<div class="alphabet-course-page"><div class="alphabet-course-empty"><h2>Урок не найден</h2><a href="#/alphabet">Вернуться к программе</a></div></div>`; }
 function alphabetCourseRenderPlaceholder(lesson) { const number = String(lesson.id).padStart(2, '0'); document.getElementById('app').innerHTML = `<div class="alphabet-course-page"><a class="alphabet-course-back" href="#/alphabet">← Вернуться к программе</a><section class="alphabet-course-lesson-placeholder"><span class="alphabet-course-eyebrow">УРОК ${number}</span><h1>${escapeHtml(lesson.title)}</h1><p>Материалы этого урока пока готовятся.</p></section></div>`; }
 
+// ============ COURSE OVERVIEW HELPERS ============
+const ALPHABET_COURSE_STAGE_ART = {
+  1: { mark: '한글', caption: 'ПЕРВЫЕ БУКВЫ' },
+  2: { mark: '모음', caption: 'РАСШИРЯЕМ АЛФАВИТ' },
+  3: { mark: '받침', caption: 'КОНЕЧНЫЕ СОГЛАСНЫЕ' },
+  4: { mark: '발음', caption: 'ПРАВИЛА ПРОИЗНОШЕНИЯ' },
+  5: { mark: '읽기', caption: 'ЧИТАЕМ ПО-КОРЕЙСКИ' }
+};
+
+function alphabetCourseGetStageProgress(stage) {
+  const total = stage.lessons.length;
+  const completed = stage.lessons.filter(lesson => alphabetCourseGetStatus(lesson.id) === 'completed').length;
+  return { completed, total, percentage: total ? Math.round(completed / total * 100) : 0 };
+}
+
+function alphabetCourseGetStageFocusLesson(stage) {
+  return stage.lessons.find(lesson => alphabetCourseGetStatus(lesson.id) === 'in_progress')
+    || stage.lessons.find(lesson => alphabetCourseGetStatus(lesson.id) !== 'completed')
+    || stage.lessons[stage.lessons.length - 1]
+    || null;
+}
+
 // ============ LESSON CARDS ============
-function alphabetCourseRenderLesson(lesson) { const status = alphabetCourseGetStatus(lesson.id), number = String(lesson.id).padStart(2, '0'); return `<a class="alphabet-course-lesson" href="#/alphabet/lesson/${lesson.id}/preview" data-status="${status}"><span class="alphabet-course-lesson-number">${number}</span><span class="alphabet-course-lesson-info"><span class="alphabet-course-lesson-label">УРОК ${number}</span><span class="alphabet-course-lesson-title">${escapeHtml(lesson.title)}</span></span><span class="alphabet-course-lesson-status"><span class="alphabet-course-status-dot"></span><span>${alphabetCourseGetStatusLabel(status)}</span></span><span class="alphabet-course-lesson-arrow">›</span></a>`; }
-function alphabetCourseRenderStage(stage) { const completed = stage.lessons.filter(lesson => alphabetCourseGetStatus(lesson.id) === 'completed').length, total = stage.lessons.length, percentage = total ? Math.round(completed / total * 100) : 0; return `<section class="alphabet-course-stage" data-stage="${stage.id}"><div class="alphabet-course-stage-header"><div class="alphabet-course-stage-number">${String(stage.id).padStart(2, '0')}</div><div class="alphabet-course-stage-heading"><span class="alphabet-course-stage-label">ЭТАП ${stage.id} · ${total} УРОКОВ</span><h2>${escapeHtml(stage.title)}</h2><p>${escapeHtml(stage.description)}</p></div><div class="alphabet-course-stage-progress"><span>${completed} / ${total}</span><div class="alphabet-course-progress-track"><div class="alphabet-course-progress-fill" style="width:${percentage}%"></div></div><small>${percentage}%</small></div></div><div class="alphabet-course-lesson-list">${stage.lessons.map(alphabetCourseRenderLesson).join('')}</div></section>`; }
+function alphabetCourseRenderLesson(lesson) {
+  const status = alphabetCourseGetStatus(lesson.id), number = String(lesson.id).padStart(2, '0');
+  const marker = status === 'completed' ? '✓' : status === 'in_progress' ? '▶' : '▤';
+  return `<a class="alphabet-course-lesson" href="#/alphabet/lesson/${lesson.id}/preview" data-status="${status}">
+    <span class="alphabet-course-lesson-number">${number}</span>
+    <span class="alphabet-course-lesson-icon" data-status="${status}">${marker}</span>
+    <span class="alphabet-course-lesson-info">
+      <span class="alphabet-course-lesson-label">УРОК ${number}</span>
+      <span class="alphabet-course-lesson-title">${escapeHtml(lesson.title)}</span>
+    </span>
+    <span class="alphabet-course-lesson-status">${status === 'completed' ? 'Пройден' : status === 'in_progress' ? 'В процессе' : 'Не начат'}</span>
+    <span class="alphabet-course-lesson-arrow">›</span>
+  </a>`;
+}
+
+// ============ STAGE CARDS ============
+function alphabetCourseRenderStage(stage, selectedStageId) {
+  const progress = alphabetCourseGetStageProgress(stage), art = ALPHABET_COURSE_STAGE_ART[stage.id] || { mark: '한글', caption: 'КОРЕЙСКИЙ АЛФАВИТ' };
+  const selected = Number(stage.id) === Number(selectedStageId);
+  return `<button type="button" class="alphabet-course-stage-card ${selected ? 'is-active' : ''} ${progress.percentage === 100 ? 'is-completed' : ''}" data-stage="${stage.id}" aria-pressed="${selected}">
+      <span class="alphabet-stage-card-art" data-stage="${stage.id}">
+      <span class="alphabet-stage-card-tag">ЭТАП ${stage.id}</span>
+      <span class="alphabet-stage-card-mark">${art.mark}</span>
+      <span class="alphabet-stage-card-caption">${art.caption}</span>
+      <span class="alphabet-stage-card-spark">✦</span>
+    </span>
+    <span class="alphabet-stage-card-body">
+      <span class="alphabet-stage-card-title">${escapeHtml(stage.title)}</span>
+      <span class="alphabet-stage-card-progress">
+        <span class="alphabet-stage-progress-ring" style="--stage-progress:${progress.percentage}%"><b>${progress.percentage}%</b></span>
+        <span class="alphabet-stage-card-count">${progress.completed} из ${progress.total}<small>уроков</small></span>
+        <span class="alphabet-stage-card-arrow">→</span>
+      </span>
+    </span>
+  </button>`;
+}
+
+// ============ CURRENT LESSON CARD ============
+function alphabetCourseRenderCurrentLesson(stage, lesson) {
+  if (!lesson) return '';
+  const status = alphabetCourseGetStatus(lesson.id), number = String(lesson.id).padStart(2, '0');
+  const art = ALPHABET_COURSE_STAGE_ART[stage.id] || ALPHABET_COURSE_STAGE_ART[1];
+  const buttonLabel = status === 'in_progress' ? 'Продолжить урок' : status === 'completed' ? 'Повторить урок' : 'Начать урок';
+  return `<aside class="alphabet-current-lesson">
+    <span class="alphabet-current-lesson-eyebrow">✦ ТЕКУЩИЙ УРОК</span>
+    <div class="alphabet-current-lesson-art" data-stage="${stage.id}">
+      <span>${art.mark}</span>
+      <small>УРОК ${number}</small>
+    </div>
+    <div class="alphabet-current-lesson-info">
+      <span class="alphabet-current-lesson-stage">ЭТАП ${stage.id} · УРОК ${number}</span>
+      <h3>${escapeHtml(lesson.title)}</h3>
+      <p>${status === 'in_progress' ? 'Можно продолжить с того места, где остановилось обучение.' : status === 'completed' ? 'Урок уже пройден. Материал можно повторить.' : 'Следующий урок на пути к свободному чтению.'}</p>
+      <a class="alphabet-current-lesson-button" href="#/alphabet/lesson/${lesson.id}/preview">${buttonLabel} <span>→</span></a>
+    </div>
+  </aside>`;
+}
+
+// ============ STAGE PRACTICE CARD ============
+function alphabetCourseRenderStagePractice(stage) {
+  const progress = alphabetCourseGetStageProgress(stage), completed = progress.percentage === 100;
+  return `<section class="alphabet-stage-practice ${completed ? 'is-ready' : ''}">
+    <div class="alphabet-stage-practice-icon">✦</div>
+    <div class="alphabet-stage-practice-copy">
+      <span class="alphabet-stage-practice-label">${completed ? 'ЭТАП ЗАВЕРШЁН' : 'ЗАКРЕПЛЕНИЕ МАТЕРИАЛА'}</span>
+      <h2>Большая практика этапа ${stage.id}</h2>
+      <p>После завершения этапа здесь откроется большая практика по всему изученному материалу — включая предыдущие этапы.</p>
+    </div>
+    <div class="alphabet-stage-practice-action">
+      <span>${completed ? 'Практика готовится' : `${progress.completed} из ${progress.total} уроков пройдено`}</span>
+      <button type="button" disabled>${completed ? 'Скоро будет доступна' : 'Откроется после этапа'}</button>
+    </div>
+  </section>`;
+}
 
 // ============ COURSE OVERVIEW ============
-function alphabetCourseRenderOverview() {
+function alphabetCourseRenderOverview(selectedStageId = null) {
   const app = document.getElementById('app'), progress = alphabetCourseGetProgress(), nextLesson = alphabetCourseGetNextLesson(), totalXP = Progress.getXP();
+    if (!app.dataset.stageClickHandler) {
+    app.addEventListener('click', event => {
+      const card = event.target.closest('.alphabet-course-stage-card');
+      if (!card) return;
+      event.preventDefault();
+      const stageId = Number(card.dataset.stage);
+      if (Number.isFinite(stageId)) alphabetCourseRenderOverview(stageId);
+    });
+    app.dataset.stageClickHandler = 'true';
+  }
   let currentLevel = 1, xpIntoLevel = totalXP, xpForNextLevel = 110;
   while (xpIntoLevel >= xpForNextLevel && currentLevel < 100) { xpIntoLevel -= xpForNextLevel; currentLevel++; xpForNextLevel = 100 + currentLevel * 10; }
   const xpPercent = currentLevel >= 100 ? 100 : Math.round(xpIntoLevel / xpForNextLevel * 100);
-  app.innerHTML = `<div class="home-topbar-row"><section class="home-topbar"><div class="home-profile"><div class="home-profile-avatar"><span class="home-avatar-person">👤</span></div><div class="home-profile-name"><span>Гость</span><span class="home-profile-arrow">⌄</span></div><div class="home-level-capsule"><div class="home-level-badge"><img src="images/icon-rank-star.png" class="home-rank-star" alt=""><span>Уровень ${currentLevel}</span><span class="home-rank-name">Стажёр</span></div><div class="home-xp-bar"><div class="home-xp-fill" style="width:${xpPercent}%"></div></div><div class="home-xp-value">${xpIntoLevel} / ${xpForNextLevel} XP</div></div></div></section><div class="home-top-actions"><button type="button" class="home-notifications" aria-label="Уведомления"><img src="images/icon-notification.png" class="home-notification-icon" alt=""><img src="images/icon-notification-new.png" class="home-notification-icon home-notification-icon-new" alt=""></button></div></div><div class="alphabet-course-page"><header class="alphabet-course-hero"><div class="alphabet-course-hero-copy"><span class="alphabet-course-eyebrow">КУРС КОРЕЙСКОГО АЛФАВИТА</span><h1>한글 — Хангыль и правила чтения</h1><p>От первых букв до уверенного чтения корейских слов. Последовательно изучай теорию, выполняй задания и открывай новые темы.</p><a class="alphabet-course-continue" href="#/alphabet/lesson/${nextLesson.id}/preview">${progress.completed ? 'Продолжить обучение' : 'Начать обучение'}<span>→</span></a></div><div class="alphabet-course-overall"><span class="alphabet-course-overall-label">ОБЩИЙ ПРОГРЕСС</span><div class="alphabet-course-overall-count"><strong>${progress.completed}</strong><span>/ ${progress.total} уроков</span></div><div class="alphabet-course-progress-track"><div class="alphabet-course-progress-fill" style="width:${progress.percentage}%"></div></div><span class="alphabet-course-overall-percent">${progress.percentage}% завершено</span></div></header><div class="alphabet-course-section-heading"><div><span class="alphabet-course-eyebrow">ТВОЙ УЧЕБНЫЙ ПУТЬ</span><h2>Программа обучения</h2></div><span class="alphabet-course-total">${ALPHABET_COURSE_STAGES.length} этапа · ${progress.total} уроков</span></div><div class="alphabet-course-stages">${ALPHABET_COURSE_STAGES.map(alphabetCourseRenderStage).join('')}</div></div>`;
+  const defaultStage = ALPHABET_COURSE_STAGES.find(stage => stage.lessons.some(lesson => lesson.id === nextLesson?.id)) || ALPHABET_COURSE_STAGES[0];
+  const activeStage = ALPHABET_COURSE_STAGES.find(stage => Number(stage.id) === Number(selectedStageId)) || defaultStage;
+  const activeStageProgress = alphabetCourseGetStageProgress(activeStage);
+  const focusLesson = alphabetCourseGetStageFocusLesson(activeStage);
+  const firstLessonId = nextLesson?.id || focusLesson?.id || 1;
+
+  app.innerHTML = `
+    <div class="home-topbar-row">
+      <section class="home-topbar">
+        <div class="home-profile">
+          <div class="home-profile-avatar"><span class="home-avatar-person">👤</span></div>
+          <div class="home-profile-name"><span>Гость</span><span class="home-profile-arrow">⌄</span></div>
+          <div class="home-level-capsule">
+            <div class="home-level-badge"><img src="images/icon-rank-star.png" class="home-rank-star" alt=""><span>Уровень ${currentLevel}</span><span class="home-rank-name">Стажёр</span></div>
+            <div class="home-xp-bar"><div class="home-xp-fill" style="width:${xpPercent}%"></div></div>
+            <div class="home-xp-value">${xpIntoLevel} / ${xpForNextLevel} XP</div>
+          </div>
+        </div>
+      </section>
+      <div class="home-top-actions">
+        <button type="button" class="home-notifications" aria-label="Уведомления">
+          <img src="images/icon-notification.png" class="home-notification-icon" alt="">
+          <img src="images/icon-notification-new.png" class="home-notification-icon home-notification-icon-new" alt="">
+        </button>
+      </div>
+    </div>
+
+    <div class="alphabet-course-page">
+      <header class="alphabet-course-hero">
+        <div class="alphabet-course-hero-copy">
+          <span class="alphabet-course-eyebrow">КУРС КОРЕЙСКОГО</span>
+          <h1>Алфавит <span class="alphabet-course-hero-heart">♡</span></h1>
+          <p>Основы хангыля — от первых букв до свободного чтения!</p>
+          <a class="alphabet-course-continue" href="#/alphabet/lesson/${firstLessonId}/preview">▶ Продолжить обучение <span>→</span></a>
+          <div class="alphabet-course-hero-progress">
+            <strong>${progress.completed} / ${progress.total}</strong>
+            <span>УРОКОВ ПРОЙДЕНО</span>
+            <div class="alphabet-course-progress-track"><div class="alphabet-course-progress-fill" style="width:${progress.percentage}%"></div></div>
+            <b>${progress.percentage}%</b>
+          </div>
+        </div>
+        <div class="alphabet-course-hero-art" aria-hidden="true">
+          <span class="alphabet-hero-art-kicker">KOREAN LANGUAGE · 한글</span>
+          <span class="alphabet-hero-art-mark">한글</span>
+          <span class="alphabet-hero-art-subtitle">Начни свой путь</span>
+          <div class="alphabet-hero-art-skyline"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <span class="alphabet-hero-art-star star-one">✦</span>
+          <span class="alphabet-hero-art-star star-two">✧</span>
+          <span class="alphabet-hero-art-star star-three">✦</span>
+        </div>
+      </header>
+
+      <section class="alphabet-course-overview-section">
+        <div class="alphabet-course-section-heading">
+          <div>
+            <span class="alphabet-course-eyebrow">ТВОЙ УЧЕБНЫЙ ПУТЬ</span>
+            <h2>Этапы обучения</h2>
+          </div>
+          <span class="alphabet-course-total">${ALPHABET_COURSE_STAGES.length} этапов · ${progress.total} уроков</span>
+        </div>
+
+        <div class="alphabet-course-stage-grid">
+          ${ALPHABET_COURSE_STAGES.map(stage => alphabetCourseRenderStage(stage, activeStage.id)).join('')}
+        </div>
+
+        <div class="alphabet-course-stage-content">
+          <section class="alphabet-stage-lessons-panel">
+            <div class="alphabet-stage-lessons-heading">
+              <div>
+                <span>ЭТАП ${activeStage.id}</span>
+                <h2>Уроки этапа ${activeStage.id}</h2>
+                <p>${escapeHtml(activeStage.description || '')}</p>
+              </div>
+              <div class="alphabet-stage-lessons-progress">${activeStageProgress.completed} / ${activeStageProgress.total}<small>уроков</small></div>
+            </div>
+            <div class="alphabet-course-lesson-list" style="--lesson-rows:${Math.ceil(activeStage.lessons.length / 2)}">
+              ${activeStage.lessons.map(alphabetCourseRenderLesson).join('')}
+            </div>
+          </section>
+          ${alphabetCourseRenderCurrentLesson(activeStage, focusLesson)}
+        </div>
+
+        ${alphabetCourseRenderStagePractice(activeStage)}
+      </section>
+    </div>`;
 }
 
 // ============ LESSON PREVIEW ============

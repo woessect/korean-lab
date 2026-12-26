@@ -246,7 +246,7 @@ function alphabetCourseRenderTheoryAudioBoard(title, items, hint = '', columnsOv
 
 // ============ THEORY PAGE ============
 let alphabetCourseTheorySlide = 0;
-function alphabetCourseGetTheory(lessonId) { return ({ 1: ALPHABET_LESSON_1_THEORY, 2: ALPHABET_LESSON_2_THEORY, 3: ALPHABET_LESSON_3_THEORY, 4: ALPHABET_LESSON_4_THEORY, 5: ALPHABET_LESSON_5_THEORY })[Number(lessonId)] || null; }
+function alphabetCourseGetTheory(lessonId) { return ({ 1: ALPHABET_LESSON_1_THEORY, 2: ALPHABET_LESSON_2_THEORY, 3: ALPHABET_LESSON_3_THEORY, 4: ALPHABET_LESSON_4_THEORY, 5: ALPHABET_LESSON_5_THEORY, 6: ALPHABET_LESSON_6_THEORY })[Number(lessonId)] || null; }
 function alphabetCourseTheoryChangeSlide(lessonId, direction) { const theory = alphabetCourseGetTheory(lessonId); if (!theory) return; alphabetCourseTheorySlide = Math.max(0, Math.min(theory.length - 1, alphabetCourseTheorySlide + direction)); alphabetCourseRenderTheory(lessonId, alphabetCourseTheorySlide); }
 function alphabetCourseRenderTheory(lessonId, slideIndex = 0) {
   const app = document.getElementById('app'), lesson = alphabetCourseGetLesson(lessonId), theory = alphabetCourseGetTheory(lessonId);
@@ -260,9 +260,9 @@ function alphabetCourseRenderTheory(lessonId, slideIndex = 0) {
 }
 
 // ============ PRACTICE DATA HELPERS ============
-function alphabetCourseGetTasks(lessonId) { return ({ 1: ALPHABET_LESSON_1_TASKS, 2: ALPHABET_LESSON_2_TASKS, 3: ALPHABET_LESSON_3_TASKS, 4: ALPHABET_LESSON_4_TASKS, 5: ALPHABET_LESSON_5_TASKS })[Number(lessonId)] || null; }
+function alphabetCourseGetTasks(lessonId) { return ({ 1: ALPHABET_LESSON_1_TASKS, 2: ALPHABET_LESSON_2_TASKS, 3: ALPHABET_LESSON_3_TASKS, 4: ALPHABET_LESSON_4_TASKS, 5: ALPHABET_LESSON_5_TASKS, 6: ALPHABET_LESSON_6_TASKS })[Number(lessonId)] || null; }
 
-const ALPHABET_LESSON_PRACTICE_VERSIONS = { 1: 2, 2: 2, 3: 2, 4: 2, 5: 2 };
+const ALPHABET_LESSON_PRACTICE_VERSIONS = { 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 3 };
 
 function alphabetCourseGetPracticeData(lessonId) { const state = alphabetCourseGetLessonState(lessonId), version = ALPHABET_LESSON_PRACTICE_VERSIONS[lessonId] || 1; if (state.practiceVersion !== version) return { current: 0, answers: {} }; return state.practice || { current: 0, answers: {} }; }
 
@@ -429,23 +429,43 @@ function alphabetCourseResetBuildLetter(button) {
   alphabetCourseUpdateSyllableBuilder(form);
 }
 
-// ============ MATCHING: СОЕДИНЯЕМ ПАРЫ ============
+// ============ MATCHING: НОРМАЛИЗАЦИЯ ОТВЕТОВ ============
+function alphabetCourseNormalizeMatches(matches, pairCount) {
+  const result = [], usedLeft = new Set();
 
+  (Array.isArray(matches) ? matches : []).forEach(item => {
+    const legacy = typeof item === 'number' || typeof item === 'string';
+    const left = legacy ? Number(item) : Number(item?.left);
+    const right = legacy ? left : Number(item?.right);
+
+    if (!Number.isInteger(left) || !Number.isInteger(right) || left < 0 || right < 0 || left >= pairCount || right >= pairCount || usedLeft.has(left)) return;
+
+    usedLeft.add(left);
+    result.push({ left, right });
+  });
+
+  return result.sort((a, b) => a.left - b.left);
+}
+
+// ============ MATCHING: СОЕДИНЯЕМ ПАРЫ ============
 function alphabetCourseRenderMatching(task, savedAnswers = {}, disabled = '') {
   const pairs = Array.isArray(task.pairs) ? task.pairs : [];
-  const matched = [...new Set((Array.isArray(savedAnswers.matches) ? savedAnswers.matches : []).filter(index => Number.isInteger(index) && index >= 0 && index < pairs.length))];
+  const matchedPairs = alphabetCourseNormalizeMatches(savedAnswers.matches, pairs.length);
+  const matchedLeft = new Set(matchedPairs.map(match => match.left));
+  const matchedRight = new Set(matchedPairs.map(match => match.right));
   const customOrder = task.rightOrder;
   const validOrder = Array.isArray(customOrder) && customOrder.length === pairs.length && new Set(customOrder).size === pairs.length && customOrder.every(index => Number.isInteger(index) && index >= 0 && index < pairs.length);
   const rightOrder = validOrder ? customOrder : pairs.map((_, index) => pairs.length - index - 1);
-  const percentage = pairs.length ? Math.round(matched.length / pairs.length * 100) : 0;
+  const percentage = pairs.length ? Math.round(matchedLeft.size / pairs.length * 100) : 0;
 
   const renderItem = (side, index, value) => {
-    const done = matched.includes(index);
+    const done = side === 'left' ? matchedLeft.has(index) : matchedRight.has(index);
     const text = String(value ?? '');
     const isKorean = /^[ㄱ-ㅎㅏ-ㅣ가-힣]$/u.test(text.trim());
+    const matchData = side === 'left' ? `data-match-answer="${escapeHtml(String(pairs[index].right ?? ''))}"` : `data-match-value="${escapeHtml(text)}"`;
 
     return `
-      <button type="button" class="alphabet-match-item ${done ? 'is-matched' : ''} ${isKorean ? 'is-korean' : ''}" data-side="${side}" data-pair-index="${index}" aria-label="${escapeHtml(`${side === 'left' ? 'Левый элемент' : 'Правый элемент'}: ${text}`)}" aria-pressed="${done}" onclick="alphabetCourseSelectMatchItem(this)" ${disabled || done ? 'disabled' : ''}>
+      <button type="button" class="alphabet-match-item ${done ? 'is-matched' : ''} ${isKorean ? 'is-korean' : ''}" data-side="${side}" data-pair-index="${index}" ${matchData} aria-label="${escapeHtml(`${side === 'left' ? 'Левый элемент' : 'Правый элемент'}: ${text}`)}" aria-pressed="${side === 'left' && done}" onclick="alphabetCourseSelectMatchItem(this)" ${disabled || (side === 'left' && done) ? 'disabled' : ''}>
         <span class="alphabet-match-item-dot" aria-hidden="true"></span>
         <span class="alphabet-match-item-text">${escapeHtml(text)}</span>
         <span class="alphabet-match-item-state" aria-hidden="true">${done ? '✓' : ''}</span>
@@ -453,11 +473,11 @@ function alphabetCourseRenderMatching(task, savedAnswers = {}, disabled = '') {
   };
 
   return `
-    <div class="alphabet-match-exercise ${matched.length === pairs.length ? 'is-complete' : ''}">
+    <div class="alphabet-match-exercise ${matchedLeft.size === pairs.length ? 'is-complete' : ''}">
       <div class="alphabet-match-progress">
         <div class="alphabet-match-progress-heading">
           <div class="alphabet-match-progress-copy">
-            <strong><span class="alphabet-match-progress-count">${matched.length}</span><span class="alphabet-match-progress-total"> / ${pairs.length}</span></strong>
+            <strong><span class="alphabet-match-progress-count">${matchedLeft.size}</span><span class="alphabet-match-progress-total"> / ${pairs.length}</span></strong>
             <span class="alphabet-match-progress-label">ПАР НАЙДЕНО</span>
           </div>
           <span class="alphabet-match-progress-percent">${percentage}%</span>
@@ -494,15 +514,14 @@ function alphabetCourseRenderMatching(task, savedAnswers = {}, disabled = '') {
         </div>
       </div>
 
-      <div class="alphabet-match-hint" data-state="${matched.length === pairs.length ? 'complete' : 'ready'}" role="status" aria-live="polite">
+      <div class="alphabet-match-hint" data-state="${matchedLeft.size === pairs.length ? 'complete' : 'ready'}" role="status" aria-live="polite">
         <span class="alphabet-match-hint-icon">↔</span>
-        <span class="alphabet-match-hint-text">${matched.length === pairs.length ? 'Все пары найдены! Теперь можно проверить ответ.' : 'Выбери элемент в одной колонке, а затем найди его пару в другой.'}</span>
+        <span class="alphabet-match-hint-text">${matchedLeft.size === pairs.length ? 'Все пары найдены! Теперь можно проверить ответ.' : 'Выбери элемент в одной колонке, а затем найди его пару в другой.'}</span>
       </div>
 
-      <input type="hidden" name="matches" value="${escapeHtml(JSON.stringify(matched))}" ${disabled}>
+      <input type="hidden" name="matches" value="${escapeHtml(JSON.stringify(matchedPairs))}" ${disabled}>
     </div>`;
 }
-
 
 function alphabetCourseSelectMatchItem(button) {
   const form = button.closest('form');
@@ -515,12 +534,16 @@ function alphabetCourseSelectMatchItem(button) {
 
   if (!Number.isInteger(index) || !['left', 'right'].includes(side)) return;
 
-  let matched = [];
+  let rawMatches = [];
   try {
-    matched = JSON.parse(input.value || '[]');
+    rawMatches = JSON.parse(input.value || '[]');
   } catch (error) {}
 
-  if (matched.includes(index)) return;
+  const pairCount = form.querySelectorAll('[data-side="left"][data-pair-index]').length;
+  let matched = alphabetCourseNormalizeMatches(rawMatches, pairCount);
+  const matchedLeft = matched.map(match => match.left);
+
+  if (side === 'left' && matchedLeft.includes(index)) return;
 
   const key = side === 'left' ? 'matchLeft' : 'matchRight';
 
@@ -528,7 +551,7 @@ function alphabetCourseSelectMatchItem(button) {
     button.classList.remove('is-selected');
     button.setAttribute('aria-pressed', 'false');
     delete form.dataset[key];
-    alphabetCourseUpdateMatchingProgress(form, matched);
+    alphabetCourseUpdateMatchingProgress(form, matchedLeft);
     return;
   }
 
@@ -544,7 +567,7 @@ function alphabetCourseSelectMatchItem(button) {
   const leftIndex = form.dataset.matchLeft;
   const rightIndex = form.dataset.matchRight;
 
-  alphabetCourseUpdateMatchingProgress(form, matched);
+  alphabetCourseUpdateMatchingProgress(form, matchedLeft);
 
   if (leftIndex === undefined || rightIndex === undefined) return;
 
@@ -553,21 +576,24 @@ function alphabetCourseSelectMatchItem(button) {
 
   if (!leftButton || !rightButton) return;
 
-  if (leftIndex === rightIndex) {
-    matched = [...new Set([...matched, Number(leftIndex)])].sort((a, b) => a - b);
+  if (leftButton.dataset.matchAnswer === rightButton.dataset.matchValue) {
+    matched = alphabetCourseNormalizeMatches([...matched, { left: Number(leftIndex), right: Number(rightIndex) }], pairCount);
     input.value = JSON.stringify(matched);
 
-    [leftButton, rightButton].forEach(item => {
-      item.classList.remove('is-selected', 'is-mismatch');
-      item.classList.add('is-matched');
-      item.setAttribute('aria-pressed', 'true');
-      item.disabled = true;
-    });
+    leftButton.classList.remove('is-selected', 'is-mismatch');
+    leftButton.classList.add('is-matched');
+    leftButton.setAttribute('aria-pressed', 'true');
+    leftButton.disabled = true;
+
+    rightButton.classList.remove('is-selected', 'is-mismatch');
+    rightButton.classList.add('is-matched');
+    rightButton.setAttribute('aria-pressed', 'false');
 
     delete form.dataset.matchLeft;
     delete form.dataset.matchRight;
 
-    alphabetCourseUpdateMatchingProgress(form, matched);
+    const updatedLeft = matched.map(match => match.left);
+    alphabetCourseUpdateMatchingProgress(form, updatedLeft);
     alphabetCourseUpdateMatchingConnections(form, true);
   } else {
     form.dataset.matchBusy = 'true';
@@ -593,7 +619,7 @@ function alphabetCourseSelectMatchItem(button) {
       delete form.dataset.matchRight;
       delete form.dataset.matchBusy;
 
-      alphabetCourseUpdateMatchingProgress(form, matched);
+      alphabetCourseUpdateMatchingProgress(form, matched.map(match => match.left));
     }, 550);
   }
 }
@@ -646,10 +672,14 @@ function alphabetCourseUpdateMatchingConnections(form, animateNew = false) {
 
   if (!board || !svg || !input) return;
 
-  let matched = [];
+  let rawMatches = [];
   try {
-    matched = JSON.parse(input.value || '[]');
+    rawMatches = JSON.parse(input.value || '[]');
   } catch (error) {}
+
+  const pairCount = form.querySelectorAll('[data-side="left"][data-pair-index]').length;
+  const matches = alphabetCourseNormalizeMatches(rawMatches, pairCount);
+  const matchedLeft = new Set(matches.map(match => match.left));
 
   const boardRect = board.getBoundingClientRect();
   if (!boardRect.width || !boardRect.height) return;
@@ -657,14 +687,13 @@ function alphabetCourseUpdateMatchingConnections(form, animateNew = false) {
   const namespace = 'http://www.w3.org/2000/svg';
   svg.setAttribute('viewBox', `0 0 ${boardRect.width} ${boardRect.height}`);
 
-  // Удаляем только линии пар, которых больше нет среди найденных.
   svg.querySelectorAll('g[data-match-connection]').forEach(group => {
-    if (!matched.includes(Number(group.dataset.matchConnection))) group.remove();
+    if (!matchedLeft.has(Number(group.dataset.matchConnection))) group.remove();
   });
 
-  matched.forEach(index => {
-    const left = board.querySelector(`[data-side="left"][data-pair-index="${index}"]`);
-    const right = board.querySelector(`[data-side="right"][data-pair-index="${index}"]`);
+  matches.forEach(({ left: leftIndex, right: rightIndex }) => {
+    const left = board.querySelector(`[data-side="left"][data-pair-index="${leftIndex}"]`);
+    const right = board.querySelector(`[data-side="right"][data-pair-index="${rightIndex}"]`);
 
     if (!left || !right) return;
 
@@ -678,13 +707,11 @@ function alphabetCourseUpdateMatchingConnections(form, animateNew = false) {
     const middle = (x1 + x2) / 2;
     const pathData = `M ${x1} ${y1} C ${middle} ${y1}, ${middle} ${y2}, ${x2} ${y2}`;
 
-    // Ищем уже существующее соединение.
-    let group = svg.querySelector(`g[data-match-connection="${index}"]`);
+    let group = svg.querySelector(`g[data-match-connection="${leftIndex}"]`);
 
     if (!group) {
-      // Создаём новую группу только для новой найденной пары.
       group = document.createElementNS(namespace, 'g');
-      group.dataset.matchConnection = index;
+      group.dataset.matchConnection = leftIndex;
 
       const path = document.createElementNS(namespace, 'path');
       path.setAttribute('class', `alphabet-match-connection${animateNew ? '' : ' is-static'}`);
@@ -702,7 +729,6 @@ function alphabetCourseUpdateMatchingConnections(form, animateNew = false) {
       svg.appendChild(group);
     }
 
-    // Обновляем координаты, не пересоздавая саму линию.
     const path = group.querySelector('path');
     const points = group.querySelectorAll('circle');
 
@@ -1336,12 +1362,16 @@ function alphabetCourseCheckTask(task, form) {
   }
 
   if (task.type === 'matching') {
-    let matches = [];
-    try { matches = JSON.parse(formData.get('matches') || '[]'); } catch (error) {}
-    answers.matches = matches;
-    total = task.pairs.length;
-    correct = new Set(matches).size;
-  }
+  let rawMatches = [];
+  try { rawMatches = JSON.parse(formData.get('matches') || '[]'); } catch (error) {}
+
+  const matches = alphabetCourseNormalizeMatches(rawMatches, task.pairs.length);
+  answers.matches = matches;
+  total = task.pairs.length;
+
+  const validMatches = matches.filter(({ left, right }) => task.pairs[left].right === task.pairs[right].right);
+  correct = new Set(validMatches.map(match => match.left)).size;
+}
 
   if (task.type === 'sequence-build') {
     let sequence = [];

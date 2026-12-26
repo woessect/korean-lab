@@ -242,137 +242,881 @@ function alphabetCourseResetBuildLetter(button) {
 }
 
 // ============ MATCHING: СОЕДИНЯЕМ ПАРЫ ============
+
 function alphabetCourseRenderMatching(task, savedAnswers = {}, disabled = '') {
-  const matched = new Set(savedAnswers.matches || []);
-  const rightOrder = task.rightOrder || task.pairs.map((_, index) => index);
+  const pairs = Array.isArray(task.pairs) ? task.pairs : [];
+  const matched = [...new Set((Array.isArray(savedAnswers.matches) ? savedAnswers.matches : []).filter(index => Number.isInteger(index) && index >= 0 && index < pairs.length))];
+  const customOrder = task.rightOrder;
+  const validOrder = Array.isArray(customOrder) && customOrder.length === pairs.length && new Set(customOrder).size === pairs.length && customOrder.every(index => Number.isInteger(index) && index >= 0 && index < pairs.length);
+  const rightOrder = validOrder ? customOrder : pairs.map((_, index) => pairs.length - index - 1);
+  const percentage = pairs.length ? Math.round(matched.length / pairs.length * 100) : 0;
+
   const renderItem = (side, index, value) => {
-    const done = matched.has(index);
-    return `<button type="button" class="alphabet-match-item ${done ? 'is-matched' : ''}" data-side="${side}" data-pair-index="${index}" aria-pressed="false" onclick="alphabetCourseSelectMatchItem(this)" ${disabled || done ? 'disabled' : ''}>${escapeHtml(value)}</button>`;
+    const done = matched.includes(index);
+    const text = String(value ?? '');
+    const isKorean = /^[ㄱ-ㅎㅏ-ㅣ가-힣]$/u.test(text.trim());
+
+    return `
+      <button type="button" class="alphabet-match-item ${done ? 'is-matched' : ''} ${isKorean ? 'is-korean' : ''}" data-side="${side}" data-pair-index="${index}" aria-label="${escapeHtml(`${side === 'left' ? 'Левый элемент' : 'Правый элемент'}: ${text}`)}" aria-pressed="${done}" onclick="alphabetCourseSelectMatchItem(this)" ${disabled || done ? 'disabled' : ''}>
+        <span class="alphabet-match-item-dot" aria-hidden="true"></span>
+        <span class="alphabet-match-item-text">${escapeHtml(text)}</span>
+        <span class="alphabet-match-item-state" aria-hidden="true">${done ? '✓' : ''}</span>
+      </button>`;
   };
-  return `<div class="alphabet-match-board"><div class="alphabet-match-column"><span class="alphabet-match-label">ПЕРВАЯ КОЛОНКА</span>${task.pairs.map((pair, index) => renderItem('left', index, pair.left)).join('')}</div><div class="alphabet-match-column"><span class="alphabet-match-label">ВТОРАЯ КОЛОНКА</span>${rightOrder.map(index => renderItem('right', index, task.pairs[index].right)).join('')}</div><input type="hidden" name="matches" value="${escapeHtml(JSON.stringify([...matched]))}" ${disabled}></div>`;
+
+  return `
+    <div class="alphabet-match-exercise ${matched.length === pairs.length ? 'is-complete' : ''}">
+      <div class="alphabet-match-progress">
+        <div class="alphabet-match-progress-heading">
+          <div class="alphabet-match-progress-copy">
+            <strong><span class="alphabet-match-progress-count">${matched.length}</span><span class="alphabet-match-progress-total"> / ${pairs.length}</span></strong>
+            <span class="alphabet-match-progress-label">ПАР НАЙДЕНО</span>
+          </div>
+          <span class="alphabet-match-progress-percent">${percentage}%</span>
+        </div>
+        <div class="alphabet-match-progress-track">
+          <div class="alphabet-match-progress-fill" style="width:${percentage}%"></div>
+        </div>
+      </div>
+
+      <div class="alphabet-match-board">
+        <svg class="alphabet-match-connections" aria-hidden="true" focusable="false" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="alphabetMatchLineGradient" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#A993FF"/>
+              <stop offset="100%" stop-color="#75CFB2"/>
+            </linearGradient>
+          </defs>
+        </svg>
+
+        <div class="alphabet-match-column" data-side="left">
+          <div class="alphabet-match-column-heading">
+            <span class="alphabet-match-column-label">ПЕРВАЯ КОЛОНКА</span>
+            <span class="alphabet-match-column-index">01</span>
+          </div>
+          ${pairs.map((pair, index) => renderItem('left', index, pair.left)).join('')}
+        </div>
+
+        <div class="alphabet-match-column" data-side="right">
+          <div class="alphabet-match-column-heading">
+            <span class="alphabet-match-column-label">ВТОРАЯ КОЛОНКА</span>
+            <span class="alphabet-match-column-index">02</span>
+          </div>
+          ${rightOrder.map(index => renderItem('right', index, pairs[index].right)).join('')}
+        </div>
+      </div>
+
+      <div class="alphabet-match-hint" data-state="${matched.length === pairs.length ? 'complete' : 'ready'}" role="status" aria-live="polite">
+        <span class="alphabet-match-hint-icon">↔</span>
+        <span class="alphabet-match-hint-text">${matched.length === pairs.length ? 'Все пары найдены! Теперь можно проверить ответ.' : 'Выбери элемент в одной колонке, а затем найди его пару в другой.'}</span>
+      </div>
+
+      <input type="hidden" name="matches" value="${escapeHtml(JSON.stringify(matched))}" ${disabled}>
+    </div>`;
 }
 
+
 function alphabetCourseSelectMatchItem(button) {
-  const form = button.closest('form'), input = form?.querySelector('[name="matches"]');
+  const form = button.closest('form');
+  const input = form?.querySelector('[name="matches"]');
+
   if (!form || !input || button.disabled || form.dataset.matchBusy === 'true') return;
+
+  const index = Number(button.dataset.pairIndex);
+  const side = button.dataset.side;
+
+  if (!Number.isInteger(index) || !['left', 'right'].includes(side)) return;
+
   let matched = [];
-  try { matched = JSON.parse(input.value || '[]'); } catch (error) {}
-  const index = Number(button.dataset.pairIndex), side = button.dataset.side;
+  try {
+    matched = JSON.parse(input.value || '[]');
+  } catch (error) {}
+
   if (matched.includes(index)) return;
+
   const key = side === 'left' ? 'matchLeft' : 'matchRight';
+
   if (button.classList.contains('is-selected')) {
     button.classList.remove('is-selected');
+    button.setAttribute('aria-pressed', 'false');
     delete form.dataset[key];
+    alphabetCourseUpdateMatchingProgress(form, matched);
     return;
   }
-  form.querySelectorAll(`[data-side="${side}"].is-selected`).forEach(item => item.classList.remove('is-selected'));
+
+  form.querySelectorAll(`[data-side="${side}"].is-selected`).forEach(item => {
+    item.classList.remove('is-selected');
+    item.setAttribute('aria-pressed', 'false');
+  });
+
   button.classList.add('is-selected');
+  button.setAttribute('aria-pressed', 'true');
   form.dataset[key] = String(index);
-  const left = form.dataset.matchLeft, right = form.dataset.matchRight;
-  if (left === undefined || right === undefined) return;
-  const leftButton = form.querySelector(`[data-side="left"][data-pair-index="${left}"]`);
-  const rightButton = form.querySelector(`[data-side="right"][data-pair-index="${right}"]`);
-  if (left === right) {
-    matched.push(index);
+
+  const leftIndex = form.dataset.matchLeft;
+  const rightIndex = form.dataset.matchRight;
+
+  alphabetCourseUpdateMatchingProgress(form, matched);
+
+  if (leftIndex === undefined || rightIndex === undefined) return;
+
+  const leftButton = form.querySelector(`[data-side="left"][data-pair-index="${leftIndex}"]`);
+  const rightButton = form.querySelector(`[data-side="right"][data-pair-index="${rightIndex}"]`);
+
+  if (!leftButton || !rightButton) return;
+
+  if (leftIndex === rightIndex) {
+    matched = [...new Set([...matched, Number(leftIndex)])].sort((a, b) => a - b);
     input.value = JSON.stringify(matched);
-    [leftButton, rightButton].forEach(item => { item?.classList.remove('is-selected'); item?.classList.add('is-matched'); if (item) item.disabled = true; });
+
+    [leftButton, rightButton].forEach(item => {
+      item.classList.remove('is-selected', 'is-mismatch');
+      item.classList.add('is-matched');
+      item.setAttribute('aria-pressed', 'true');
+      item.disabled = true;
+    });
+
     delete form.dataset.matchLeft;
     delete form.dataset.matchRight;
+
+    alphabetCourseUpdateMatchingProgress(form, matched);
+    alphabetCourseUpdateMatchingConnections(form, true);
   } else {
     form.dataset.matchBusy = 'true';
-    [leftButton, rightButton].forEach(item => item?.classList.add('is-mismatch'));
+
+    [leftButton, rightButton].forEach(item => item.classList.add('is-mismatch'));
+
+    const hint = form.querySelector('.alphabet-match-hint');
+    if (hint) {
+      hint.dataset.state = 'error';
+      const text = hint.querySelector('.alphabet-match-hint-text');
+      if (text) text.textContent = 'Эти элементы не подходят друг к другу. Попробуй ещё раз.';
+    }
+
     setTimeout(() => {
-      [leftButton, rightButton].forEach(item => item?.classList.remove('is-selected', 'is-mismatch'));
+      if (!form.isConnected) return;
+
+      [leftButton, rightButton].forEach(item => {
+        item.classList.remove('is-selected', 'is-mismatch');
+        item.setAttribute('aria-pressed', 'false');
+      });
+
       delete form.dataset.matchLeft;
       delete form.dataset.matchRight;
       delete form.dataset.matchBusy;
-    }, 500);
+
+      alphabetCourseUpdateMatchingProgress(form, matched);
+    }, 550);
   }
 }
 
-// ============ MISSING LETTER: ВОССТАНАВЛИВАЕМ БУКВУ ============
-function alphabetCourseRenderMissingLetter(task, savedAnswers = {}, disabled = '') {
-  const answer = savedAnswers.answer || '', base = task.base || '', vowel = task.vowel || '';
-  const result = answer ? (base ? `${base} + ${answer}` : alphabetCourseComposeSyllable(answer, vowel)) : '·';
-  return `<div class="alphabet-missing-builder" data-base="${escapeHtml(base)}" data-vowel="${escapeHtml(vowel)}"><div class="alphabet-missing-pattern">${escapeHtml(task.pattern)}</div><div class="alphabet-missing-result"><span>ТВОЙ РЕЗУЛЬТАТ</span><strong>${escapeHtml(result)}</strong></div><div class="alphabet-missing-tiles">${task.letters.map(letter => `<button type="button" class="alphabet-missing-tile ${answer === letter ? 'is-selected' : ''}" data-letter="${letter}" aria-pressed="${answer === letter}" onclick="alphabetCourseSelectMissingLetter(this)" ${disabled}>${letter}</button>`).join('')}</div><input type="hidden" name="answer" value="${escapeHtml(answer)}" ${disabled}></div>`;
+
+// ============ MATCHING: ОБНОВЛЕНИЕ ПРОГРЕССА ============
+
+function alphabetCourseUpdateMatchingProgress(form, matched) {
+  if (!form) return;
+
+  const exercise = form.querySelector('.alphabet-match-exercise');
+  if (!exercise) return;
+
+  const total = Number(exercise.dataset.total || form.querySelectorAll('.alphabet-match-item[data-side="left"]').length);
+  const count = matched.length;
+  const complete = total > 0 && count === total;
+  const percentage = total ? Math.round(count / total * 100) : 0;
+
+  const countElement = form.querySelector('.alphabet-match-progress-count');
+  const percentElement = form.querySelector('.alphabet-match-progress-percent');
+  const fill = form.querySelector('.alphabet-match-progress-fill');
+  const hint = form.querySelector('.alphabet-match-hint');
+  const hintText = hint?.querySelector('.alphabet-match-hint-text');
+
+  if (countElement) countElement.textContent = count;
+  if (percentElement) percentElement.textContent = `${percentage}%`;
+  if (fill) fill.style.width = `${percentage}%`;
+
+  exercise.classList.toggle('is-complete', complete);
+  if (hint) hint.dataset.state = complete ? 'complete' : 'ready';
+
+  if (hintText) {
+    hintText.textContent = complete
+      ? 'Все пары найдены! Теперь можно проверить ответ.'
+      : form.dataset.matchLeft !== undefined || form.dataset.matchRight !== undefined
+        ? 'Теперь найди соответствующий элемент в другой колонке.'
+        : count
+          ? 'Отлично! Продолжай соединять оставшиеся пары.'
+          : 'Выбери элемент в одной колонке, а затем найди его пару в другой.';
+  }
 }
 
+// ============ MATCHING: ПОСТОЯННЫЕ ЛИНИИ СОЕДИНЕНИЯ ============
+function alphabetCourseUpdateMatchingConnections(form, animateNew = false) {
+  if (!form) return;
+
+  const board = form.querySelector('.alphabet-match-board');
+  const svg = board?.querySelector('.alphabet-match-connections');
+  const input = form.querySelector('[name="matches"]');
+
+  if (!board || !svg || !input) return;
+
+  let matched = [];
+  try {
+    matched = JSON.parse(input.value || '[]');
+  } catch (error) {}
+
+  const boardRect = board.getBoundingClientRect();
+  if (!boardRect.width || !boardRect.height) return;
+
+  const namespace = 'http://www.w3.org/2000/svg';
+  svg.setAttribute('viewBox', `0 0 ${boardRect.width} ${boardRect.height}`);
+
+  // Удаляем только линии пар, которых больше нет среди найденных.
+  svg.querySelectorAll('g[data-match-connection]').forEach(group => {
+    if (!matched.includes(Number(group.dataset.matchConnection))) group.remove();
+  });
+
+  matched.forEach(index => {
+    const left = board.querySelector(`[data-side="left"][data-pair-index="${index}"]`);
+    const right = board.querySelector(`[data-side="right"][data-pair-index="${index}"]`);
+
+    if (!left || !right) return;
+
+    const leftRect = left.getBoundingClientRect();
+    const rightRect = right.getBoundingClientRect();
+
+    const x1 = leftRect.right - boardRect.left;
+    const y1 = leftRect.top + leftRect.height / 2 - boardRect.top;
+    const x2 = rightRect.left - boardRect.left;
+    const y2 = rightRect.top + rightRect.height / 2 - boardRect.top;
+    const middle = (x1 + x2) / 2;
+    const pathData = `M ${x1} ${y1} C ${middle} ${y1}, ${middle} ${y2}, ${x2} ${y2}`;
+
+    // Ищем уже существующее соединение.
+    let group = svg.querySelector(`g[data-match-connection="${index}"]`);
+
+    if (!group) {
+      // Создаём новую группу только для новой найденной пары.
+      group = document.createElementNS(namespace, 'g');
+      group.dataset.matchConnection = index;
+
+      const path = document.createElementNS(namespace, 'path');
+      path.setAttribute('class', `alphabet-match-connection${animateNew ? '' : ' is-static'}`);
+      path.setAttribute('pathLength', '100');
+
+      const startPoint = document.createElementNS(namespace, 'circle');
+      startPoint.setAttribute('class', `alphabet-match-connection-point${animateNew ? '' : ' is-static'}`);
+      startPoint.setAttribute('r', '3.5');
+
+      const endPoint = document.createElementNS(namespace, 'circle');
+      endPoint.setAttribute('class', `alphabet-match-connection-point${animateNew ? '' : ' is-static'}`);
+      endPoint.setAttribute('r', '3.5');
+
+      group.append(path, startPoint, endPoint);
+      svg.appendChild(group);
+    }
+
+    // Обновляем координаты, не пересоздавая саму линию.
+    const path = group.querySelector('path');
+    const points = group.querySelectorAll('circle');
+
+    path.setAttribute('d', pathData);
+    points[0].setAttribute('cx', x1);
+    points[0].setAttribute('cy', y1);
+    points[1].setAttribute('cx', x2);
+    points[1].setAttribute('cy', y2);
+  });
+
+  if (!window.__alphabetMatchResizeBound) {
+    window.__alphabetMatchResizeBound = true;
+
+    window.addEventListener('resize', () => {
+      const currentForm = document.querySelector('.alphabet-match-board')?.closest('form');
+      if (currentForm) alphabetCourseUpdateMatchingConnections(currentForm);
+    }, { passive: true });
+  }
+}
+
+// ============ MISSING LETTER: СОБИРАЕМ СЛОГ ============
+function alphabetCourseGetSyllableParts(syllable) {
+  const char = [...String(syllable || '')][0];
+  if (!char) return null;
+
+  const code = char.charCodeAt(0) - 0xAC00;
+  if (code < 0 || code > 11171) return null;
+
+  const initials = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+  const vowels = ['ㅏ','ㅐ','ㅑ','ㅒ','ㅓ','ㅔ','ㅕ','ㅖ','ㅗ','ㅘ','ㅙ','ㅚ','ㅛ','ㅜ','ㅝ','ㅞ','ㅟ','ㅠ','ㅡ','ㅢ','ㅣ'];
+  const batchims = ['','ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+
+  const initialIndex = Math.floor(code / (21 * 28));
+  const vowelIndex = Math.floor((code % (21 * 28)) / 28);
+  const batchimIndex = code % 28;
+
+  return {
+    consonant: initials[initialIndex],
+    vowel: vowels[vowelIndex],
+    batchim: batchims[batchimIndex]
+  };
+}
+
+function alphabetCourseComposeSyllableWithBatchim(baseSyllable, batchim) {
+  const parts = alphabetCourseGetSyllableParts(baseSyllable);
+  if (!parts || !batchim) return '';
+
+  const initials = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+  const vowels = ['ㅏ','ㅐ','ㅑ','ㅒ','ㅓ','ㅔ','ㅕ','ㅖ','ㅗ','ㅘ','ㅙ','ㅚ','ㅛ','ㅜ','ㅝ','ㅞ','ㅟ','ㅠ','ㅡ','ㅢ','ㅣ'];
+  const batchims = ['','ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+
+  const initialIndex = initials.indexOf(parts.consonant);
+  const vowelIndex = vowels.indexOf(parts.vowel);
+  const batchimIndex = batchims.indexOf(batchim);
+
+  if (initialIndex < 0 || vowelIndex < 0 || batchimIndex <= 0) return '';
+
+  return String.fromCharCode(0xAC00 + (initialIndex * 21 + vowelIndex) * 28 + batchimIndex);
+}
+
+function alphabetCourseGetMissingLetterResult(builder, answer) {
+  if (!answer) return '';
+
+  if (builder.dataset.mode === 'batchim') {
+    return alphabetCourseComposeSyllableWithBatchim(builder.dataset.base, answer);
+  }
+
+  return alphabetCourseComposeSyllable(answer, builder.dataset.vowel);
+}
+
+function alphabetCourseRenderMissingLetter(task, savedAnswers = {}, disabled = '', checked = false, isCorrect = false) {
+  const answer = savedAnswers.answer || '';
+  const mode = task.base ? 'batchim' : 'initial';
+  const baseParts = mode === 'batchim' ? alphabetCourseGetSyllableParts(task.base) : null;
+
+  const consonant = mode === 'batchim' ? baseParts?.consonant || '' : answer;
+  const vowel = mode === 'batchim' ? baseParts?.vowel || '' : task.vowel || '';
+  const batchim = mode === 'batchim' ? answer : '';
+  const layout = alphabetCourseGetVowelLayout(vowel || 'ㅏ');
+  const syllable = mode === 'batchim'
+    ? alphabetCourseComposeSyllableWithBatchim(task.base, answer)
+    : alphabetCourseComposeSyllable(answer, vowel);
+
+  const controlsDisabled = Boolean(disabled || checked);
+  const disabledAttr = controlsDisabled ? 'disabled' : '';
+
+  const renderSlot = (role, value) => `
+    <span class="alphabet-missing-syllable-slot ${role}-slot ${value ? 'filled' : ''}">
+      ${escapeHtml(value || '·')}
+    </span>`;
+
+  const block = checked
+    ? `<div class="alphabet-missing-syllable ${mode === 'batchim' ? 'has-batchim' : ''} is-assembled ${isCorrect ? 'is-correct' : 'is-review'}" data-layout="${layout}">
+        <span class="alphabet-missing-syllable-slot consonant-slot filled">${escapeHtml(consonant)}</span>
+        <span class="alphabet-missing-syllable-slot vowel-slot filled">${escapeHtml(vowel)}</span>
+        ${mode === 'batchim' ? `<span class="alphabet-missing-syllable-slot batchim-slot filled">${escapeHtml(batchim)}</span>` : ''}
+        <span class="alphabet-missing-assembled-value" aria-label="Получившийся слог ${escapeHtml(syllable)}">${escapeHtml(syllable)}</span>
+      </div>`
+    : `<div class="alphabet-missing-syllable ${mode === 'batchim' ? 'has-batchim' : ''}" data-layout="${layout}">
+        ${renderSlot('consonant', consonant)}
+        ${renderSlot('vowel', vowel)}
+        ${mode === 'batchim' ? renderSlot('batchim', batchim) : ''}
+      </div>`;
+
+  const hint = checked
+    ? (mode === 'batchim' ? `${task.base} + ${answer} = ${syllable}` : `${answer} + ${vowel} = ${syllable}`)
+    : answer
+      ? 'Буква добавлена. Проверь получившийся слог.'
+      : mode === 'batchim'
+        ? 'Выбери конечную согласную — 받침.'
+        : 'Выбери начальную согласную.';
+
+  const letters = [...new Set(task.letters || [])];
+
+  return `
+    <div class="alphabet-missing-builder ${checked ? 'is-checked' : ''}" data-mode="${mode}" data-base="${escapeHtml(task.base || '')}" data-vowel="${escapeHtml(task.vowel || '')}">
+      <div class="alphabet-missing-stage ${checked ? `is-checked ${isCorrect ? 'is-correct' : 'is-review'}` : ''}">
+        <div class="alphabet-missing-header">
+          <span class="alphabet-missing-label">${checked ? 'ПОЛУЧИВШИЙСЯ СЛОГ' : 'ВОССТАНОВИ СЛОГ'}</span>
+          <span class="alphabet-missing-position">${mode === 'batchim' ? '받침 · КОНЕЧНАЯ' : 'НАЧАЛЬНАЯ СОГЛАСНАЯ'}</span>
+        </div>
+
+        <div class="alphabet-missing-pattern">
+          <span>СХЕМА</span>
+          <strong>${escapeHtml(task.pattern)}</strong>
+        </div>
+
+        <div class="alphabet-missing-workspace">
+          ${block}
+        </div>
+
+        <div class="alphabet-missing-footer">
+          <span class="alphabet-missing-hint" aria-live="polite">${hint}</span>
+          ${checked ? '' : `<button type="button" class="alphabet-missing-reset" onclick="alphabetCourseResetMissingLetter(this)" ${answer ? '' : 'disabled'}>Сбросить</button>`}
+        </div>
+      </div>
+
+      <div class="alphabet-missing-choices">
+        <div class="alphabet-missing-choices-heading">
+          <span>ВЫБЕРИ БУКВУ</span>
+          <small>${letters.length} вариантов</small>
+        </div>
+
+        <div class="alphabet-missing-tiles">
+          ${letters.map(letter => {
+            const selected = answer === letter;
+            return `<button type="button" class="alphabet-missing-tile ${selected ? 'is-selected' : ''}" data-letter="${escapeHtml(letter)}" aria-pressed="${selected}" onclick="alphabetCourseSelectMissingLetter(this)" ${disabledAttr}>${escapeHtml(letter)}<span class="alphabet-missing-tile-check">✓</span></button>`;
+          }).join('')}
+        </div>
+      </div>
+
+      <input type="hidden" name="answer" value="${escapeHtml(answer)}" ${disabledAttr}>
+    </div>`;
+}
+
+
 function alphabetCourseSelectMissingLetter(button) {
-  const form = button.closest('form'), input = form?.querySelector('[name="answer"]'), builder = form?.querySelector('.alphabet-missing-builder');
-  if (!form || !input || !builder || button.disabled) return;
+  const form = button.closest('form');
+  const input = form?.querySelector('[name="answer"]');
+
+  if (!form || !input || button.disabled) return;
+
   const letter = button.dataset.letter;
+  if (!letter) return;
+
   input.value = input.value === letter ? '' : letter;
+
   form.querySelectorAll('.alphabet-missing-tile').forEach(tile => {
     const selected = tile.dataset.letter === input.value;
     tile.classList.toggle('is-selected', selected);
     tile.setAttribute('aria-pressed', String(selected));
   });
-  const result = builder.querySelector('.alphabet-missing-result strong');
-  result.textContent = input.value ? (builder.dataset.base ? `${builder.dataset.base} + ${input.value}` : alphabetCourseComposeSyllable(input.value, builder.dataset.vowel)) : '·';
+
+  alphabetCourseUpdateMissingLetterBuilder(form);
+}
+
+
+function alphabetCourseUpdateMissingLetterBuilder(form) {
+  if (!form) return;
+
+  const builder = form.querySelector('.alphabet-missing-builder');
+  const input = form.querySelector('[name="answer"]');
+
+  if (!builder || !input) return;
+
+  const mode = builder.dataset.mode;
+  const answer = input.value;
+  const baseParts = mode === 'batchim' ? alphabetCourseGetSyllableParts(builder.dataset.base) : null;
+
+  const consonant = mode === 'batchim' ? baseParts?.consonant || '' : answer;
+  const vowel = mode === 'batchim' ? baseParts?.vowel || '' : builder.dataset.vowel;
+  const batchim = mode === 'batchim' ? answer : '';
+
+  const block = builder.querySelector('.alphabet-missing-syllable');
+  if (!block) return;
+
+  const consonantSlot = block.querySelector('.consonant-slot');
+  const vowelSlot = block.querySelector('.vowel-slot');
+  const batchimSlot = block.querySelector('.batchim-slot');
+
+  if (consonantSlot) {
+    consonantSlot.textContent = consonant || '·';
+    consonantSlot.classList.toggle('filled', Boolean(consonant));
+  }
+
+  if (vowelSlot) {
+    vowelSlot.textContent = vowel || '·';
+    vowelSlot.classList.toggle('filled', Boolean(vowel));
+  }
+
+  if (batchimSlot) {
+    batchimSlot.textContent = batchim || '·';
+    batchimSlot.classList.toggle('filled', Boolean(batchim));
+  }
+
+  block.classList.toggle('is-ready', Boolean(answer));
+
+  const hint = builder.querySelector('.alphabet-missing-hint');
+  const reset = builder.querySelector('.alphabet-missing-reset');
+
+  if (hint) {
+    hint.textContent = answer
+      ? 'Буква добавлена. Проверь получившийся слог.'
+      : mode === 'batchim'
+        ? 'Выбери конечную согласную — 받침.'
+        : 'Выбери начальную согласную.';
+  }
+
+  if (reset) reset.disabled = !answer;
+}
+
+
+function alphabetCourseResetMissingLetter(button) {
+  const form = button.closest('form');
+  const input = form?.querySelector('[name="answer"]');
+
+  if (!form || !input || button.disabled) return;
+
+  input.value = '';
+  form.querySelectorAll('.alphabet-missing-tile').forEach(tile => {
+    tile.classList.remove('is-selected');
+    tile.setAttribute('aria-pressed', 'false');
+  });
+
+  alphabetCourseUpdateMissingLetterBuilder(form);
 }
 
 // ============ SEQUENCE BUILDER: СОБИРАЕМ СЛОВО ============
-function alphabetCourseRenderSequenceBuilder(task, savedAnswers = {}, disabled = '') {
-  const sequence = Array.isArray(savedAnswers.sequence) ? savedAnswers.sequence : [];
-  const slots = task.correct.map((_, position) => {
+function alphabetCourseRenderSequenceBuilder(task, savedAnswers = {}, disabled = '', checked = false, isCorrect = false) {
+  const tiles = Array.isArray(task.tiles) ? task.tiles : [];
+  const correct = Array.isArray(task.correct) ? task.correct : [];
+  const total = correct.length;
+  const locked = Boolean(disabled || checked);
+
+  let sequence = Array.isArray(savedAnswers.sequence) ? savedAnswers.sequence : [];
+  sequence = sequence.filter((index, position) => Number.isInteger(index) && index >= 0 && index < tiles.length && sequence.indexOf(index) === position).slice(0, total);
+
+  const values = sequence.map(index => tiles[index]);
+  const word = values.join('');
+  const correctWord = correct.join('');
+  const percentage = total ? Math.round(values.length / total * 100) : 0;
+
+  const renderPool = () => `
+    <div class="alphabet-sequence-pool">
+      ${tiles.map((tile, index) => {
+        const used = sequence.includes(index);
+        return `
+          <button type="button" class="alphabet-sequence-tile ${used ? 'is-used' : ''}" data-index="${index}" data-value="${escapeHtml(tile)}" aria-pressed="${used}" onclick="alphabetCourseSelectSequenceTile(this)" ${locked || used ? 'disabled' : ''}>
+            <span class="alphabet-sequence-tile-letter">${escapeHtml(tile)}</span>
+            <span class="alphabet-sequence-tile-check">${used ? '✓' : '+'}</span>
+          </button>`;
+      }).join('')}
+    </div>`;
+
+  const renderSlots = () => Array.from({ length: total }, (_, position) => {
     const tileIndex = sequence[position];
-    const value = Number.isInteger(tileIndex) ? task.tiles[tileIndex] : '';
-    return `<div class="alphabet-sequence-slot">${value ? `<button type="button" data-position="${position}" onclick="alphabetCourseRemoveSequenceTile(this)" ${disabled}>${escapeHtml(value)} <span>×</span></button>` : '<span>+</span>'}</div>`;
+
+    if (Number.isInteger(tileIndex)) {
+      return `
+        <div class="alphabet-sequence-slot is-filled" data-position="${position}">
+          <button type="button" class="alphabet-sequence-slot-remove" data-position="${position}" aria-label="Убрать слог ${escapeHtml(tiles[tileIndex])}" onclick="alphabetCourseRemoveSequenceTile(this)" ${locked ? 'disabled' : ''}>
+            <span>${escapeHtml(tiles[tileIndex])}</span><i>×</i>
+          </button>
+          <div class="alphabet-sequence-slot-tools">
+            <button type="button" aria-label="Переместить влево" onclick="alphabetCourseMoveSequenceTile(this,-1)" data-position="${position}" ${locked || position === 0 ? 'disabled' : ''}>←</button>
+            <button type="button" aria-label="Переместить вправо" onclick="alphabetCourseMoveSequenceTile(this,1)" data-position="${position}" ${locked || position === sequence.length - 1 ? 'disabled' : ''}>→</button>
+          </div>
+        </div>`;
+    }
+
+    return `
+      <div class="alphabet-sequence-slot is-empty" data-position="${position}">
+        <span class="alphabet-sequence-slot-placeholder">
+          <small>${String(position + 1).padStart(2, '0')}</small>
+          <strong>+</strong>
+        </span>
+      </div>`;
   }).join('');
-  return `<div class="alphabet-sequence-builder" data-locked="${Boolean(disabled)}"><div class="alphabet-sequence-answer">${slots}</div><span class="alphabet-sequence-hint">Нажимай на слоги в правильном порядке. Чтобы убрать слог, нажми на него сверху.</span><div class="alphabet-sequence-pool">${task.tiles.map((tile, index) => { const used = sequence.includes(index); return `<button type="button" class="alphabet-sequence-tile ${used ? 'is-used' : ''}" data-index="${index}" data-value="${escapeHtml(tile)}" aria-pressed="${used}" onclick="alphabetCourseSelectSequenceTile(this)" ${disabled || used ? 'disabled' : ''}>${escapeHtml(tile)}</button>`; }).join('')}</div><input type="hidden" name="sequence" value="${escapeHtml(JSON.stringify(sequence))}" ${disabled}></div>`;
+
+  const resultBlock = checked
+    ? `
+      <div class="alphabet-sequence-result ${isCorrect ? 'is-correct' : 'is-review'}">
+        <span class="alphabet-sequence-result-label">СОБРАННОЕ СЛОВО</span>
+        <div class="alphabet-sequence-result-word">${escapeHtml(word)}</div>
+        <span class="alphabet-sequence-result-breakdown">${values.map(escapeHtml).join(' + ')}</span>
+        ${!isCorrect ? `<div class="alphabet-sequence-correct-answer"><span>Правильный порядок</span><strong>${escapeHtml(correctWord)}</strong><small>${correct.map(escapeHtml).join(' + ')}</small></div>` : `<span class="alphabet-sequence-result-caption">Слово собрано правильно!</span>`}
+      </div>`
+    : `
+      <div class="alphabet-sequence-composition ${word ? 'is-active' : ''}">
+        <span class="alphabet-sequence-composition-label">ТВОЁ СЛОВО</span>
+        <strong class="alphabet-sequence-composition-word">${escapeHtml(word || '·')}</strong>
+        <span class="alphabet-sequence-composition-parts">${values.length ? values.map(escapeHtml).join(' · ') : 'Слоги появятся здесь'}</span>
+      </div>`;
+
+  return `
+    <div class="alphabet-sequence-builder ${checked ? 'is-checked' : ''}" data-total="${total}" data-locked="${locked}">
+      <div class="alphabet-sequence-stage ${checked ? 'is-checked' : ''}">
+        ${checked
+          ? resultBlock
+          : `
+            <div class="alphabet-sequence-header">
+              <div>
+                <span class="alphabet-sequence-label">КОНСТРУКТОР СЛОВА</span>
+                <strong class="alphabet-sequence-progress-count">${values.length}<span> / ${total}</span></strong>
+              </div>
+              <span class="alphabet-sequence-progress-label">СЛОГОВ ДОБАВЛЕНО</span>
+            </div>
+
+            <div class="alphabet-sequence-progress-track">
+              <div class="alphabet-sequence-progress-fill" style="width:${percentage}%"></div>
+            </div>
+
+            <div class="alphabet-sequence-answer">
+              ${renderSlots()}
+            </div>
+
+            ${resultBlock}`}
+
+        <div class="alphabet-sequence-footer">
+          <span class="alphabet-sequence-hint">${checked ? 'Последовательность зафиксирована.' : values.length === total ? 'Слово собрано. Проверь порядок слогов.' : values.length ? 'Продолжай добавлять слоги или поменяй их местами.' : 'Нажимай на слоги в нужной последовательности.'}</span>
+          ${!checked ? `<button type="button" class="alphabet-sequence-reset" onclick="alphabetCourseResetSequence(this)" ${values.length ? '' : 'disabled'}>Сбросить</button>` : ''}
+        </div>
+      </div>
+
+      ${checked ? '' : `
+        <div class="alphabet-sequence-choices">
+          <div class="alphabet-sequence-choices-heading">
+            <span>ВЫБЕРИ СЛОГИ</span>
+            <small>${tiles.length} вариантов</small>
+          </div>
+          ${renderPool()}
+        </div>`}
+
+      <input type="hidden" name="sequence" value="${escapeHtml(JSON.stringify(sequence))}" ${locked ? 'disabled' : ''}>
+    </div>`;
 }
 
+
+// ============ SEQUENCE BUILDER: ОБНОВЛЕНИЕ ============
 function alphabetCourseUpdateSequenceBuilder(form, sequence) {
-  const input = form.querySelector('[name="sequence"]'), locked = form.querySelector('.alphabet-sequence-builder')?.dataset.locked === 'true';
-  if (!input) return;
+  if (!form) return;
+
+  const builder = form.querySelector('.alphabet-sequence-builder');
+  const input = builder?.querySelector('[name="sequence"]');
+  if (!builder || !input || builder.dataset.locked === 'true') return;
+
+  const total = Number(builder.dataset.total);
+  const pool = [...builder.querySelectorAll('.alphabet-sequence-tile')];
+
+  sequence = sequence.filter((index, position) => Number.isInteger(index) && pool.some(tile => Number(tile.dataset.index) === index) && sequence.indexOf(index) === position).slice(0, total);
   input.value = JSON.stringify(sequence);
-  form.querySelectorAll('.alphabet-sequence-slot').forEach((slot, position) => {
+
+  const slots = builder.querySelectorAll('.alphabet-sequence-slot');
+
+  slots.forEach((slot, position) => {
     const tileIndex = sequence[position];
-    const tile = Number.isInteger(tileIndex) ? form.querySelector(`.alphabet-sequence-tile[data-index="${tileIndex}"]`) : null;
-    slot.innerHTML = tile ? `<button type="button" data-position="${position}" onclick="alphabetCourseRemoveSequenceTile(this)" ${locked ? 'disabled' : ''}>${escapeHtml(tile.dataset.value)} <span>×</span></button>` : '<span>+</span>';
+    const tile = Number.isInteger(tileIndex) ? pool.find(item => Number(item.dataset.index) === tileIndex) : null;
+
+    slot.classList.toggle('is-filled', Boolean(tile));
+    slot.classList.toggle('is-empty', !tile);
+
+    if (tile) {
+      slot.innerHTML = `
+        <button type="button" class="alphabet-sequence-slot-remove" data-position="${position}" aria-label="Убрать слог ${escapeHtml(tile.dataset.value)}" onclick="alphabetCourseRemoveSequenceTile(this)">
+          <span>${escapeHtml(tile.dataset.value)}</span><i>×</i>
+        </button>
+        <div class="alphabet-sequence-slot-tools">
+          <button type="button" aria-label="Переместить влево" onclick="alphabetCourseMoveSequenceTile(this,-1)" data-position="${position}" ${position === 0 ? 'disabled' : ''}>←</button>
+          <button type="button" aria-label="Переместить вправо" onclick="alphabetCourseMoveSequenceTile(this,1)" data-position="${position}" ${position === sequence.length - 1 ? 'disabled' : ''}>→</button>
+        </div>`;
+    } else {
+      slot.innerHTML = `
+        <span class="alphabet-sequence-slot-placeholder">
+          <small>${String(position + 1).padStart(2, '0')}</small>
+          <strong>+</strong>
+        </span>`;
+    }
   });
-  form.querySelectorAll('.alphabet-sequence-tile').forEach(tile => {
+
+  pool.forEach(tile => {
     const used = sequence.includes(Number(tile.dataset.index));
     tile.classList.toggle('is-used', used);
     tile.setAttribute('aria-pressed', String(used));
-    tile.disabled = locked || used;
+    tile.disabled = used;
+    const mark = tile.querySelector('.alphabet-sequence-tile-check');
+    if (mark) mark.textContent = used ? '✓' : '+';
   });
+
+  const values = sequence.map(index => pool.find(tile => Number(tile.dataset.index) === index)?.dataset.value || '');
+  const word = values.join('');
+  const complete = sequence.length === total;
+  const percentage = total ? Math.round(sequence.length / total * 100) : 0;
+
+  const preview = builder.querySelector('.alphabet-sequence-composition-word');
+  const parts = builder.querySelector('.alphabet-sequence-composition-parts');
+  const composition = builder.querySelector('.alphabet-sequence-composition');
+
+  if (preview) preview.textContent = word || '·';
+  if (parts) parts.textContent = values.length ? values.join(' · ') : 'Слоги появятся здесь';
+  if (composition) composition.classList.toggle('is-active', Boolean(word));
+
+  const counter = builder.querySelector('.alphabet-sequence-progress-count');
+  if (counter) counter.innerHTML = `${sequence.length}<span> / ${total}</span>`;
+
+  const progress = builder.querySelector('.alphabet-sequence-progress-fill');
+  if (progress) progress.style.width = `${percentage}%`;
+
+  const hint = builder.querySelector('.alphabet-sequence-hint');
+  if (hint) {
+    hint.textContent = complete
+      ? 'Слово собрано. Проверь порядок слогов.'
+      : sequence.length
+        ? 'Продолжай добавлять слоги или поменяй их местами.'
+        : 'Нажимай на слоги в нужной последовательности.';
+  }
+
+  const reset = builder.querySelector('.alphabet-sequence-reset');
+  if (reset) reset.disabled = sequence.length === 0;
 }
 
+
+// ============ SEQUENCE BUILDER: ВЫБОР СЛОГА ============
 function alphabetCourseSelectSequenceTile(button) {
-  const form = button.closest('form'), input = form?.querySelector('[name="sequence"]');
+  const form = button.closest('form');
+  const input = form?.querySelector('[name="sequence"]');
+
   if (!form || !input || button.disabled) return;
-  const sequence = JSON.parse(input.value || '[]'), index = Number(button.dataset.index);
-  if (sequence.includes(index)) return;
-  if (sequence.length >= form.querySelectorAll('.alphabet-sequence-slot').length) return;
+
+  let sequence = [];
+  try {
+    sequence = JSON.parse(input.value || '[]');
+  } catch (error) {}
+
+  const index = Number(button.dataset.index);
+  const total = Number(form.querySelector('.alphabet-sequence-builder')?.dataset.total);
+
+  if (!Number.isInteger(index) || sequence.includes(index) || sequence.length >= total) return;
+
   sequence.push(index);
   alphabetCourseUpdateSequenceBuilder(form, sequence);
 }
 
+
+// ============ SEQUENCE BUILDER: УДАЛЕНИЕ СЛОГА ============
 function alphabetCourseRemoveSequenceTile(button) {
-  const form = button.closest('form'), input = form?.querySelector('[name="sequence"]');
+  const form = button.closest('form');
+  const input = form?.querySelector('[name="sequence"]');
+
   if (!form || !input || button.disabled) return;
-  const sequence = JSON.parse(input.value || '[]');
-  sequence.splice(Number(button.dataset.position), 1);
+
+  let sequence = [];
+  try {
+    sequence = JSON.parse(input.value || '[]');
+  } catch (error) {}
+
+  const position = Number(button.dataset.position);
+  if (!Number.isInteger(position) || position < 0 || position >= sequence.length) return;
+
+  sequence.splice(position, 1);
   alphabetCourseUpdateSequenceBuilder(form, sequence);
 }
 
-// ============ WORD TAP: НАХОДИМ СЛОГ В СЛОВЕ ============
-function alphabetCourseRenderWordTap(task, savedAnswers = {}, disabled = '') {
-  const answer = savedAnswers.answer ?? '';
-  return `<div class="alphabet-word-tap"><div class="alphabet-word-tap-blocks">${task.wordSyllables.map((syllable, index) => `<button type="button" class="alphabet-word-tap-tile ${Number(answer) === index ? 'is-selected' : ''}" data-index="${index}" data-syllable="${syllable}" aria-pressed="${Number(answer) === index}" onclick="alphabetCourseSelectWordSyllable(this)" ${disabled}>${escapeHtml(syllable)}</button>`).join('')}</div><input type="hidden" name="answer" value="${answer}" ${disabled}></div>`;
+
+// ============ SEQUENCE BUILDER: ПЕРЕСТАНОВКА ============
+function alphabetCourseMoveSequenceTile(button, direction) {
+  const form = button.closest('form');
+  const input = form?.querySelector('[name="sequence"]');
+
+  if (!form || !input || button.disabled) return;
+
+  let sequence = [];
+  try {
+    sequence = JSON.parse(input.value || '[]');
+  } catch (error) {}
+
+  const position = Number(button.dataset.position);
+  const target = position + Number(direction);
+
+  if (!Number.isInteger(position) || target < 0 || target >= sequence.length) return;
+
+  [sequence[position], sequence[target]] = [sequence[target], sequence[position]];
+  alphabetCourseUpdateSequenceBuilder(form, sequence);
 }
 
+
+// ============ SEQUENCE BUILDER: ПОЛНЫЙ СБРОС ============
+function alphabetCourseResetSequence(button) {
+  const form = button.closest('form');
+  if (!form || button.disabled) return;
+
+  alphabetCourseUpdateSequenceBuilder(form, []);
+}
+
+// ============ WORD TAP: НАХОДИМ СЛОГ В СЛОВЕ ============
+function alphabetCourseRenderWordTap(task, savedAnswers = {}, disabled = '', checked = false, isCorrect = false) {
+  const syllables = Array.isArray(task.wordSyllables) ? task.wordSyllables : [];
+  const rawAnswer = savedAnswers.answer;
+  const selected = rawAnswer === '' || rawAnswer == null ? -1 : Number(rawAnswer);
+  const selectedIndex = Number.isInteger(selected) && selected >= 0 && selected < syllables.length ? selected : -1;
+  const correctIndex = Number(task.correct);
+  const validCorrectIndex = Number.isInteger(correctIndex) && correctIndex >= 0 && correctIndex < syllables.length ? correctIndex : -1;
+  const controlsDisabled = Boolean(disabled || checked);
+  const disabledAttr = controlsDisabled ? 'disabled' : '';
+
+  const tiles = syllables.map((syllable, index) => {
+    const isSelected = selectedIndex === index;
+    const isAnswer = checked && !isCorrect && validCorrectIndex === index;
+    const state = checked
+      ? isSelected
+        ? isCorrect ? 'is-correct' : 'is-wrong'
+        : isAnswer ? 'is-answer' : ''
+      : isSelected ? 'is-selected' : '';
+
+    return `
+      <button type="button" class="alphabet-word-tap-tile ${state}" data-index="${index}" data-syllable="${escapeHtml(syllable)}" aria-label="Слог ${index + 1}: ${escapeHtml(syllable)}. Выбрать и прослушать" aria-pressed="${isSelected}" onclick="alphabetCourseSelectWordSyllable(this)" ${disabledAttr}>
+        <span class="alphabet-word-tap-number">${String(index + 1).padStart(2, '0')}</span>
+        <span class="alphabet-word-tap-syllable">${escapeHtml(syllable)}</span>
+        <span class="alphabet-word-tap-play" aria-hidden="true">▶</span>
+      </button>`;
+  }).join('');
+
+  const hint = checked
+    ? isCorrect
+      ? 'Нужный слог найден!'
+      : validCorrectIndex >= 0
+        ? `Правильный слог выделен: ${syllables[validCorrectIndex]}`
+        : 'Ответ проверен.'
+    : selectedIndex >= 0
+      ? `Выбран слог №${selectedIndex + 1}. Можно изменить выбор.`
+      : 'Нажми на нужный слог внутри слова. При выборе его можно прослушать.';
+
+  return `
+    <div class="alphabet-word-tap ${checked ? 'is-checked' : ''}">
+      <div class="alphabet-word-tap-card">
+        <div class="alphabet-word-tap-header">
+          <span class="alphabet-word-tap-label">НАЙДИ НУЖНЫЙ СЛОГ</span>
+          <span class="alphabet-word-tap-count">${syllables.length} ${syllables.length === 1 ? 'СЛОГ' : 'СЛОГА'}</span>
+        </div>
+
+        <div class="alphabet-word-tap-blocks" role="group" aria-label="Слоги слова">
+          ${tiles}
+        </div>
+
+        <div class="alphabet-word-tap-status ${checked ? isCorrect ? 'is-correct' : 'is-review' : ''}" role="status" aria-live="polite">
+          <span class="alphabet-word-tap-status-icon">${checked ? isCorrect ? '✓' : '!' : '↗'}</span>
+          <span class="alphabet-word-tap-hint">${hint}</span>
+        </div>
+      </div>
+
+      <input type="hidden" name="answer" value="${selectedIndex >= 0 ? selectedIndex : ''}" ${disabledAttr}>
+    </div>`;
+}
+
+
 function alphabetCourseSelectWordSyllable(button) {
-  const form = button.closest('form'), input = form?.querySelector('[name="answer"]');
+  const form = button.closest('form');
+  const input = form?.querySelector('[name="answer"]');
+
   if (!form || !input || button.disabled) return;
-  input.value = button.dataset.index;
+
+  const index = Number(button.dataset.index);
+  if (!Number.isInteger(index)) return;
+
+  const isDeselecting = Number(input.value) === index;
+  input.value = isDeselecting ? '' : String(index);
+
   form.querySelectorAll('.alphabet-word-tap-tile').forEach(tile => {
-    const selected = tile === button;
+    const selected = tile === button && !isDeselecting;
     tile.classList.toggle('is-selected', selected);
     tile.setAttribute('aria-pressed', String(selected));
   });
-  alphabetCoursePlayRecordedTaskAudio(button.dataset.syllable);
+
+  const hint = form.querySelector('.alphabet-word-tap-hint');
+  if (hint) {
+    hint.textContent = isDeselecting
+      ? 'Выбор снят. Нажми на нужный слог.'
+      : `Выбран слог №${index + 1}. Можно изменить выбор.`;
+  }
+
+  if (!isDeselecting) {
+    alphabetCoursePlayRecordedTaskAudio(button.dataset.syllable);
+  }
 }
 
 // ============ ANSWER CHECKING ============
@@ -446,20 +1190,15 @@ function alphabetCourseRenderTask(task, savedAnswer, isLast) {
   if (task.type === 'syllable-build') fieldsHTML = alphabetCourseRenderSyllableBuilder(task, savedAnswers, disabled, Boolean(savedAnswer?.checked), savedAnswer?.correct === savedAnswer?.total);
   if (task.type === 'audio-set-choice') fieldsHTML = `<input type="hidden" name="answer" value="${savedAnswers.answer ?? ''}" ${disabled}>`;
   if (task.type === 'matching') fieldsHTML = alphabetCourseRenderMatching(task, savedAnswers, disabled);
-  if (task.type === 'missing-letter') fieldsHTML = alphabetCourseRenderMissingLetter(task, savedAnswers, disabled);
-  if (task.type === 'sequence-build') fieldsHTML = alphabetCourseRenderSequenceBuilder(task, savedAnswers, disabled);
-  if (task.type === 'word-tap') fieldsHTML = alphabetCourseRenderWordTap(task, savedAnswers, disabled);
-  if (task.type === 'select') {
-    alphabetCourseInstallSelectCloseHandler();
-    fieldsHTML = `<div class="alphabet-task-fields">${task.fields.map(field => { const index = Number.isInteger(savedAnswers[field.id]) ? savedAnswers[field.id] : -1, label = index >= 0 ? field.options[index] : 'Выбери вариант...'; return `<div class="alphabet-task-field"><span>${escapeHtml(field.label)}</span><div class="alphabet-custom-select"><input type="hidden" name="${escapeHtml(field.id)}" value="${index >= 0 ? index : ''}" ${disabled}><button type="button" class="alphabet-custom-select-trigger" aria-haspopup="listbox" aria-expanded="false" onclick="alphabetCourseToggleSelect(this)" ${disabled}><span class="alphabet-custom-select-value ${index >= 0 ? 'selected' : 'placeholder'}">${escapeHtml(label)}</span><span class="alphabet-custom-select-arrow"></span></button><div class="alphabet-custom-select-menu" role="listbox">${field.options.map((option, i) => `<button type="button" class="alphabet-custom-select-option ${index === i ? 'selected' : ''}" role="option" aria-selected="${index === i}" data-value="${i}" onclick="alphabetCourseChooseSelect(this)">${escapeHtml(option)}</button>`).join('')}</div></div></div>`; }).join('')}</div>`;
-  }
+  if (task.type === 'missing-letter') fieldsHTML = alphabetCourseRenderMissingLetter(task, savedAnswers, disabled, Boolean(savedAnswer?.checked), savedAnswer?.correct === savedAnswer?.total);
+  if (task.type === 'sequence-build') fieldsHTML = alphabetCourseRenderSequenceBuilder(task, savedAnswers, disabled, Boolean(savedAnswer?.checked), savedAnswer?.correct === savedAnswer?.total);
+  if (task.type === 'word-tap') fieldsHTML = alphabetCourseRenderWordTap(task, savedAnswers, disabled, Boolean(savedAnswer?.checked), savedAnswer?.correct === savedAnswer?.total);
+  if (task.type === 'select') { alphabetCourseInstallSelectCloseHandler(); fieldsHTML = `<div class="alphabet-task-fields">${task.fields.map(field => { const index = Number.isInteger(savedAnswers[field.id]) ? savedAnswers[field.id] : -1, label = index >= 0 ? field.options[index] : 'Выбери вариант...'; return `<div class="alphabet-task-field"><span>${escapeHtml(field.label)}</span><div class="alphabet-custom-select"><input type="hidden" name="${escapeHtml(field.id)}" value="${index >= 0 ? index : ''}" ${disabled}><button type="button" class="alphabet-custom-select-trigger" aria-haspopup="listbox" aria-expanded="false" onclick="alphabetCourseToggleSelect(this)" ${disabled}><span class="alphabet-custom-select-value ${index >= 0 ? 'selected' : 'placeholder'}">${escapeHtml(label)}</span><span class="alphabet-custom-select-arrow"></span></button><div class="alphabet-custom-select-menu" role="listbox">${field.options.map((option, i) => `<button type="button" class="alphabet-custom-select-option ${index === i ? 'selected' : ''}" role="option" aria-selected="${index === i}" data-value="${i}" onclick="alphabetCourseChooseSelect(this)">${escapeHtml(option)}</button>`).join('')}</div></div></div>`; }).join('')}</div>`; }
   if (task.type === 'text') fieldsHTML = `<div class="alphabet-task-fields">${task.fields.map(field => `<label class="alphabet-task-field"><span class="alphabet-task-word">${escapeHtml(field.label)}</span><input type="text" name="${field.id}" placeholder="Например: 한+국" value="${escapeHtml(savedAnswers[field.id] || '')}" ${disabled}></label>`).join('')}</div>`;
   const isCorrect = savedAnswer?.correct === savedAnswer?.total;
-const feedbackTitle = task.type === 'syllable-build'
-  ? (isCorrect ? 'Слог собран правильно!' : 'Проверь сочетание букв')
-  : `${savedAnswer?.correct} из ${savedAnswer?.total} правильно`;
-const feedback = savedAnswer?.checked ? `<div class="alphabet-task-feedback ${isCorrect ? 'success' : 'review'}"><strong>${feedbackTitle}</strong><p>${escapeHtml(task.explanation)}</p></div>` : '';
-const action = savedAnswer?.checked ? `<button type="button" class="alphabet-course-continue" onclick="alphabetCourseNextTask()">${isLast ? 'Посмотреть результат' : 'Следующее задание'} <span>→</span></button>` : `<button type="submit" class="alphabet-course-continue">Проверить ответ <span>→</span></button>`;
+  const feedbackTitle = task.type === 'syllable-build' ? (isCorrect ? 'Слог собран правильно!' : 'Проверь сочетание букв') : task.type === 'missing-letter' ? (isCorrect ? 'Слог восстановлен!' : 'Проверь выбранную букву') : task.type === 'sequence-build' ? (isCorrect ? 'Слово собрано правильно!' : 'Проверь порядок слогов') : task.type === 'word-tap' ? (isCorrect ? 'Нужный слог найден!' : 'Посмотри на подсвеченный слог') : `${savedAnswer?.correct} из ${savedAnswer?.total} правильно`;
+  const feedback = savedAnswer?.checked ? `<div class="alphabet-task-feedback ${isCorrect ? 'success' : 'review'}"><strong>${feedbackTitle}</strong><p>${escapeHtml(task.explanation)}</p></div>` : '';
+  const action = savedAnswer?.checked ? `<button type="button" class="alphabet-course-continue" onclick="alphabetCourseNextTask()">${isLast ? 'Посмотреть результат' : 'Следующее задание'} <span>→</span></button>` : `<button type="submit" class="alphabet-course-continue">Проверить ответ <span>→</span></button>`;
   return `<form class="alphabet-task-form" onsubmit="alphabetCourseSubmitTask(event)">${fieldsHTML}${feedback}<div class="alphabet-task-actions">${action}</div></form>`;
 }
 
@@ -506,6 +1245,7 @@ function alphabetCourseRenderPractice(lessonId, mode = 'normal') {
   const completedTasks = tasks.filter(item => practice.answers?.[item.id]?.checked).length, percentage = Math.round(completedTasks / tasks.length * 100);
   const exitHref = replay || expanded ? '#/alphabet' : `#/alphabet/lesson/${lessonId}`, exitLabel = replay || expanded ? 'К программе' : 'К презентации', modeLabel = replay ? 'ПОВТОРНЫЙ ТЕСТ' : expanded ? 'ДОПОЛНИТЕЛЬНАЯ ПРАКТИКА' : 'ПРАКТИКА';
   app.innerHTML = `<div class="alphabet-course-page alphabet-lesson-page alphabet-immersive-page alphabet-practice-page"><div class="alphabet-immersive-topbar"><a class="alphabet-immersive-exit" href="${exitHref}"><span>←</span> ${exitLabel}</a><div class="alphabet-immersive-mode"><span></span> ${modeLabel}</div></div><main class="alphabet-immersive-main"><div class="alphabet-practice-progress"><div class="alphabet-practice-progress-top"><span>ЗАДАНИЕ ${String(current + 1).padStart(2, '0')} ИЗ ${tasks.length}</span><strong>${percentage}%</strong></div><div class="alphabet-course-progress-track"><div class="alphabet-course-progress-fill" style="width:${percentage}%"></div></div></div><section class="alphabet-task-card"><div class="alphabet-task-heading"><span class="alphabet-task-number">${String(task.displayNumber ?? task.id).padStart(2, '0')}</span><div><span class="alphabet-course-eyebrow">${alphabetCourseGetTaskEyebrow(task, current, tasks.length)}</span><h2>${escapeHtml(task.title)}</h2></div></div><p class="alphabet-task-description">${escapeHtml(task.description)}</p><div class="alphabet-task-question">${escapeHtml(task.question || '')}${alphabetCourseRenderTaskMedia(task, savedAnswer, Boolean(savedAnswer?.checked))}</div>${alphabetCourseRenderTask(task, savedAnswer, current === tasks.length - 1)}</section></main></div>`;
+  if (task.type === 'matching') alphabetCourseUpdateMatchingConnections(app.querySelector('.alphabet-task-form'));
 }
 
 // ============ CUSTOM SELECT ============
@@ -525,7 +1265,7 @@ function alphabetCourseSubmitTask(event) {
   if (task.type === 'matching' && JSON.parse(formData.get('matches') || '[]').length !== task.pairs.length) return;
   if (task.type === 'sequence-build' && JSON.parse(formData.get('sequence') || '[]').length !== task.correct.length) return;
   if (task.type === 'missing-letter' && !formData.get('answer')) return;
-  if (task.type === 'word-tap' && formData.get('answer') === null) return;
+  if (task.type === 'word-tap' && (formData.get('answer') === null || formData.get('answer') === '')) return;
   const result = alphabetCourseCheckTask(task, event.target);
   practice.answers = practice.answers || {};
   practice.answers[task.id] = { ...result, checked: true };

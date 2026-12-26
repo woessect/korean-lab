@@ -1250,16 +1250,13 @@ img { -webkit-user-drag: none; -webkit-user-select: none; user-select: none; poi
 .alphabet-vowel-shape-board strong { color:#EAE2FF; font-size:13px; text-align:center; }
 .alphabet-vowel-shape-board small { margin-top:6px; color:#A99BCF; font-size:11px; }
 
-/* ============ ANSWER OPTIONS ============ */
-.alphabet-task-options,.alphabet-audio-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:20px; }
+/* ============ TEXT ANSWER OPTIONS ============ */
+.alphabet-task-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:20px; }
 .alphabet-task-options:has(.alphabet-task-option:nth-child(5)) { grid-template-columns:repeat(3,minmax(0,1fr)); }
-.alphabet-task-option,.alphabet-audio-option { position:relative; display:flex; align-items:center; min-width:0; color:#E9E2FA; background:rgba(255,255,255,.035); border:1px solid rgba(190,177,255,.19); border-radius:13px; cursor:pointer; transition:background .2s ease,border-color .2s ease,transform .2s ease,box-shadow .2s ease; }
-.alphabet-task-option:not(:has(input:disabled)):hover,.alphabet-audio-option:not(:has(input:disabled)):hover { background:rgba(117,69,245,.12); border-color:rgba(164,139,255,.5); transform:translateY(-2px); }
-.alphabet-task-option:has(input:checked),.alphabet-audio-option:has(input:checked) { background:rgba(117,69,245,.2); border-color:#A38AFF; box-shadow:inset 0 0 0 1px rgba(146,116,255,.15); }
-.alphabet-task-option:has(input:disabled),.alphabet-audio-option:has(input:disabled) { cursor:default; }
-
-/* Текстовые варианты */
-.alphabet-task-option { gap:12px; min-height:65px; padding:13px 17px; padding-right:40px; font-size:14px; font-weight:650; line-height:1.5; }
+.alphabet-task-option { position:relative; display:flex; align-items:center; min-width:0; gap:12px; min-height:65px; padding:13px 40px 13px 17px; color:#E9E2FA; background:rgba(255,255,255,.035); border:1px solid rgba(190,177,255,.19); border-radius:13px; font-size:14px; font-weight:650; line-height:1.5; cursor:pointer; transition:background .2s ease,border-color .2s ease,transform .2s ease,box-shadow .2s ease; }
+.alphabet-task-option:not(:has(input:disabled)):hover { background:rgba(117,69,245,.12); border-color:rgba(164,139,255,.5); transform:translateY(-2px); }
+.alphabet-task-option:has(input:checked) { background:rgba(117,69,245,.2); border-color:#A38AFF; box-shadow:inset 0 0 0 1px rgba(146,116,255,.15); }
+.alphabet-task-option:has(input:disabled) { cursor:default; }
 .alphabet-task-option input { appearance:none; flex:0 0 18px; width:18px; height:18px; margin:0; background:rgba(10,7,45,.4); border:1.5px solid rgba(174,157,225,.45); border-radius:50%; cursor:pointer; transition:.2s ease; }
 .alphabet-task-option input:checked { background:#A58AFF; border-color:#BCA8FF; box-shadow:inset 0 0 0 4px #302078; }
 .alphabet-task-option input:focus-visible { outline:2px solid #BCA8FF; outline-offset:3px; }
@@ -1269,14 +1266,43 @@ img { -webkit-user-drag: none; -webkit-user-select: none; user-select: none; poi
 .alphabet-task-options:has(.alphabet-task-option:nth-child(5)) .alphabet-task-option span { font-size:25px; font-weight:800; }
 .alphabet-task-options:has(.alphabet-task-option:nth-child(5)) .alphabet-task-option input { align-self:flex-start; }
 
-/* Аудиоварианты */
-.alphabet-audio-options { grid-template-columns:repeat(4,minmax(0,1fr)); gap:11px; margin-top:22px; }
-.alphabet-audio-option { flex-direction:column; justify-content:center; gap:11px; min-height:116px; padding:14px 10px; border-radius:14px; }
-.alphabet-audio-option input { position:absolute; opacity:0; pointer-events:none; }
-.alphabet-audio-option-number { color:#AFA2D0; font-size:11px; font-weight:800; letter-spacing:1px; }
-.alphabet-audio-option.selected .alphabet-audio-option-number { color:#D7C8FF; }
-.alphabet-audio-option-play { display:grid; place-items:center; width:43px; height:43px; color:#F7F2FF; background:rgba(117,69,245,.22); border:1px solid rgba(169,145,255,.25); border-radius:50%; font-size:15px; cursor:pointer; transition:.2s ease; }
-.alphabet-audio-option-play:hover { background:rgba(117,69,245,.4); transform:scale(1.06); }
+/* ============ AUDIO TASKS ============ */
+.alphabet-task-audio { display:flex; align-items:center; justify-content:center; gap:16px; margin-top:16px; }
+.alphabet-task-prompt-letter { color:var(--text); font-size:42px; font-weight:800; }
+
+/* Слушаем и выбираем */
+.alphabet-task-audio.alphabet-audio-single { flex-direction:column; gap:12px; margin:22px auto 0; }
+.alphabet-audio-single-label { color:#A99BCF; font-size:10px; font-weight:850; letter-spacing:1.5px; }
+.alphabet-audio-player { display:grid; place-items:center; width:78px; height:78px; padding:0; color:#F7F2FF; background:linear-gradient(145deg,#8055F8,#526FE8); border:1px solid rgba(190,169,255,.4); border-radius:50%; font-family:inherit; font-size:24px; box-shadow:0 8px 24px rgba(93,52,220,.25); cursor:pointer; transition:transform .2s ease,box-shadow .2s ease,filter .2s ease; }
+.alphabet-audio-player:hover { transform:translateY(-3px) scale(1.04); filter:brightness(1.12); box-shadow:0 11px 28px rgba(93,52,220,.36); }
+.alphabet-audio-player:active { transform:scale(.96); }
+.alphabet-audio-player:focus-visible { outline:2px solid #AD98FF; outline-offset:4px; }
+
+/* Сравниваем звучание */
+.alphabet-task-audio.alphabet-audio-compare { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; width:100%; max-width:430px; margin:22px auto 0; }
+.alphabet-audio-compare-card { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; min-width:0; min-height:137px; padding:17px 12px; color:#F7F2FF; background:linear-gradient(145deg,rgba(48,32,113,.65),rgba(25,18,72,.72)); border:1px solid rgba(164,139,255,.2); border-radius:16px; font-family:inherit; cursor:pointer; transition:background .2s ease,border-color .2s ease,transform .2s ease; }
+.alphabet-audio-compare-card:hover { transform:translateY(-3px); background:rgba(78,56,157,.5); border-color:rgba(177,154,255,.55); }
+.alphabet-audio-compare-card:active { transform:scale(.98); }
+.alphabet-audio-compare-card:focus-visible { outline:2px solid #AD98FF; outline-offset:3px; }
+.alphabet-audio-compare-letter { color:#D7C8FF; font-size:13px; font-weight:850; letter-spacing:1px; }
+.alphabet-audio-compare-play { display:grid; place-items:center; width:46px; height:46px; color:#F7F2FF; background:rgba(117,69,245,.22); border:1px solid rgba(169,145,255,.25); border-radius:50%; font-size:15px; }
+.alphabet-audio-compare-card:hover .alphabet-audio-compare-play { background:rgba(117,69,245,.4); }
+.alphabet-audio-compare-label { color:#9285B9; font-size:9px; font-weight:850; letter-spacing:1.4px; }
+
+/* Находим нужную запись */
+.alphabet-audio-choice-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:11px; width:100%; margin-top:20px; }
+.alphabet-audio-choice-option { position:relative; display:grid; justify-items:center; align-content:center; gap:11px; min-width:0; min-height:125px; padding:14px 8px; color:#F7F2FF; background:linear-gradient(145deg,rgba(48,32,113,.65),rgba(25,18,72,.72)); border:1px solid rgba(164,139,255,.19); border-radius:16px; cursor:pointer; transition:background .2s ease,border-color .2s ease,transform .2s ease,box-shadow .2s ease; }
+.alphabet-audio-choice-option:not(:disabled):hover { transform:translateY(-3px); background:rgba(78,56,157,.5); border-color:rgba(177,154,255,.55); }
+.alphabet-audio-choice-option:active { transform:scale(.98); }
+.alphabet-audio-choice-option:focus-visible { outline:2px solid #AD98FF; outline-offset:3px; }
+.alphabet-audio-choice-option.is-selected { background:linear-gradient(145deg,rgba(117,69,245,.3),rgba(65,151,226,.2)); border-color:#A38AFF; box-shadow:inset 0 0 0 1px rgba(146,116,255,.15),0 5px 16px rgba(93,52,220,.16); }
+.alphabet-audio-choice-option:disabled { cursor:default; }
+.alphabet-audio-choice-number { color:#AFA2D0; font-size:10px; font-weight:850; letter-spacing:1.4px; }
+.alphabet-audio-choice-play { display:grid; place-items:center; width:44px; height:44px; color:#E9E1FF; background:rgba(117,69,245,.2); border:1px solid rgba(169,145,255,.25); border-radius:50%; font-size:14px; transition:background .2s ease,transform .2s ease; }
+.alphabet-audio-choice-option:hover .alphabet-audio-choice-play { background:rgba(117,69,245,.35); transform:scale(1.05); }
+.alphabet-audio-choice-option.is-selected .alphabet-audio-choice-play { color:#fff; background:linear-gradient(145deg,#8055F8,#526FE8); border-color:rgba(190,169,255,.4); }
+.alphabet-audio-choice-label { color:#AFA2D0; font-size:10px; font-weight:800; letter-spacing:1px; }
+.alphabet-audio-choice-option.is-selected .alphabet-audio-choice-label { color:#E9E1FF; }
 
 /* ============ CUSTOM SELECTS AND FIELDS ============ */
 .alphabet-task-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:22px; }
@@ -1310,8 +1336,6 @@ img { -webkit-user-drag: none; -webkit-user-select: none; user-select: none; poi
 .alphabet-task-feedback p { margin-top:8px; color:var(--text-muted); line-height:1.7; }
 .alphabet-task-actions { display:flex; justify-content:flex-end; margin-top:26px; }
 .alphabet-practice-page .alphabet-course-continue { min-height:50px; padding:12px 22px; font-size:15px; }
-.alphabet-task-audio { display:flex; align-items:center; justify-content:center; gap:16px; margin-top:16px; }
-.alphabet-task-prompt-letter { color:var(--text); font-size:42px; font-weight:800; }
 
 /* ============ INTERACTIVE SYLLABLE BUILDER ============ */
 .alphabet-syllable-builder { display:grid; gap:16px; width:100%; margin:22px auto 0; }
@@ -1386,21 +1410,6 @@ img { -webkit-user-drag: none; -webkit-user-select: none; user-select: none; poi
   .alphabet-syllable-pool-group { padding:13px; }
   .alphabet-syllable-tile { min-height:53px; }
 }
-
-/* ============ AUDIO CHOICE CARDS ============ */
-.alphabet-audio-choice-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:11px; width:100%; margin-top:20px; }
-.alphabet-audio-choice-option { position:relative; display:grid; justify-items:center; align-content:center; gap:11px; min-width:0; min-height:125px; padding:14px 8px; color:#F7F2FF; background:linear-gradient(145deg,rgba(48,32,113,.65),rgba(25,18,72,.72)); border:1px solid rgba(164,139,255,.19); border-radius:16px; cursor:pointer; transition:background .2s ease,border-color .2s ease,transform .2s ease,box-shadow .2s ease; }
-.alphabet-audio-choice-option:not(:disabled):hover { transform:translateY(-3px); background:rgba(78,56,157,.5); border-color:rgba(177,154,255,.55); }
-.alphabet-audio-choice-option:active { transform:scale(.98); }
-.alphabet-audio-choice-option:focus-visible { outline:2px solid #AD98FF; outline-offset:3px; }
-.alphabet-audio-choice-option.is-selected { background:linear-gradient(145deg,rgba(117,69,245,.3),rgba(65,151,226,.2)); border-color:#A38AFF; box-shadow:inset 0 0 0 1px rgba(146,116,255,.15),0 5px 16px rgba(93,52,220,.16); }
-.alphabet-audio-choice-option:disabled { cursor:default; }
-.alphabet-audio-choice-number { color:#AFA2D0; font-size:10px; font-weight:850; letter-spacing:1.4px; }
-.alphabet-audio-choice-play { display:grid; place-items:center; width:44px; height:44px; color:#E9E1FF; background:rgba(117,69,245,.2); border:1px solid rgba(169,145,255,.25); border-radius:50%; font-size:14px; transition:background .2s ease,transform .2s ease; }
-.alphabet-audio-choice-option:hover .alphabet-audio-choice-play { background:rgba(117,69,245,.35); transform:scale(1.05); }
-.alphabet-audio-choice-option.is-selected .alphabet-audio-choice-play { color:#fff; background:linear-gradient(145deg,#8055F8,#526FE8); border-color:rgba(190,169,255,.4); }
-.alphabet-audio-choice-label { color:#AFA2D0; font-size:11px; font-weight:750; }
-.alphabet-audio-choice-option.is-selected .alphabet-audio-choice-label { color:#E9E1FF; }
 
 /* ============ RESULT ============ */
 .alphabet-result-card { max-width:790px; margin:35px auto; padding:43px 48px; text-align:center; background:#1D164B; border:1px solid rgba(190,177,255,.13); border-radius:20px; box-shadow:0 8px 24px rgba(0,0,0,.13); }
@@ -1484,6 +1493,7 @@ img { -webkit-user-drag: none; -webkit-user-select: none; user-select: none; poi
 .alphabet-course-hero { grid-template-columns:minmax(0,1fr) 220px; gap:20px; padding:24px; }
 .alphabet-course-stage-header { grid-template-columns:42px minmax(0,1fr) 110px; gap:11px; }
 }
+
 @media (max-width:900px) {
 .alphabet-theory-presentation-editorial .alphabet-theory-slide-layout { grid-template-columns:minmax(0,1fr); gap:35px; min-height:0; padding:42px 8px; }
 .alphabet-theory-presentation-editorial .alphabet-theory-slide-copy { max-width:680px; }
@@ -1491,6 +1501,7 @@ img { -webkit-user-drag: none; -webkit-user-select: none; user-select: none; poi
 .alphabet-visual-letters { max-width:440px; }
 .alphabet-vowel-board { max-width:620px; }
 }
+
 @media (max-width:700px) {
 .alphabet-preview-modal { grid-template-columns:1fr; height:auto; max-height:92vh; overflow-y:auto; }
 .alphabet-preview-visual { height:auto; min-height:220px; gap:12px; }
@@ -1501,6 +1512,7 @@ img { -webkit-user-drag: none; -webkit-user-select: none; user-select: none; poi
 .alphabet-immersive-mode { font-size:9px; letter-spacing:1px; }
 .alphabet-practice-page .alphabet-practice-progress { margin-bottom:16px; }
 }
+
 @media (max-width:650px) {
 .alphabet-course-page { padding-top:0; }
 .alphabet-course-hero { grid-template-columns:1fr; gap:20px; padding:22px 18px; border-radius:18px; }
@@ -1557,8 +1569,11 @@ img { -webkit-user-drag: none; -webkit-user-select: none; user-select: none; poi
 .alphabet-task-option { min-height:59px; padding:12px 14px; font-size:14px; }
 .alphabet-task-options:has(.alphabet-task-option:nth-child(5)) .alphabet-task-option { min-height:72px; }
 .alphabet-task-options:has(.alphabet-task-option:nth-child(5)) .alphabet-task-option span { font-size:23px; }
-.alphabet-audio-options,.alphabet-audio-choice-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
-.alphabet-audio-option,.alphabet-audio-choice-option { min-height:100px; }
+.alphabet-audio-choice-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+.alphabet-audio-choice-option { min-height:100px; }
+.alphabet-task-audio.alphabet-audio-compare { gap:9px; }
+.alphabet-audio-compare-card { min-height:112px; padding:12px 8px; }
+.alphabet-audio-player { width:68px; height:68px; }
 .alphabet-syllable-builder-stage { padding:19px 12px; }
 .alphabet-syllable-pool { gap:8px; }
 .alphabet-syllable-tile { min-height:55px; }

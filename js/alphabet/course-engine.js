@@ -246,7 +246,7 @@ function alphabetCourseRenderTheoryAudioBoard(title, items, hint = '', columnsOv
 
 // ============ THEORY PAGE ============
 let alphabetCourseTheorySlide = 0;
-function alphabetCourseGetTheory(lessonId) { return ({ 1: ALPHABET_LESSON_1_THEORY, 2: ALPHABET_LESSON_2_THEORY, 3: ALPHABET_LESSON_3_THEORY, 4: ALPHABET_LESSON_4_THEORY, 5: ALPHABET_LESSON_5_THEORY, 6: ALPHABET_LESSON_6_THEORY })[Number(lessonId)] || null; }
+function alphabetCourseGetTheory(lessonId) { return ({ 1: ALPHABET_LESSON_1_THEORY, 2: ALPHABET_LESSON_2_THEORY, 3: ALPHABET_LESSON_3_THEORY, 4: ALPHABET_LESSON_4_THEORY, 5: ALPHABET_LESSON_5_THEORY, 6: ALPHABET_LESSON_6_THEORY, 7: ALPHABET_LESSON_7_THEORY, 8: ALPHABET_LESSON_8_THEORY, 9: ALPHABET_LESSON_9_THEORY })[Number(lessonId)] || null; }
 function alphabetCourseTheoryChangeSlide(lessonId, direction) { const theory = alphabetCourseGetTheory(lessonId); if (!theory) return; alphabetCourseTheorySlide = Math.max(0, Math.min(theory.length - 1, alphabetCourseTheorySlide + direction)); alphabetCourseRenderTheory(lessonId, alphabetCourseTheorySlide); }
 function alphabetCourseRenderTheory(lessonId, slideIndex = 0) {
   const app = document.getElementById('app'), lesson = alphabetCourseGetLesson(lessonId), theory = alphabetCourseGetTheory(lessonId);
@@ -260,9 +260,9 @@ function alphabetCourseRenderTheory(lessonId, slideIndex = 0) {
 }
 
 // ============ PRACTICE DATA HELPERS ============
-function alphabetCourseGetTasks(lessonId) { return ({ 1: ALPHABET_LESSON_1_TASKS, 2: ALPHABET_LESSON_2_TASKS, 3: ALPHABET_LESSON_3_TASKS, 4: ALPHABET_LESSON_4_TASKS, 5: ALPHABET_LESSON_5_TASKS, 6: ALPHABET_LESSON_6_TASKS })[Number(lessonId)] || null; }
+function alphabetCourseGetTasks(lessonId) { return ({ 1: ALPHABET_LESSON_1_TASKS, 2: ALPHABET_LESSON_2_TASKS, 3: ALPHABET_LESSON_3_TASKS, 4: ALPHABET_LESSON_4_TASKS, 5: ALPHABET_LESSON_5_TASKS, 6: ALPHABET_LESSON_6_TASKS, 7: ALPHABET_LESSON_7_TASKS, 8: ALPHABET_LESSON_8_TASKS, 9: ALPHABET_LESSON_9_TASKS })[Number(lessonId)] || null; }
 
-const ALPHABET_LESSON_PRACTICE_VERSIONS = { 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 3 };
+const ALPHABET_LESSON_PRACTICE_VERSIONS = { 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 3, 7: 2, 8: 1, 9: 1 };
 
 function alphabetCourseGetPracticeData(lessonId) { const state = alphabetCourseGetLessonState(lessonId), version = ALPHABET_LESSON_PRACTICE_VERSIONS[lessonId] || 1; if (state.practiceVersion !== version) return { current: 0, answers: {} }; return state.practice || { current: 0, answers: {} }; }
 

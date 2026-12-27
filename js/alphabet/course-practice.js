@@ -160,3 +160,10 @@ const ALPHABET_STAGE_1_PRACTICE_TASKS = [
   { id: 29, section: 'ЧИТАЕМ СЛОВА', title: 'Собираем длинное слово', description: 'Перемешанные слоги нужно расположить в правильной последовательности.', type: 'sequence-build', question: 'Собери слово 고구마.', tiles: ['마', '고', '구'], correct: ['고', '구', '마'], explanation: '고 + 구 + 마 = 고구마. Все три слога читаются слева направо.' },
   { id: 30, section: 'ЧИТАЕМ СЛОВА', title: 'Финальная проверка чтения', description: 'Прослушай целое слово и найди его написание.', type: 'sound-choice', question: 'Какое слово произносится в записи?', audio: '바다', options: ['바다', '바지', '바나나', '다리'], correct: 0, explanation: 'В записи звучит 바다. Слово состоит из двух слогов: 바 + 다.' }
 ];
+
+// ============ STAGE PRACTICE DATA ============
+const ALPHABET_STAGE_PRACTICE_VERSIONS = { 1: 1 };
+
+function alphabetCourseGetStagePracticeTasks(stageId) {
+  return ({ 1: ALPHABET_STAGE_1_PRACTICE_TASKS })[Number(stageId)] || null;
+}

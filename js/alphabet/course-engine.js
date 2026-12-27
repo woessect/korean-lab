@@ -113,19 +113,373 @@ function alphabetCourseRenderCurrentLesson(stage, lesson) {
 
 // ============ STAGE PRACTICE CARD ============
 function alphabetCourseRenderStagePractice(stage) {
-  const progress = alphabetCourseGetStageProgress(stage), completed = progress.percentage === 100;
-  return `<section class="alphabet-stage-practice ${completed ? 'is-ready' : ''}">
+  const completedLessons = stage.lessons.filter(lesson => alphabetCourseGetStatus(lesson.id) === 'completed').length;
+  const totalLessons = stage.lessons.length;
+  const unlocked = totalLessons > 0 && completedLessons === totalLessons;
+  const tasks = alphabetCourseGetStagePracticeTasks(stage.id);
+  const data = alphabetCourseGetStagePracticeData(stage.id);
+  const completedTasks = tasks ? tasks.filter(task => data.answers?.[task.id]?.checked).length : 0;
+  const available = unlocked && Boolean(tasks);
+  const completed = Boolean(data.completed);
+  const inProgress = Boolean(data.startedAt && !completed);
+  const result = completed ? alphabetCourseGetStagePracticeResult(stage.id) : null;
+
+  const label = !unlocked ? 'ЗАКРЕПЛЕНИЕ МАТЕРИАЛА' : completed ? 'ПРАКТИКА ЗАВЕРШЕНА' : inProgress ? 'ПРОДОЛЖАЕМ ОБУЧЕНИЕ' : 'ЭТАП ЗАВЕРШЁН';
+  const info = !unlocked ? `${completedLessons} из ${totalLessons} уроков пройдено` : !tasks ? 'Практика готовится' : completed ? `${result.percentage}% правильных ответов` : inProgress ? `${completedTasks} из ${tasks.length} заданий выполнено` : `${tasks.length} заданий · без ограничения времени`;
+  const button = !unlocked ? 'Откроется после этапа' : !tasks ? 'Скоро будет доступна' : completed ? 'Посмотреть результат' : inProgress ? 'Продолжить практику' : 'Начать большую практику';
+
+  return `<section class="alphabet-stage-practice ${available ? 'is-ready' : ''} ${inProgress ? 'is-in-progress' : ''} ${completed ? 'is-completed' : ''}">
     <div class="alphabet-stage-practice-icon">✦</div>
     <div class="alphabet-stage-practice-copy">
-      <span class="alphabet-stage-practice-label">${completed ? 'ЭТАП ЗАВЕРШЁН' : 'ЗАКРЕПЛЕНИЕ МАТЕРИАЛА'}</span>
+      <span class="alphabet-stage-practice-label">${label}</span>
       <h2>Большая практика этапа ${stage.id}</h2>
-      <p>После завершения этапа здесь откроется большая практика по всему изученному материалу — включая предыдущие этапы.</p>
+      <p>Проверь знания по всему материалу этапа: от первых букв до самостоятельного чтения корейских слов. Прогресс сохраняется автоматически.</p>
     </div>
     <div class="alphabet-stage-practice-action">
-      <span>${completed ? 'Практика готовится' : `${progress.completed} из ${progress.total} уроков пройдено`}</span>
-      <button type="button" disabled>${completed ? 'Скоро будет доступна' : 'Откроется после этапа'}</button>
+      <span>${info}</span>
+      <button type="button" ${available ? `onclick="alphabetCourseStartStagePractice(${stage.id})"` : 'disabled'}>${button}</button>
     </div>
   </section>`;
+}
+
+// ============ STAGE PRACTICE STORAGE ============
+let alphabetCourseActiveStageId = 1;
+let alphabetCourseStagePracticeMode = 'normal';
+
+function alphabetCourseGetStagePracticeData(stageId) {
+  const version = ALPHABET_STAGE_PRACTICE_VERSIONS[stageId] || 1;
+  const saved = alphabetCourseState.stagePractice?.[String(stageId)];
+
+  if (saved && saved.version === version) return saved;
+
+  return { version, current: 0, answers: {}, completed: false, startedAt: null };
+}
+
+function alphabetCourseSaveStagePracticeData(stageId, data) {
+  if (!alphabetCourseState.stagePractice) alphabetCourseState.stagePractice = {};
+  alphabetCourseState.stagePractice[String(stageId)] = data;
+  alphabetCourseSaveState();
+}
+
+function alphabetCourseGetStagePracticeResult(stageId) {
+  const tasks = alphabetCourseGetStagePracticeTasks(stageId) || [];
+  const answers = alphabetCourseGetStagePracticeData(stageId).answers || {};
+  let correct = 0, total = 0;
+
+  tasks.forEach(task => {
+    const answer = answers[task.id];
+    if (!answer?.checked) return;
+    correct += answer.correct || 0;
+    total += answer.total || 0;
+  });
+
+  return {
+    correct,
+    total,
+    completedTasks: tasks.filter(task => answers[task.id]?.checked).length,
+    totalTasks: tasks.length,
+    percentage: total ? Math.round(correct / total * 100) : 0
+  };
+}
+
+// ============ STAGE PRACTICE: START ============
+function alphabetCourseStartStagePractice(stageId) {
+  stageId = Number(stageId);
+
+  const stage = ALPHABET_COURSE_STAGES.find(item => item.id === stageId);
+  const tasks = alphabetCourseGetStagePracticeTasks(stageId);
+
+  if (!stage || !tasks) return alphabetCourseNavigate('#/alphabet');
+
+  const unlocked = stage.lessons.length > 0 && stage.lessons.every(lesson => alphabetCourseGetStatus(lesson.id) === 'completed');
+  if (!unlocked) return alphabetCourseNavigate('#/alphabet');
+
+  const data = alphabetCourseGetStagePracticeData(stageId);
+
+  alphabetCourseActiveStageId = stageId;
+  alphabetCourseStagePracticeMode = 'normal';
+
+  if (data.completed) return alphabetCourseNavigate(`#/alphabet/stage/${stageId}/result`);
+
+  if (!data.startedAt) data.startedAt = new Date().toISOString();
+  alphabetCourseSaveStagePracticeData(stageId, data);
+
+  alphabetCourseNavigate(`#/alphabet/stage/${stageId}/practice`);
+}
+
+// ============ STAGE PRACTICE: SUBMIT ============
+function alphabetCourseSubmitStageTask(event) {
+  event.preventDefault();
+
+  const stageId = alphabetCourseActiveStageId;
+  const tasks = alphabetCourseGetStagePracticeTasks(stageId);
+  const data = alphabetCourseGetStagePracticeData(stageId);
+  const mode = alphabetCourseStagePracticeMode;
+
+  if (!tasks) return;
+
+  const runTasks = mode === 'review'
+    ? (data.review?.taskIds || []).map(id => tasks.find(task => task.id === id)).filter(Boolean)
+    : tasks;
+
+  const current = mode === 'review' ? data.review?.current || 0 : data.current || 0;
+  const task = runTasks[current];
+  const answers = mode === 'review' ? data.review?.answers : data.answers;
+
+  if (!task || answers?.[task.id]?.checked) return;
+
+  const formData = new FormData(event.target);
+
+  if (['choice', 'sound-choice', 'letter-sound', 'sound-compare', 'audio-set-choice', 'word-tap'].includes(task.type) && (formData.get('answer') === null || formData.get('answer') === '')) return;
+  if (task.type === 'syllable-build' && (!formData.get('consonant') || !formData.get('vowel'))) return;
+  if (task.type === 'matching') {
+    let matches = [];
+    try { matches = JSON.parse(formData.get('matches') || '[]'); } catch (error) {}
+    if (!Array.isArray(matches) || matches.length !== task.pairs.length) return;
+  }
+  if (task.type === 'sequence-build') {
+    let sequence = [];
+    try { sequence = JSON.parse(formData.get('sequence') || '[]'); } catch (error) {}
+    if (!Array.isArray(sequence) || sequence.length !== task.correct.length) return;
+  }
+  if (task.type === 'missing-letter' && !formData.get('answer')) return;
+
+  const result = alphabetCourseCheckTask(task, event.target);
+  const savedAnswer = { ...result, checked: true };
+
+  if (mode === 'review') data.review.answers[task.id] = savedAnswer;
+  else data.answers[task.id] = savedAnswer;
+
+  alphabetCourseSaveStagePracticeData(stageId, data);
+  alphabetCourseRenderStagePracticePage(stageId, mode);
+}
+
+// ============ STAGE PRACTICE: NEXT TASK ============
+function alphabetCourseNextStageTask() {
+  const stageId = alphabetCourseActiveStageId;
+  const tasks = alphabetCourseGetStagePracticeTasks(stageId);
+  const data = alphabetCourseGetStagePracticeData(stageId);
+  const mode = alphabetCourseStagePracticeMode;
+
+  if (!tasks) return;
+
+  const runTasks = mode === 'review'
+    ? (data.review?.taskIds || []).map(id => tasks.find(task => task.id === id)).filter(Boolean)
+    : tasks;
+
+  const current = mode === 'review' ? data.review?.current || 0 : data.current || 0;
+  const task = runTasks[current];
+  const answers = mode === 'review' ? data.review?.answers : data.answers;
+
+  if (!task || !answers?.[task.id]?.checked) return;
+
+  if (current < runTasks.length - 1) {
+    if (mode === 'review') data.review.current++;
+    else data.current++;
+
+    alphabetCourseSaveStagePracticeData(stageId, data);
+    return alphabetCourseRenderStagePracticePage(stageId, mode);
+  }
+
+  if (mode === 'review') {
+    const review = data.review;
+
+    review.taskIds.forEach(id => {
+      const answer = review.answers[id];
+
+      if (answer?.checked && answer.correct === answer.total) {
+        data.answers[id] = answer;
+      }
+    });
+
+    data.lastReview = {
+      taskIds: [...review.taskIds],
+      answers: { ...review.answers },
+      completedAt: new Date().toISOString()
+    };
+
+    delete data.review;
+    alphabetCourseSaveStagePracticeData(stageId, data);
+
+    return alphabetCourseNavigate(`#/alphabet/stage/${stageId}/review-result`);
+  }
+
+  data.completed = true;
+  data.completedAt = new Date().toISOString();
+  data.result = alphabetCourseGetStagePracticeResult(stageId);
+
+  alphabetCourseSaveStagePracticeData(stageId, data);
+  alphabetCourseNavigate(`#/alphabet/stage/${stageId}/result`);
+}
+
+// ============ STAGE PRACTICE PAGE ============
+function alphabetCourseRenderStagePracticePage(stageId, mode = 'normal') {
+  stageId = Number(stageId);
+
+  const stage = ALPHABET_COURSE_STAGES.find(item => item.id === stageId);
+  const tasks = alphabetCourseGetStagePracticeTasks(stageId);
+
+  if (!stage || !tasks) return alphabetCourseRenderOverview();
+
+  const unlocked = stage.lessons.length > 0 && stage.lessons.every(lesson => alphabetCourseGetStatus(lesson.id) === 'completed');
+  if (!unlocked) return alphabetCourseNavigate('#/alphabet');
+
+  const data = alphabetCourseGetStagePracticeData(stageId);
+
+  if (mode === 'normal' && data.completed) return alphabetCourseNavigate(`#/alphabet/stage/${stageId}/result`);
+
+  if (mode === 'review' && !data.review?.taskIds?.length) {
+    return alphabetCourseStartStagePracticeReview(stageId);
+  }
+
+  alphabetCourseActiveStageId = stageId;
+  alphabetCourseStagePracticeMode = mode;
+
+  const runTasks = mode === 'review'
+    ? data.review.taskIds.map(id => tasks.find(task => task.id === id)).filter(Boolean)
+    : tasks;
+
+  const current = Math.min(
+    mode === 'review' ? data.review.current || 0 : data.current || 0,
+    runTasks.length - 1
+  );
+
+  const task = runTasks[current];
+  const savedAnswer = mode === 'review' ? data.review.answers?.[task.id] : data.answers?.[task.id];
+  const answers = mode === 'review' ? data.review.answers : data.answers;
+  const completedTasks = runTasks.filter(item => answers?.[item.id]?.checked).length;
+  const percentage = Math.round(completedTasks / runTasks.length * 100);
+
+  if (!task) return alphabetCourseNavigate(`#/alphabet/stage/${stageId}/result`);
+
+  const modeLabel = mode === 'review' ? 'ПОВТОРЕНИЕ ОШИБОК' : 'НАКОПИТЕЛЬНАЯ ПРАКТИКА';
+  const sectionLabel = task.section || 'ПРАКТИКА ЭТАПА';
+
+  const app = document.getElementById('app');
+
+  app.innerHTML = `<div class="alphabet-course-page alphabet-lesson-page alphabet-immersive-page alphabet-practice-page alphabet-stage-practice-page">
+    <div class="alphabet-immersive-topbar">
+      <a class="alphabet-immersive-exit" href="#/alphabet"><span>←</span> К программе</a>
+      <div class="alphabet-immersive-mode"><span></span> ${modeLabel}</div>
+    </div>
+    <main class="alphabet-immersive-main">
+      <div class="alphabet-practice-progress">
+        <div class="alphabet-practice-progress-top">
+          <span>ЗАДАНИЕ ${String(current + 1).padStart(2, '0')} ИЗ ${runTasks.length}</span>
+          <strong>${percentage}%</strong>
+        </div>
+        <div class="alphabet-course-progress-track">
+          <div class="alphabet-course-progress-fill" style="width:${percentage}%"></div>
+        </div>
+      </div>
+      <section class="alphabet-task-card">
+        <div class="alphabet-task-heading">
+          <span class="alphabet-task-number">${String(current + 1).padStart(2, '0')}</span>
+          <div>
+            <span class="alphabet-course-eyebrow">${escapeHtml(sectionLabel)}</span>
+            <h2>${escapeHtml(task.title)}</h2>
+          </div>
+        </div>
+        <p class="alphabet-task-description">${escapeHtml(task.description)}</p>
+        <div class="alphabet-task-question">
+          ${escapeHtml(task.question || '')}
+          ${alphabetCourseRenderTaskMedia(task, savedAnswer, Boolean(savedAnswer?.checked))}
+        </div>
+        ${alphabetCourseRenderTask(task, savedAnswer, current === runTasks.length - 1, 'stage')}
+      </section>
+    </main>
+  </div>`;
+
+  if (task.type === 'matching') {
+    alphabetCourseUpdateMatchingConnections(app.querySelector('.alphabet-task-form'));
+  }
+}
+
+// ============ STAGE PRACTICE: REPEAT ERRORS ============
+function alphabetCourseStartStagePracticeReview(stageId) {
+  stageId = Number(stageId);
+
+  const tasks = alphabetCourseGetStagePracticeTasks(stageId);
+  const data = alphabetCourseGetStagePracticeData(stageId);
+
+  if (!tasks || !data.completed) return alphabetCourseNavigate('#/alphabet');
+
+  if (data.review?.taskIds?.length) {
+    return alphabetCourseNavigate(`#/alphabet/stage/${stageId}/review`);
+  }
+
+  const mistakes = tasks.filter(task => {
+    const answer = data.answers?.[task.id];
+    return !answer?.checked || answer.correct < answer.total;
+  });
+
+  if (!mistakes.length) return alphabetCourseNavigate(`#/alphabet/stage/${stageId}/result`);
+
+  data.review = {
+    taskIds: mistakes.map(task => task.id),
+    current: 0,
+    answers: {},
+    startedAt: new Date().toISOString()
+  };
+
+  alphabetCourseSaveStagePracticeData(stageId, data);
+  alphabetCourseNavigate(`#/alphabet/stage/${stageId}/review`);
+}
+
+// ============ STAGE PRACTICE RESULT ============
+function alphabetCourseRenderStagePracticeResult(stageId, reviewResult = false) {
+  stageId = Number(stageId);
+
+  const stage = ALPHABET_COURSE_STAGES.find(item => item.id === stageId);
+  const tasks = alphabetCourseGetStagePracticeTasks(stageId);
+  const data = alphabetCourseGetStagePracticeData(stageId);
+
+  if (!stage || !tasks || !data.completed) return alphabetCourseNavigate('#/alphabet');
+
+  const result = alphabetCourseGetStagePracticeResult(stageId);
+  const mistakes = tasks.filter(task => {
+    const answer = data.answers?.[task.id];
+    return !answer?.checked || answer.correct < answer.total;
+  });
+
+  const lastReview = data.lastReview;
+  const reviewCorrect = lastReview
+    ? lastReview.taskIds.filter(id => lastReview.answers[id]?.correct === lastReview.answers[id]?.total).length
+    : 0;
+
+  const allCorrect = mistakes.length === 0;
+  const app = document.getElementById('app');
+
+  app.innerHTML = `<div class="alphabet-course-page alphabet-lesson-page alphabet-result-page">
+    <div class="alphabet-result-card">
+      <div class="alphabet-result-icon">${allCorrect ? '✦' : '✓'}</div>
+      <span class="alphabet-course-eyebrow">${reviewResult ? 'ПОВТОРЕНИЕ ОШИБОК' : 'БОЛЬШАЯ ПРАКТИКА · ЭТАП ' + stageId}</span>
+      <h1>${allCorrect ? 'Отличный результат!' : 'Практика завершена!'}</h1>
+      <p>${allCorrect ? 'Все задания выполнены правильно. Материал этапа успешно закреплён.' : 'Все задания пройдены. Можно вернуться к тем, которые вызвали затруднения.'}</p>
+
+      <div class="alphabet-result-score">
+        <strong>${result.correct} / ${result.total}</strong>
+        <span>ПРАВИЛЬНЫХ ОТВЕТОВ</span>
+      </div>
+
+      <div class="alphabet-result-progress">
+        <div style="width:${result.percentage}%"></div>
+      </div>
+
+      <div class="alphabet-result-details">
+        <div><strong>${result.percentage}%</strong><span>ТОЧНОСТЬ</span></div>
+        <div><strong>${result.correct}</strong><span>ПРАВИЛЬНЫХ</span></div>
+        <div><strong>${result.completedTasks}/${result.totalTasks}</strong><span>ЗАДАНИЙ</span></div>
+      </div>
+
+      ${reviewResult && lastReview ? `<p>В последнем повторении исправлено ${reviewCorrect} из ${lastReview.taskIds.length} заданий.</p>` : ''}
+
+      <div class="alphabet-result-actions">
+        ${mistakes.length ? `<button type="button" class="alphabet-course-continue" onclick="alphabetCourseStartStagePracticeReview(${stageId})">Повторить ошибки (${mistakes.length}) <span>↻</span></button>` : `<div class="alphabet-result-xp">✦ Все ошибки исправлены!</div>`}
+        <a class="alphabet-result-back" href="#/alphabet">Вернуться к программе →</a>
+      </div>
+    </div>
+  </div>`;
 }
 
 // ============ COURSE OVERVIEW ============
@@ -1400,7 +1754,7 @@ function alphabetCourseCheckTask(task, form) {
 }
 
 // ============ TASK RENDERER ============
-function alphabetCourseRenderTask(task, savedAnswer, isLast) {
+function alphabetCourseRenderTask(task, savedAnswer, isLast, context = 'lesson') {
   const savedAnswers = savedAnswer?.answers || {}, disabled = savedAnswer?.checked ? 'disabled' : '';
   let fieldsHTML = '';
   const renderOptions = (className) => `<div class="${className}">${task.options.map((option, index) => `<label class="alphabet-task-option"><input type="radio" name="answer" value="${index}" ${savedAnswers.answer === index ? 'checked' : ''} ${disabled} required><span>${escapeHtml(option)}</span></label>`).join('')}</div>`;
@@ -1420,8 +1774,10 @@ function alphabetCourseRenderTask(task, savedAnswer, isLast) {
   const isCorrect = savedAnswer?.correct === savedAnswer?.total;
   const feedbackTitle = task.type === 'syllable-build' ? (isCorrect ? 'Слог собран правильно!' : 'Проверь сочетание букв') : task.type === 'missing-letter' ? (isCorrect ? 'Слог восстановлен!' : 'Проверь выбранную букву') : task.type === 'sequence-build' ? (isCorrect ? 'Слово собрано правильно!' : 'Проверь порядок слогов') : task.type === 'word-tap' ? (isCorrect ? 'Нужный слог найден!' : 'Посмотри на подсвеченный слог') : `${savedAnswer?.correct} из ${savedAnswer?.total} правильно`;
   const feedback = savedAnswer?.checked ? `<div class="alphabet-task-feedback ${isCorrect ? 'success' : 'review'}"><strong>${feedbackTitle}</strong><p>${escapeHtml(task.explanation)}</p></div>` : '';
-  const action = savedAnswer?.checked ? `<button type="button" class="alphabet-course-continue" onclick="alphabetCourseNextTask()">${isLast ? 'Посмотреть результат' : 'Следующее задание'} <span>→</span></button>` : `<button type="submit" class="alphabet-course-continue">Проверить ответ <span>→</span></button>`;
-  return `<form class="alphabet-task-form" onsubmit="alphabetCourseSubmitTask(event)">${fieldsHTML}${feedback}<div class="alphabet-task-actions">${action}</div></form>`;
+  const submitHandler = context === 'stage' ? 'alphabetCourseSubmitStageTask(event)' : 'alphabetCourseSubmitTask(event)';
+  const nextHandler = context === 'stage' ? 'alphabetCourseNextStageTask()' : 'alphabetCourseNextTask()';
+  const action = savedAnswer?.checked ? `<button type="button" class="alphabet-course-continue" onclick="${nextHandler}">${isLast ? 'Посмотреть результат' : 'Следующее задание'} <span>→</span></button>` : `<button type="submit" class="alphabet-course-continue">Проверить ответ <span>→</span></button>`;
+  return `<form class="alphabet-task-form" onsubmit="${submitHandler}">${fieldsHTML}${feedback}<div class="alphabet-task-actions">${action}</div></form>`;
 }
 
 // ============ TASK QUESTION MEDIA ============

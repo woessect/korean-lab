@@ -81,36 +81,19 @@ function viewHome() {
   <div class="home-main-column">
     <!-- Продолжить обучение и Пёри -->
     <section class="home-hero-layout">
-      <div class="home-continue">
-        <div class="home-continue-content">
-          <h1>안녕하세요!</h1>
-          <p>Готов(а) продолжить изучение корейского языка?</p>
-
-          <a href="${nextHref}" class="home-continue-link">
-            <img src="images/icon-play.png" class="continue-icon-play" alt="">
-            <span>Продолжить обучение</span>
-            <img src="images/icon-arrow-right.png" class="continue-icon-arrow" alt="">
-          </a>
-        </div>
-      </div>
-
-      <div class="home-byeori-hero">
-        <!-- Башня Намсан -->
-        <img src="images/byeori-bg-light.png" class="home-namsan-tower home-namsan-light" alt="">
-        <img src="images/byeori-bg-dark.png" class="home-namsan-tower home-namsan-dark" alt="">
-
-        <!-- Второе облако — позади Пёри -->
-        <img src="images/byeori-cloud-home-light2.png" class="home-cloud home-cloud-back home-cloud-light" alt="">
-        <img src="images/byeori-cloud-home-dark2.png" class="home-cloud home-cloud-back home-cloud-dark" alt="">
-
-        <!-- Облако -->
-        <img src="images/byeori-cloud-home-light.png" class="home-cloud home-cloud-light" alt="">
-        <img src="images/byeori-cloud-home-dark.png" class="home-cloud home-cloud-dark" alt="">
-
-        <!-- Пёри -->
-        <img src="images/byeori-home.png" class="home-byeori-character" alt="별이">
-      </div>
-    </section>
+  <div class="home-continue">
+    <div class="home-continue-content">
+      <span class="home-hero-eyebrow">한국어 학습 플랫폼</span>
+      <h1>안녕하세요!</h1>
+      <p>Продолжим изучение корейского языка?</p>
+      <a href="${nextHref}" class="home-continue-link">
+        <img src="images/icon-play.png" class="continue-icon-play" alt="">
+        <span>Продолжить обучение</span>
+        <img src="images/icon-arrow-right.png" class="continue-icon-arrow" alt="">
+      </a>
+    </div>
+  </div>
+</section>
 
         <!-- Нижняя часть главной -->
     <div class="home-lower-area">
@@ -173,13 +156,11 @@ function viewHome() {
         </section>
 
         <section class="home-music">
-          <div class="home-music-byeori">
-            <img src="images/home-music-byeori.png" alt="">
-          </div>
-          <div class="home-music-quote">
-            <h2>Учись, играй<br>и достигай новых вершин! 💜</h2>
-          </div>
-                </section>
+  <div class="home-music-quote">
+    <span class="home-music-label">ТВОЁ ВДОХНОВЕНИЕ</span>
+    <h2>Учись, открывай новое<br>и достигай своих целей.</h2>
+  </div>
+</section>
       </div>
     </div>
   </div>

@@ -113,27 +113,52 @@ function alphabetCourseRenderCurrentLesson(stage, lesson) {
 
 // ============ STAGE PRACTICE CARD ============
 function alphabetCourseRenderStagePractice(stage) {
-  const completedLessons = stage.lessons.filter(lesson => alphabetCourseGetStatus(lesson.id) === 'completed').length;
   const totalLessons = stage.lessons.length;
-  const unlocked = totalLessons > 0 && completedLessons === totalLessons;
+  const completedLessons = stage.lessons.filter(lesson => alphabetCourseGetStatus(lesson.id) === 'completed').length;
+  const unlocked = totalLessons > 0 && stage.lessons.every(lesson => alphabetCourseGetStatus(lesson.id) === 'completed');
+
   const tasks = alphabetCourseGetStagePracticeTasks(stage.id);
   const data = alphabetCourseGetStagePracticeData(stage.id);
   const completedTasks = tasks ? tasks.filter(task => data.answers?.[task.id]?.checked).length : 0;
-  const available = unlocked && Boolean(tasks);
+  const available = unlocked && Array.isArray(tasks) && tasks.length > 0;
   const completed = Boolean(data.completed);
   const inProgress = Boolean(data.startedAt && !completed);
   const result = completed ? alphabetCourseGetStagePracticeResult(stage.id) : null;
 
-  const label = !unlocked ? 'ЗАКРЕПЛЕНИЕ МАТЕРИАЛА' : completed ? 'ПРАКТИКА ЗАВЕРШЕНА' : inProgress ? 'ПРОДОЛЖАЕМ ОБУЧЕНИЕ' : 'ЭТАП ЗАВЕРШЁН';
-  const info = !unlocked ? `${completedLessons} из ${totalLessons} уроков пройдено` : !tasks ? 'Практика готовится' : completed ? `${result.percentage}% правильных ответов` : inProgress ? `${completedTasks} из ${tasks.length} заданий выполнено` : `${tasks.length} заданий · без ограничения времени`;
-  const button = !unlocked ? 'Откроется после этапа' : !tasks ? 'Скоро будет доступна' : completed ? 'Посмотреть результат' : inProgress ? 'Продолжить практику' : 'Начать большую практику';
+  const label = !unlocked
+    ? 'ЗАКРЕПЛЕНИЕ МАТЕРИАЛА'
+    : completed
+      ? 'ПРАКТИКА ЗАВЕРШЕНА'
+      : inProgress
+        ? 'ПРОДОЛЖАЕМ ОБУЧЕНИЕ'
+        : 'ЭТАП ЗАВЕРШЁН';
+
+  const info = !unlocked
+    ? `${completedLessons} из ${totalLessons} уроков пройдено`
+    : !tasks
+      ? 'Практика готовится'
+      : completed
+        ? `${result.percentage}% правильных ответов`
+        : inProgress
+          ? `${completedTasks} из ${tasks.length} заданий выполнено`
+          : `${tasks.length} заданий · без ограничения времени`;
+
+  const button = !unlocked
+    ? 'Откроется после этапа'
+    : !tasks
+      ? 'Скоро будет доступна'
+      : completed
+        ? 'Посмотреть результат'
+        : inProgress
+          ? 'Продолжить практику'
+          : 'Начать большую практику';
 
   return `<section class="alphabet-stage-practice ${available ? 'is-ready' : ''} ${inProgress ? 'is-in-progress' : ''} ${completed ? 'is-completed' : ''}">
     <div class="alphabet-stage-practice-icon">✦</div>
     <div class="alphabet-stage-practice-copy">
       <span class="alphabet-stage-practice-label">${label}</span>
       <h2>Большая практика этапа ${stage.id}</h2>
-      <p>Проверь знания по всему материалу этапа: от первых букв до самостоятельного чтения корейских слов. Прогресс сохраняется автоматически.</p>
+      <p>Практика по всему материалу этапа: буквы, составление слогов, аудирование и чтение. Прогресс сохраняется автоматически.</p>
     </div>
     <div class="alphabet-stage-practice-action">
       <span>${info}</span>
@@ -1757,6 +1782,7 @@ function alphabetCourseCheckTask(task, form) {
 function alphabetCourseRenderTask(task, savedAnswer, isLast, context = 'lesson') {
   const savedAnswers = savedAnswer?.answers || {}, disabled = savedAnswer?.checked ? 'disabled' : '';
   let fieldsHTML = '';
+
   const renderOptions = (className) => `<div class="${className}">${task.options.map((option, index) => `<label class="alphabet-task-option"><input type="radio" name="answer" value="${index}" ${savedAnswers.answer === index ? 'checked' : ''} ${disabled} required><span>${escapeHtml(option)}</span></label>`).join('')}</div>`;
 
   if (task.type === 'choice') fieldsHTML = renderOptions('alphabet-task-options');
@@ -1768,16 +1794,134 @@ function alphabetCourseRenderTask(task, savedAnswer, isLast, context = 'lesson')
   if (task.type === 'missing-letter') fieldsHTML = alphabetCourseRenderMissingLetter(task, savedAnswers, disabled, Boolean(savedAnswer?.checked), savedAnswer?.correct === savedAnswer?.total);
   if (task.type === 'sequence-build') fieldsHTML = alphabetCourseRenderSequenceBuilder(task, savedAnswers, disabled, Boolean(savedAnswer?.checked), savedAnswer?.correct === savedAnswer?.total);
   if (task.type === 'word-tap') fieldsHTML = alphabetCourseRenderWordTap(task, savedAnswers, disabled, Boolean(savedAnswer?.checked), savedAnswer?.correct === savedAnswer?.total);
-  if (task.type === 'select') { alphabetCourseInstallSelectCloseHandler(); fieldsHTML = `<div class="alphabet-task-fields">${task.fields.map(field => { const index = Number.isInteger(savedAnswers[field.id]) ? savedAnswers[field.id] : -1, label = index >= 0 ? field.options[index] : 'Выбери вариант...'; return `<div class="alphabet-task-field"><span>${escapeHtml(field.label)}</span><div class="alphabet-custom-select"><input type="hidden" name="${escapeHtml(field.id)}" value="${index >= 0 ? index : ''}" ${disabled}><button type="button" class="alphabet-custom-select-trigger" aria-haspopup="listbox" aria-expanded="false" onclick="alphabetCourseToggleSelect(this)" ${disabled}><span class="alphabet-custom-select-value ${index >= 0 ? 'selected' : 'placeholder'}">${escapeHtml(label)}</span><span class="alphabet-custom-select-arrow"></span></button><div class="alphabet-custom-select-menu" role="listbox">${field.options.map((option, i) => `<button type="button" class="alphabet-custom-select-option ${index === i ? 'selected' : ''}" role="option" aria-selected="${index === i}" data-value="${i}" onclick="alphabetCourseChooseSelect(this)">${escapeHtml(option)}</button>`).join('')}</div></div></div>`; }).join('')}</div>`; }
-  if (task.type === 'text') fieldsHTML = `<div class="alphabet-task-fields">${task.fields.map(field => `<label class="alphabet-task-field"><span class="alphabet-task-word">${escapeHtml(field.label)}</span><input type="text" name="${field.id}" placeholder="Например: 한+국" value="${escapeHtml(savedAnswers[field.id] || '')}" ${disabled}></label>`).join('')}</div>`;
 
-  const isCorrect = savedAnswer?.correct === savedAnswer?.total;
-  const feedbackTitle = task.type === 'syllable-build' ? (isCorrect ? 'Слог собран правильно!' : 'Проверь сочетание букв') : task.type === 'missing-letter' ? (isCorrect ? 'Слог восстановлен!' : 'Проверь выбранную букву') : task.type === 'sequence-build' ? (isCorrect ? 'Слово собрано правильно!' : 'Проверь порядок слогов') : task.type === 'word-tap' ? (isCorrect ? 'Нужный слог найден!' : 'Посмотри на подсвеченный слог') : `${savedAnswer?.correct} из ${savedAnswer?.total} правильно`;
-  const feedback = savedAnswer?.checked ? `<div class="alphabet-task-feedback ${isCorrect ? 'success' : 'review'}"><strong>${feedbackTitle}</strong><p>${escapeHtml(task.explanation)}</p></div>` : '';
+  if (task.type === 'select') {
+    alphabetCourseInstallSelectCloseHandler();
+    fieldsHTML = `<div class="alphabet-task-fields">${task.fields.map(field => {
+      const index = Number.isInteger(savedAnswers[field.id]) ? savedAnswers[field.id] : -1;
+      const label = index >= 0 ? field.options[index] : 'Выбери вариант...';
+      return `<div class="alphabet-task-field"><span>${escapeHtml(field.label)}</span><div class="alphabet-custom-select"><input type="hidden" name="${escapeHtml(field.id)}" value="${index >= 0 ? index : ''}" ${disabled}><button type="button" class="alphabet-custom-select-trigger" aria-haspopup="listbox" aria-expanded="false" onclick="alphabetCourseToggleSelect(this)" ${disabled}><span class="alphabet-custom-select-value ${index >= 0 ? 'selected' : 'placeholder'}">${escapeHtml(label)}</span><span class="alphabet-custom-select-arrow"></span></button><div class="alphabet-custom-select-menu" role="listbox">${field.options.map((option, i) => `<button type="button" class="alphabet-custom-select-option ${index === i ? 'selected' : ''}" role="option" aria-selected="${index === i}" data-value="${i}" onclick="alphabetCourseChooseSelect(this)">${escapeHtml(option)}</button>`).join('')}</div></div></div>`;
+    }).join('')}</div>`;
+  }
+
+  if (task.type === 'text') {
+    fieldsHTML = `<div class="alphabet-task-fields">${task.fields.map(field => `<label class="alphabet-task-field"><span class="alphabet-task-word">${escapeHtml(field.label)}</span><input type="text" name="${field.id}" placeholder="Например: 한+국" value="${escapeHtml(savedAnswers[field.id] || '')}" ${disabled}></label>`).join('')}</div>`;
+  }
+
+  const isCorrect = Boolean(savedAnswer?.checked && savedAnswer.correct === savedAnswer.total);
+
+  const correctTitles = {
+    'choice': 'Верно!',
+    'sound-choice': 'Отлично услышано!',
+    'sound-compare': 'Звук определён правильно!',
+    'letter-sound': 'Именно этот слог!',
+    'audio-set-choice': 'Отличное восприятие на слух!',
+    'syllable-build': 'Слог собран правильно!',
+    'matching': 'Все пары найдены!',
+    'missing-letter': 'Слог восстановлен!',
+    'sequence-build': 'Слово собрано правильно!',
+    'word-tap': 'Нужный слог найден!',
+    'select': 'Все ответы верны!',
+    'text': 'Ответ верный!'
+  };
+
+  const incorrectTitles = {
+    'choice': 'Попробуем ещё раз?',
+    'sound-choice': 'Послушай ещё раз',
+    'sound-compare': 'Обрати внимание на звучание',
+    'letter-sound': 'Проверь начальный звук',
+    'audio-set-choice': 'Попробуй различить звуки',
+    'syllable-build': 'Проверь сочетание букв',
+    'matching': 'Некоторые пары не совпали',
+    'missing-letter': 'Нужна другая буква',
+    'sequence-build': 'Проверь порядок слогов',
+    'word-tap': 'Посмотри на правильный слог',
+    'select': 'Проверь свои ответы',
+    'text': 'Посмотри правильный вариант'
+  };
+
+  const feedback = savedAnswer?.checked ? `
+    <div class="alphabet-answer-feedback ${isCorrect ? 'is-correct' : 'is-incorrect'}" role="status" aria-live="polite">
+      <div class="alphabet-answer-feedback-icon">${isCorrect ? '✓' : '↻'}</div>
+      <div class="alphabet-answer-feedback-content">
+        <span class="alphabet-answer-feedback-label">${isCorrect ? 'ОТЛИЧНЫЙ РЕЗУЛЬТАТ' : 'РАЗБЕРЁМ ОТВЕТ'}</span>
+        <strong>${isCorrect ? correctTitles[task.type] || 'Верно!' : incorrectTitles[task.type] || 'Попробуем ещё раз?'}</strong>
+        <p>${escapeHtml(task.explanation || (isCorrect ? 'Ответ принят.' : 'Обрати внимание на правильный вариант.'))}</p>
+      </div>
+    </div>
+  ` : '';
+
   const submitHandler = context === 'stage' ? 'alphabetCourseSubmitStageTask(event)' : 'alphabetCourseSubmitTask(event)';
   const nextHandler = context === 'stage' ? 'alphabetCourseNextStageTask()' : 'alphabetCourseNextTask()';
-  const action = savedAnswer?.checked ? `<button type="button" class="alphabet-course-continue" onclick="${nextHandler}">${isLast ? 'Посмотреть результат' : 'Следующее задание'} <span>→</span></button>` : `<button type="submit" class="alphabet-course-continue">Проверить ответ <span>→</span></button>`;
+
+  const action = savedAnswer?.checked
+    ? `<button type="button" class="alphabet-course-continue" onclick="${nextHandler}">${isLast ? 'Посмотреть результат' : 'Следующее задание'} <span>→</span></button>`
+    : `<button type="submit" class="alphabet-course-continue">Проверить ответ <span>→</span></button>`;
+
   return `<form class="alphabet-task-form" onsubmit="${submitHandler}">${fieldsHTML}${feedback}<div class="alphabet-task-actions">${action}</div></form>`;
+}
+
+// ============ KOREAN LAB FEEDBACK SOUNDS ============
+function alphabetCoursePlayFeedbackSound(isCorrect) {
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+
+    const audio = window.alphabetFeedbackAudioContext || (window.alphabetFeedbackAudioContext = new AudioContextClass());
+
+    const compressor = audio.createDynamicsCompressor();
+    compressor.threshold.value = -16;
+    compressor.knee.value = 18;
+    compressor.ratio.value = 4;
+    compressor.attack.value = 0.003;
+    compressor.release.value = 0.15;
+    compressor.connect(audio.destination);
+
+    const playTone = (frequency, delay, duration, volume, type = 'sine') => {
+      const oscillator = audio.createOscillator();
+      const filter = audio.createBiquadFilter();
+      const gain = audio.createGain();
+
+      const start = audio.currentTime + delay;
+
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(frequency, start);
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(type === 'triangle' ? 3200 : 4200, start);
+
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(volume, start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+
+      oscillator.connect(filter);
+      filter.connect(gain);
+      gain.connect(compressor);
+
+      oscillator.start(start);
+      oscillator.stop(start + duration + 0.03);
+    };
+
+    const play = () => {
+      if (isCorrect) {
+        // Мягкий двухнотный сигнал подтверждения
+        playTone(587.33, 0, 0.12, 0.11, 'sine');
+        playTone(783.99, 0.09, 0.17, 0.09, 'sine');
+      } else {
+        // Мягкий низкий сигнал ошибки
+        playTone(392, 0, 0.17, 0.19, 'triangle');
+        playTone(311.13, 0.13, 0.22, 0.18, 'sine');
+      }
+    };
+
+    if (audio.state === 'suspended') {
+      audio.resume().then(play).catch(() => {});
+    } else {
+      play();
+    }
+  } catch (error) {
+    // Звуковые эффекты не должны мешать работе практики.
+  }
 }
 
 // ============ TASK QUESTION MEDIA ============
@@ -1848,6 +1992,7 @@ function alphabetCourseSubmitTask(event) {
   if (task.type === 'missing-letter' && !formData.get('answer')) return;
   if (task.type === 'word-tap' && (formData.get('answer') === null || formData.get('answer') === '')) return;
   const result = alphabetCourseCheckTask(task, event.target);
+  alphabetCoursePlayFeedbackSound(result.correct === result.total);
   practice.answers = practice.answers || {};
   practice.answers[task.id] = { ...result, checked: true };
   alphabetCourseSaveActivePracticeData(lessonId, practice);
@@ -1900,6 +2045,33 @@ function alphabetCourseRenderResult(lessonId) {
   if (!tasks) return alphabetCourseRenderPlaceholder(lesson);
   const result = alphabetCourseGetResult(lessonId);
   if (result.completedTasks < tasks.length) { if (alphabetCourseGetStatus(lessonId) === 'completed') return alphabetCourseStartExpandedPractice(lessonId); return alphabetCourseNavigate(`#/alphabet/lesson/${lessonId}/practice`); }
+
   const app = document.getElementById('app'), xp = ALPHABET_LESSON_PREVIEWS[lessonId]?.xp || 10, nextLesson = alphabetCourseGetLesson(lessonId + 1), percentage = result.percentage, success = percentage >= 80;
-  app.innerHTML = `<div class="alphabet-course-page alphabet-result-page"><div class="alphabet-result-card"><div class="alphabet-result-icon">${success ? '✦' : '✓'}</div><span class="alphabet-course-eyebrow">УРОК ${String(lessonId).padStart(2, '0')} · ЗАВЕРШЁН</span><h1>${success ? 'Отличная работа!' : 'Урок завершён!'}</h1><p>${escapeHtml(lesson.title)} — ${success ? 'задания выполнены отлично.' : 'результаты сохранены. Продолжай тренироваться!'}</p><div class="alphabet-result-score"><strong>${result.correct} / ${result.total}</strong><span>ПРАВИЛЬНЫХ ОТВЕТОВ</span></div><div class="alphabet-result-progress"><div style="width:${percentage}%"></div></div><div class="alphabet-result-details"><div><strong>${percentage}%</strong><span>ТОЧНОСТЬ</span></div><div><strong>${result.correct}</strong><span>ПРАВИЛЬНЫХ</span></div><div><strong>${result.completedTasks}/${result.totalTasks}</strong><span>ЗАДАНИЙ</span></div></div><div class="alphabet-result-xp">✦ +${xp} XP</div><div class="alphabet-result-actions"><button type="button" class="alphabet-course-continue" onclick="alphabetCourseStartReplay(${lessonId})">Повторить тест без XP <span>↻</span></button><a class="alphabet-result-back" href="${nextLesson ? `#/alphabet/lesson/${nextLesson.id}/preview` : '#/alphabet'}">${nextLesson ? 'Следующий урок →' : 'К программе →'}</a></div></div></div>`;
+
+  app.innerHTML = `<div class="alphabet-course-page alphabet-result-page">
+    <div class="alphabet-result-card">
+      <div class="alphabet-result-icon">${success ? '✦' : '✓'}</div>
+      <span class="alphabet-course-eyebrow">УРОК ${String(lessonId).padStart(2, '0')} · ЗАВЕРШЁН</span>
+      <h1>${success ? 'Отличная работа!' : 'Урок завершён!'}</h1>
+      <p>${escapeHtml(lesson.title)} — ${success ? 'задания выполнены отлично.' : 'результаты сохранены. Продолжай тренироваться!'}</p>
+      <div class="alphabet-result-score">
+        <strong>${result.correct} / ${result.total}</strong>
+        <span>ПРАВИЛЬНЫХ ОТВЕТОВ</span>
+      </div>
+      <div class="alphabet-result-progress">
+        <div style="width:${percentage}%"></div>
+      </div>
+      <div class="alphabet-result-details">
+        <div><strong>${percentage}%</strong><span>ТОЧНОСТЬ</span></div>
+        <div><strong>${result.correct}</strong><span>ПРАВИЛЬНЫХ</span></div>
+        <div><strong>${result.completedTasks}/${result.totalTasks}</strong><span>ЗАДАНИЙ</span></div>
+      </div>
+      <div class="alphabet-result-xp">✦ +${xp} XP</div>
+      <div class="alphabet-result-actions">
+        <button type="button" class="alphabet-course-continue" onclick="alphabetCourseStartReplay(${lessonId})">Повторить тест без XP <span>↻</span></button>
+        ${nextLesson ? `<a class="alphabet-result-back" href="#/alphabet/lesson/${nextLesson.id}/preview">Следующий урок →</a>` : ''}
+        <a class="alphabet-result-back" href="#/alphabet">Вернуться к программе</a>
+      </div>
+    </div>
+  </div>`;
 }

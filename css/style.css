@@ -1,6 +1,6 @@
 :root { --bg: #100E2B; --shell-bg: #17143B; --panel: #211269; --panel-soft: #2A1880; --text: #F7F2FF; --text-muted: #B9AEDC; --accent: #7545F5; --accent-2: #54B9FF; --accent-soft: rgba(117, 69, 245, 0.18); --accent-gold: #FFC94F; --accent-pink: #FF91D0; --accent-mint: #8ED6C2; --xp-blue: #55C5FF; --xp-purple: #8554F7; --progress-bg: #59458F; --border: #59458F; --success: #8ED63B; --error: #FF686F; --radius: 18px; --shadow: 0 8px 24px rgba(0, 0, 0, 0.35); --transition: 0.2s ease; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--shell-bg); color: var(--text); line-height: 1.55; transition: background var(--transition), color var(--transition); min-height: 100vh; }
+body { font-family:"Nunito","Hi Melody",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--shell-bg); color:var(--text); line-height:1.55; transition:background var(--transition),color var(--transition); min-height:100vh; }
 a { color: inherit; text-decoration: none; }
 
 /* ===== LOADER ===== */
@@ -327,7 +327,7 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
 /* --- Алфавит --- */
 .alpha-tile { background: var(--panel-soft); border: 1px solid var(--border); border-radius: 12px; padding: 10px 8px; text-align: center; cursor: pointer; transition: var(--transition); }
 .alpha-tile:hover { border-color: var(--accent); transform: translateY(-2px); }
-.alpha-char { font-size: 1.65rem; font-weight: 400; font-family: "Noto Sans KR", "Malgun Gothic", sans-serif; line-height: 1.4; }
+.alpha-char { font-size:1.65rem; font-weight:400; font-family:"Hi Melody",sans-serif; line-height:1.4; }
 .alpha-ru { font-size: 0.8rem; color: var(--text-muted); }
 .alpha-name { font-size: 0.72rem; color: var(--text-muted); }
 /* --- Содержание урока в правой панели --- */
@@ -420,10 +420,10 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
 .home-continue { position:relative; z-index:2; display:flex; align-items:center; min-width:0; min-height:260px; height:100%; padding:38px 44px; box-sizing:border-box; border:0; border-radius:0; background:transparent; box-shadow:none; }
 .home-continue::before { display:none; }
 .home-continue-content { width:100%; max-width:560px; }
-.home-hero-eyebrow { display:block; margin-bottom:13px; color:#A99AFF; font-size:10px; font-weight:850; letter-spacing:1.8px; }
-.home-continue h1 { margin:0 0 13px; font-family:"Nunito Sans",sans-serif; font-size:42px; font-weight:850; line-height:1.15; letter-spacing:-.8px; color:#FAF8FF; }
-.home-continue p { max-width:420px; margin:0 0 23px; color:#C2B8E5; font-family:"Nunito Sans",sans-serif; font-size:15px; font-weight:500; line-height:1.7; }
-.home-continue-link { position:relative; display:inline-flex; align-items:center; justify-content:center; width:270px; max-width:100%; min-height:48px; padding:10px 32px; box-sizing:border-box; border:1px solid rgba(190,169,255,.35); border-radius:11px; background:linear-gradient(110deg,#8055F8,#6940DF); box-shadow:0 5px 18px rgba(93,52,220,.3); font-family:"Nunito Sans",sans-serif; font-size:13px; font-weight:750; color:#FFFFFF; text-decoration:none; transition:transform .2s ease,box-shadow .2s ease; }
+.home-hero-eyebrow { display:block; margin-bottom:15px; color:#CDBEFF; font-family:"Hi Melody",sans-serif; font-size:19px; font-weight:800; letter-spacing:.5px; line-height:1.4; -webkit-text-stroke:.25px currentColor; }
+.home-continue h1 { margin:0 0 13px; font-family:"Nunito",sans-serif; font-size:42px; font-weight:850; line-height:1.15; letter-spacing:-.8px; color:#FAF8FF; }
+.home-continue p { max-width:420px; margin:0 0 23px; color:#C2B8E5; font-family:"Nunito",sans-serif; font-size:15px; font-weight:500; line-height:1.7; }
+.home-continue-link { position:relative; display:inline-flex; align-items:center; justify-content:center; width:270px; max-width:100%; min-height:48px; padding:10px 32px; box-sizing:border-box; border:1px solid rgba(190,169,255,.35); border-radius:11px; background:linear-gradient(110deg,#8055F8,#6940DF); box-shadow:0 5px 18px rgba(93,52,220,.3); font-family:"Nunito",sans-serif; font-size:13px; font-weight:750; color:#FFFFFF; text-decoration:none; transition:transform .2s ease,box-shadow .2s ease; }
 .home-continue-link:hover { transform:translateY(-2px); box-shadow:0 8px 22px rgba(93,52,220,.42); }
 .home-continue-link::before { display:none; }
 .home-continue-link span { position:absolute; left:50%; transform:translateX(-50%); white-space:nowrap; }
@@ -463,7 +463,7 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
 .home-music::after { content:""; position:absolute; z-index:-1; right:28px; bottom:20px; width:90px; height:90px; border:1px solid rgba(169,145,255,.13); border-radius:50%; box-shadow:0 0 0 15px rgba(169,145,255,.025),0 0 0 30px rgba(169,145,255,.02); pointer-events:none; }
 .home-music-quote { position:relative; z-index:1; min-width:0; }
 .home-music-label { display:block; margin-bottom:9px; color:#A99AFF; font-size:10px; font-weight:850; letter-spacing:1.7px; }
-.home-music-quote h2 { margin:0; color:#F7F2FF; font-family:"Nunito Sans",sans-serif; font-size:21px; font-weight:800; text-align:left; line-height:1.45; }
+.home-music-quote h2 { margin:0; color:#F7F2FF; font-family:"Nunito",sans-serif; font-size:21px; font-weight:800; text-align:left; line-height:1.45; }
 .home-music-quote p { margin:0; color:#B9AEDC; font-size:12px; }
 
 /* ===== КАРТОЧКА ПРОГРЕССА ===== */
@@ -474,7 +474,7 @@ h3 { font-size: 1.08rem; margin: 0.8rem 0 0.5rem; }
 .home-progress-main { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:13px; flex:1; padding:0; }
 .home-progress-ring { --progress:0%; width:126px; height:126px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:50%; background:conic-gradient(from -90deg,#8858FF var(--progress),#55BFFF var(--progress),rgba(126,103,190,.3) var(--progress)); box-shadow:0 0 22px rgba(117,69,245,.18); }
 .home-progress-ring-inner { width:104px; height:104px; border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; box-sizing:border-box; border:1px solid rgba(177,157,255,.2); background:linear-gradient(145deg,#211957,#17103F) !important; box-shadow:inset 0 1px 4px rgba(220,207,255,.08) !important; }
-.home-progress-ring-inner strong { color:#E5DBFF; font-family:"Nunito Sans",sans-serif; font-size:27px; font-weight:850; line-height:1; }
+.home-progress-ring-inner strong { color:#E5DBFF; font-family:"Nunito",sans-serif; font-size:27px; font-weight:850; line-height:1; }
 .home-progress-ring-inner span { margin-top:5px; color:#B9AEDC; font-size:10px; font-weight:700; }
 .home-progress-rank { display:flex; align-items:center; justify-content:center; width:100%; text-align:center; }
 .home-progress-rank > div { display:flex; flex-direction:column; align-items:center; gap:3px; text-align:center; }
@@ -2055,4 +2055,24 @@ img { -webkit-user-drag:none; -webkit-user-select:none; user-select:none; pointe
   .alphabet-answer-feedback { gap:12px; padding:16px; }
   .alphabet-answer-feedback-icon { width:37px; height:37px; border-radius:11px; }
   .alphabet-answer-feedback-content strong { font-size:14px; }
+}
+
+/* ===== KOREAN TYPOGRAPHY — KOREAN LAB ===== */
+:lang(ko),.ko,.korean,.g-ko,.alpha-char {
+  font-family:"Hi Melody",sans-serif;
+  font-weight:400;
+}
+
+.home-continue h1 .korean {
+  font-family:"Hi Melody",sans-serif;
+  font-size:58px;
+  font-weight:800;
+  line-height:1.25;
+  -webkit-text-stroke:.4px currentColor;
+}
+
+@media (max-width:700px) {
+  .home-continue h1 .korean {
+    font-size:46px;
+  }
 }

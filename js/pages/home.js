@@ -84,7 +84,7 @@ function viewHome() {
   <div class="home-continue">
     <div class="home-continue-content">
       <span class="home-hero-eyebrow">한국어 학습 플랫폼</span>
-      <h1>안녕하세요!</h1>
+      <h1><span class="korean" lang="ko">안녕하세요!</span></h1>
       <p>Продолжим изучение корейского языка?</p>
       <a href="${nextHref}" class="home-continue-link">
         <img src="images/icon-play.png" class="continue-icon-play" alt="">
